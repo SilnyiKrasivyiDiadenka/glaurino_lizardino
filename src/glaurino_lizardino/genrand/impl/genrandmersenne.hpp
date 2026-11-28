@@ -3,6 +3,7 @@
 
 #include "../igenrand.h"
 #include <array>
+#include <chrono>
 #include <cstdlib>
 #include <vector>
 
@@ -75,6 +76,14 @@ private:
     {
         std::vector<std::uint32_t> init = {0x123, 0x234, 0x345, 0x456};
         init_by_array(init);
+
+        std::uint32_t i = std::abs(duration_cast<std::chrono::milliseconds>(
+                                       std::chrono::system_clock::now().time_since_epoch())
+                                       .count())
+                          % 10000;
+        for (std::uint32_t j = 0; j < i; j++) {
+            GenRandMersenne::genrand_uint32();
+        }
     }
 
     /* initializes mt[N] with a seed */
