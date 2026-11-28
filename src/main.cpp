@@ -73,8 +73,10 @@ int main(int argc, char *argv[])
     }
 
     // Print copyright notice
-    std::cout << engine_name() << ".  "
-              << "Copyright (C) 2004-2008 Tord Romstad." << std::endl;
+    std::cout << engine_name() << std::endl;
+    std::cout << "Copyright (C) 2004-2008 Tord Romstad" << std::endl;
+    std::cout << "Copyright (C) 2026 SilnyiKrasivyiDiadenka" << std::endl;
+    std::cout << "https://github.com/SilnyiKrasivyiDiadenka/glaurino_lizardino" << std::endl;
 
     // Enter UCI mode
     uci_main_loop();

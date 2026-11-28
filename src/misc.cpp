@@ -42,8 +42,13 @@ namespace Glaurung {
 
 const std::string engine_name()
 {
-    if (EngineVersion == "") {
-        static const std::array<std::string, 12> monthNames
+    std::stringstream result;
+    result << "glaurino_lizardino ";
+
+    if (!EngineVersion.empty()) {
+        result << EngineVersion;
+    } else {
+        const std::array<std::string, 12> monthNames
             = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
         const std::string dateString = __DATE__;
 
@@ -54,17 +59,13 @@ const std::string engine_name()
                 break;
             }
         }
-
         int day = std::stoi(dateString.substr(4, 2));
-
-        std::stringstream s;
-        s << "Glaurung " << std::stoi(dateString.substr(9)) << std::setfill('0') << std::setw(2)
-          << monthNr << std::setfill('0') << std::setw(2) << day;
-
-        return s.str();
-    } else {
-        return "Glaurung " + EngineVersion;
+        result << std::stoi(dateString.substr(9)) << std::setfill('0') << std::setw(2) << monthNr
+               << std::setfill('0') << std::setw(2) << day;
     }
+
+    result << " (fork of Glaurung 2.2)";
+    return result.str();
 }
 
 /// get_system_time() returns the current system time, measured in
