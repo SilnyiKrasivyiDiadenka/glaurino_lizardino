@@ -30,7 +30,7 @@ enum class IMPL { STD };
 class GenRandFactory
 {
 public:
-    enum class IMPL { STD, G22_MERSENNE };
+    enum class IMPL { STD };
 
     static std::unique_ptr<IGenRand> Create(const IMPL impl = IMPL::STD);
 };

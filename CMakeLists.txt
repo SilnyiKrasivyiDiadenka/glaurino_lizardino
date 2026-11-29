@@ -73,7 +73,6 @@ add_executable(
   src/glaurino_lizardino/genrand/igenrand.h
   src/glaurino_lizardino/genrand/genrandfactory.h
   src/glaurino_lizardino/genrand/genrandfactory.cpp
-  src/glaurino_lizardino/genrand/impl/genrandmersenne.hpp
   src/glaurino_lizardino/genrand/impl/genrandstd.hpp
   src/glaurino_lizardino/popcount/ipopcount.h
   src/glaurino_lizardino/popcount/popcountfactory.h
