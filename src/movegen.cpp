@@ -55,6 +55,7 @@ MoveList generate_castle_moves(const Position &pos, const Color us);
 MoveList generate_captures(const Position &pos)
 {
     MoveList result{};
+    result.reserve(256);
     const Color us = pos.side_to_move();
     const Bitboard target = pos.pieces_of_color(opposite_color(us));
 
@@ -82,6 +83,7 @@ MoveList generate_captures(const Position &pos)
 MoveList generate_noncaptures(const Position &pos)
 {
     MoveList result{};
+    result.reserve(256);
     const Color us = pos.side_to_move();
     const Bitboard target = pos.empty_squares();
 
@@ -110,6 +112,7 @@ MoveList generate_noncaptures(const Position &pos)
 MoveList generate_checks(const Position &pos, const Bitboard dc)
 {
     MoveList result{};
+    result.reserve(256);
 
     assert(pos.is_ok());
     assert(!pos.is_check());
@@ -377,6 +380,7 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
 MoveList generate_evasions(const Position &pos)
 {
     MoveList result{};
+    result.reserve(256);
     const Bitboard checkers = pos.checkers();
 
     assert(pos.is_ok());
@@ -628,6 +632,7 @@ MoveList generate_evasions(const Position &pos)
 MoveList generate_legal_moves(const Position &pos)
 {
     MoveList result{};
+    result.reserve(256);
     assert(pos.is_ok());
 
     if (pos.is_check())
@@ -933,6 +938,7 @@ namespace {
 MoveList generate_white_pawn_captures(const Position &pos)
 {
     MoveList result{};
+    result.reserve(256);
     const Bitboard pawns = pos.pawns(WHITE);
     const Bitboard enemyPieces = pos.pieces_of_color(BLACK);
 
@@ -1008,6 +1014,7 @@ MoveList generate_white_pawn_captures(const Position &pos)
 MoveList generate_black_pawn_captures(const Position &pos)
 {
     MoveList result{};
+    result.reserve(256);
     const Bitboard pawns = pos.pawns(BLACK);
     const Bitboard enemyPieces = pos.pieces_of_color(WHITE);
 
@@ -1083,6 +1090,7 @@ MoveList generate_black_pawn_captures(const Position &pos)
 MoveList generate_white_pawn_noncaptures(const Position &pos)
 {
     MoveList result{};
+    result.reserve(256);
     const Bitboard pawns = pos.pawns(WHITE);
     const Bitboard enemyPieces = pos.pieces_of_color(BLACK);
     const Bitboard emptySquares = pos.empty_squares();
@@ -1146,6 +1154,7 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
 MoveList generate_black_pawn_noncaptures(const Position &pos)
 {
     MoveList result{};
+    result.reserve(256);
     const Bitboard pawns = pos.pawns(BLACK);
     const Bitboard enemyPieces = pos.pieces_of_color(WHITE);
     const Bitboard emptySquares = pos.empty_squares();
@@ -1209,6 +1218,7 @@ MoveList generate_black_pawn_noncaptures(const Position &pos)
 MoveList generate_knight_moves(const Position &pos, const Color side, const Bitboard target)
 {
     MoveList result{};
+    result.reserve(256);
     for (const auto i : std::views::iota(0, pos.knight_count(side))) {
         const Square from = pos.knight_list(side, i);
         Bitboard b = pos.knight_attacks(from) & target;
@@ -1223,6 +1233,7 @@ MoveList generate_knight_moves(const Position &pos, const Color side, const Bitb
 MoveList generate_bishop_moves(const Position &pos, const Color side, const Bitboard target)
 {
     MoveList result{};
+    result.reserve(256);
     for (const auto i : std::views::iota(0, pos.bishop_count(side))) {
         const Square from = pos.bishop_list(side, i);
         Bitboard b = pos.bishop_attacks(from) & target;
@@ -1237,6 +1248,7 @@ MoveList generate_bishop_moves(const Position &pos, const Color side, const Bitb
 MoveList generate_rook_moves(const Position &pos, const Color side, const Bitboard target)
 {
     MoveList result{};
+    result.reserve(256);
     for (const auto i : std::views::iota(0, pos.rook_count(side))) {
         const Square from = pos.rook_list(side, i);
         Bitboard b = pos.rook_attacks(from) & target;
@@ -1251,6 +1263,7 @@ MoveList generate_rook_moves(const Position &pos, const Color side, const Bitboa
 MoveList generate_queen_moves(const Position &pos, const Color side, const Bitboard target)
 {
     MoveList result{};
+    result.reserve(256);
     for (const auto i : std::views::iota(0, pos.queen_count(side))) {
         const Square from = pos.queen_list(side, i);
         Bitboard b = pos.queen_attacks(from) & target;
@@ -1265,6 +1278,7 @@ MoveList generate_queen_moves(const Position &pos, const Color side, const Bitbo
 MoveList generate_king_moves(const Position &pos, const Square from, const Bitboard target)
 {
     MoveList result{};
+    result.reserve(256);
     Bitboard b = pos.king_attacks(from) & target;
     while (b) {
         const Square to = pop_1st_bit(&b);
@@ -1276,6 +1290,7 @@ MoveList generate_king_moves(const Position &pos, const Square from, const Bitbo
 MoveList generate_castle_moves(const Position &pos, const Color us)
 {
     MoveList result{};
+    result.reserve(256);
     if (pos.can_castle(us)) {
         const Color them = opposite_color(us);
         const Square ksq = pos.king_square(us);
