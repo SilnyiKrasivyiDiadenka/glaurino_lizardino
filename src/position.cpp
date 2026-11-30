@@ -2039,12 +2039,13 @@ bool Position::has_mate_threat(Color c)
     if (c != stm)
         this->do_null_move(u1);
 
-    MoveStack mlist[120];
+    ScoredMoveList mlist;
     int count;
     bool result = false;
 
     // Generate legal moves
-    count = generate_legal_moves(*this, mlist);
+    mlist = generate_legal_moves(*this);
+    count = mlist.size();
 
     // Loop through the moves, and see if one of them is mate.
     for (int i = 0; i < count; i++) {

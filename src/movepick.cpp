@@ -25,7 +25,9 @@
 #include "movegen.h"
 #include "search.h"
 #include "value.h"
+#include <algorithm>
 #include <cassert>
+#include <ranges>
 
 namespace Glaurung {
 
@@ -82,8 +84,8 @@ MovePicker::MovePicker(Position &p, bool pvnode, Move ttm, Move mk, Move k1, Mov
     killer2 = k2;
     depth = dpth;
     movesPicked = 0;
-    numOfMoves = 0;
-    numOfBadCaptures = 0;
+    moves.clear();
+    badCaptures.clear();
     dc = p.discovered_check_candidates(p.side_to_move());
 
     if (p.is_check())
@@ -144,7 +146,7 @@ Move MovePicker::get_next_move()
 
         case PH_GOOD_CAPTURES:
             // pinned = pos->pinned_pieces(pos->side_to_move());
-            numOfMoves = generate_captures(*pos, moves);
+            moves = generate_captures(*pos);
             this->score_captures();
             movesPicked = 0;
             break;
@@ -154,7 +156,7 @@ Move MovePicker::get_next_move()
             break;
 
         case PH_NONCAPTURES:
-            numOfMoves = generate_noncaptures(*pos, moves);
+            moves = generate_noncaptures(*pos);
             this->score_noncaptures();
             movesPicked = 0;
             break;
@@ -162,20 +164,20 @@ Move MovePicker::get_next_move()
         case PH_EVASIONS:
             assert(pos->is_check());
             // pinned = pos->pinned_pieces(pos->side_to_move());
-            numOfMoves = generate_evasions(*pos, moves);
+            moves = generate_evasions(*pos);
             this->score_evasions();
             movesPicked = 0;
             break;
 
         case PH_QCAPTURES:
             // pinned = pos->pinned_pieces(pos->side_to_move());
-            numOfMoves = generate_captures(*pos, moves);
+            moves = generate_captures(*pos);
             this->score_qcaptures();
             movesPicked = 0;
             break;
 
         case PH_QCHECKS:
-            numOfMoves = generate_checks(*pos, moves, dc);
+            moves = generate_checks(*pos, dc);
             movesPicked = 0;
             break;
 
@@ -218,7 +220,7 @@ Move MovePicker::get_next_move(std::mutex &mtx)
 
 int MovePicker::number_of_moves() const
 {
-    return numOfMoves;
+    return moves.size();
 }
 
 /// MovePicker::score_captures(), MovePicker::score_noncaptures(),
@@ -238,56 +240,61 @@ void MovePicker::score_captures()
     // where it is possible to recapture with the hanging piece).  Exchanging
     // big pieces before capturing a hanging piece probably helps to reduce
     // the subtree size.
-    for (int i = 0; i < numOfMoves; i++) {
-        int seeValue = pos->see(moves[i].move);
+    for (auto &it : moves) {
+        const int seeValue = pos->see(it.move);
         if (seeValue >= 0) {
-            if (move_promotion(moves[i].move))
-                moves[i].score = QueenValueMidgame;
-            else
-                moves[i].score = int(pos->midgame_value_of_piece_on(move_to(moves[i].move)))
-                                 - int(pos->type_of_piece_on(move_from(moves[i].move)));
-        } else
-            moves[i].score = seeValue;
+            if (move_promotion(it.move)) {
+                it.score = QueenValueMidgame;
+            } else {
+                it.score = int(pos->midgame_value_of_piece_on(move_to(it.move)))
+                           - int(pos->type_of_piece_on(move_from(it.move)));
+            }
+        } else {
+            it.score = seeValue;
+        }
     }
 }
 
 void MovePicker::score_noncaptures()
 {
-    for (int i = 0; i < numOfMoves; i++) {
-        Move m = moves[i].move;
-        if (m == killer1)
-            moves[i].score = HistoryMax + 2;
-        else if (m == killer2)
-            moves[i].score = HistoryMax + 1;
-        else
-            moves[i].score = H.move_ordering_score(pos->piece_on(move_from(m)), m);
+    for (auto &it : moves) {
+        const Move m = it.move;
+        if (m == killer1) {
+            it.score = HistoryMax + 2;
+        } else if (m == killer2) {
+            it.score = HistoryMax + 1;
+        } else {
+            it.score = H.move_ordering_score(pos->piece_on(move_from(m)), m);
+        }
     }
 }
 
 void MovePicker::score_evasions()
 {
-    for (int i = 0; i < numOfMoves; i++) {
-        Move m = moves[i].move;
-        if (m == ttMove)
-            moves[i].score = 2 * HistoryMax;
-        else if (!pos->square_is_empty(move_to(m))) {
+    for (auto &it : moves) {
+        const Move m = it.move;
+        if (m == ttMove) {
+            it.score = 2 * HistoryMax;
+        } else if (!pos->square_is_empty(move_to(m))) {
             int seeScore = pos->see(m);
-            moves[i].score = (seeScore >= 0) ? seeScore + HistoryMax : seeScore;
-        } else
-            moves[i].score = H.move_ordering_score(pos->piece_on(move_from(m)), m);
+            it.score = (seeScore >= 0) ? (seeScore + HistoryMax) : seeScore;
+        } else {
+            it.score = H.move_ordering_score(pos->piece_on(move_from(m)), m);
+        }
     }
 }
 
 void MovePicker::score_qcaptures()
 {
     // Use MVV/LVA ordering.
-    for (int i = 0; i < numOfMoves; i++) {
-        Move m = moves[i].move;
-        if (move_promotion(m))
-            moves[i].score = QueenValueMidgame;
-        else
-            moves[i].score = int(pos->midgame_value_of_piece_on(move_to(m)))
-                             - int(pos->midgame_value_of_piece_on(move_to(m))) / 64;
+    for (auto &it : moves) {
+        const Move m = it.move;
+        if (move_promotion(m)) {
+            it.score = QueenValueMidgame;
+        } else {
+            it.score = int(pos->midgame_value_of_piece_on(move_to(m)))
+                       - int(pos->midgame_value_of_piece_on(move_to(m))) / 64;
+        }
     }
 }
 
@@ -301,35 +308,56 @@ void MovePicker::score_qcaptures()
 
 Move MovePicker::pick_move_from_list()
 {
-    int bestScore = -10000000;
-    int bestIndex;
-    Move move;
-
     switch (PhaseTable[phaseIndex]) {
     case PH_GOOD_CAPTURES:
         assert(!pos->is_check());
         assert(movesPicked >= 0);
-        while (movesPicked < numOfMoves) {
-            bestScore = -10000000;
-            bestIndex = -1;
-            for (int i = movesPicked; i < numOfMoves; i++) {
-                if (moves[i].score < 0) {
-                    // Losing capture, move it to the badCaptures[] array
-                    assert(numOfBadCaptures < 63);
-                    badCaptures[numOfBadCaptures++] = moves[i];
-                    moves[i--] = moves[--numOfMoves];
-                } else if (moves[i].score > bestScore) {
-                    bestIndex = i;
-                    bestScore = moves[i].score;
+        while (movesPicked < moves.size()) {
+            {
+                std::vector<bool> movesDeletionFlags(moves.size(), false);
+                for (const auto &it :
+                     moves | std::views::enumerate | std::views::drop(movesPicked)) {
+                    const auto &[itIndex, itValue] = it;
+                    if (itValue.score < 0) {
+                        // Losing capture, move it to the badCaptures[] array
+                        assert(numOfBadCaptures < 63);
+                        badCaptures.push_back(itValue);
+                        movesDeletionFlags[itIndex] = true;
+                    }
                 }
+                moves = moves | std::views::enumerate
+                        | std::views::filter([&movesDeletionFlags](const auto &it) {
+                              const auto &[index, _] = it;
+                              return !movesDeletionFlags[index];
+                          })
+                        | std::views::transform([](const auto &it) -> ScoredMove {
+                              const auto &[_, value] = it;
+                              return value;
+                          })
+                        | std::ranges::to<ScoredMoveList>();
             }
-            if (bestIndex != -1) { // Found a good capture
-                MoveStack tmp = moves[movesPicked];
-                moves[movesPicked] = moves[bestIndex];
-                moves[bestIndex] = tmp;
-                move = moves[movesPicked++].move;
-                if (move != ttMove && move != mateKiller && pos->move_is_legal(move, pinned))
-                    return move;
+
+            {
+                int bestScore{-10000000};
+                std::size_t bestIndex{0};
+                bool bestScoreFound{false};
+                for (const auto &it :
+                     moves | std::views::enumerate | std::views::drop(movesPicked)) {
+                    const auto &[itIndex, itValue] = it;
+                    if (itValue.score > bestScore) {
+                        bestIndex = itIndex;
+                        bestScore = itValue.score;
+                        bestScoreFound = true;
+                    }
+                }
+                if (bestScoreFound) { // Found a good capture
+                    std::swap(moves[movesPicked], moves[bestIndex]);
+                    const Move move = moves[movesPicked++].move;
+                    if ((move != ttMove) && (move != mateKiller)
+                        && pos->move_is_legal(move, pinned)) {
+                        return move;
+                    }
+                }
             }
         }
         break;
@@ -337,30 +365,38 @@ Move MovePicker::pick_move_from_list()
     case PH_NONCAPTURES:
         assert(!pos->is_check());
         assert(movesPicked >= 0);
-        while (movesPicked < numOfMoves) {
-            bestScore = -10000000;
+        while (movesPicked < moves.size()) {
+            int bestScore{-10000000};
+            std::size_t bestIndex{0};
+            bool bestScoreFound{false};
 
             // If this is a PV node or we have only picked a few moves, scan
             // the entire move list for the best move.  If many moves have already
             // been searched and it is not a PV node, we are probably failing low
             // anyway, so we just pick the first move from the list.
-            if (pvNode || movesPicked < 12) {
-                bestIndex = -1;
-                for (int i = movesPicked; i < numOfMoves; i++)
-                    if (moves[i].score > bestScore) {
-                        bestIndex = i;
-                        bestScore = moves[i].score;
+            if (pvNode || (movesPicked < 12)) {
+                for (const auto &it :
+                     moves | std::views::enumerate | std::views::drop(movesPicked)) {
+                    const auto &[itIndex, itValue] = it;
+                    if (itValue.score > bestScore) {
+                        bestIndex = itIndex;
+                        bestScore = itValue.score;
+                        bestScoreFound = true;
                     }
-            } else
+                }
+            } else {
                 bestIndex = movesPicked;
+                if (movesPicked >= 0) {
+                    bestScoreFound = true;
+                }
+            }
 
-            if (bestIndex != -1) {
-                MoveStack tmp = moves[movesPicked];
-                moves[movesPicked] = moves[bestIndex];
-                moves[bestIndex] = tmp;
-                move = moves[movesPicked++].move;
-                if (move != ttMove && move != mateKiller && pos->move_is_legal(move, pinned))
+            if (bestScoreFound) {
+                std::swap(moves[movesPicked], moves[bestIndex]);
+                const Move move = moves[movesPicked++].move;
+                if ((move != ttMove) && (move != mateKiller) && pos->move_is_legal(move, pinned)) {
                     return move;
+                }
             }
         }
         break;
@@ -368,20 +404,23 @@ Move MovePicker::pick_move_from_list()
     case PH_EVASIONS:
         assert(pos->is_check());
         assert(movesPicked >= 0);
-        while (movesPicked < numOfMoves) {
-            bestScore = -10000000;
-            bestIndex = -1;
-            for (int i = movesPicked; i < numOfMoves; i++)
-                if (moves[i].score > bestScore) {
-                    bestIndex = i;
-                    bestScore = moves[i].score;
-                }
+        while (movesPicked < moves.size()) {
+            int bestScore{-10000000};
+            std::size_t bestIndex{0};
+            bool bestScoreFound{false};
 
-            if (bestIndex != -1) {
-                MoveStack tmp = moves[movesPicked];
-                moves[movesPicked] = moves[bestIndex];
-                moves[bestIndex] = tmp;
-                move = moves[movesPicked++].move;
+            for (const auto &it : moves | std::views::enumerate | std::views::drop(movesPicked)) {
+                const auto &[itIndex, itValue] = it;
+                if (itValue.score > bestScore) {
+                    bestIndex = itIndex;
+                    bestScore = itValue.score;
+                    bestScoreFound = true;
+                }
+            }
+
+            if (bestScoreFound) {
+                std::swap(moves[movesPicked], moves[bestIndex]);
+                const Move move = moves[movesPicked++].move;
                 return move;
             }
         }
@@ -392,34 +431,44 @@ Move MovePicker::pick_move_from_list()
         assert(badCapturesPicked >= 0);
         // It's probably a good idea to use SEE move ordering here, instead
         // of just picking the first move.  FIXME
-        while (badCapturesPicked < numOfBadCaptures) {
-            move = badCaptures[badCapturesPicked++].move;
-            if (move != ttMove && move != mateKiller && pos->move_is_legal(move, pinned))
+        while (badCapturesPicked < badCaptures.size()) {
+            const Move move = badCaptures[badCapturesPicked++].move;
+            if ((move != ttMove) && (move != mateKiller) && pos->move_is_legal(move, pinned)) {
                 return move;
+            }
         }
         break;
 
     case PH_QCAPTURES:
         assert(!pos->is_check());
         assert(movesPicked >= 0);
-        while (movesPicked < numOfMoves) {
-            bestScore = -10000000;
+        while (movesPicked < moves.size()) {
+            int bestScore{-10000000};
+            std::size_t bestIndex{0};
+            bool bestScoreFound{false};
+
             if (movesPicked < 4) {
                 bestIndex = -1;
-                for (int i = movesPicked; i < numOfMoves; i++)
-                    if (moves[i].score > bestScore) {
-                        bestIndex = i;
-                        bestScore = moves[i].score;
+                for (const auto &it :
+                     moves | std::views::enumerate | std::views::drop(movesPicked)) {
+                    const auto &[itIndex, itValue] = it;
+                    if (itValue.score > bestScore) {
+                        bestIndex = itIndex;
+                        bestScore = itValue.score;
+                        bestScoreFound = true;
                     }
-            } else
+                }
+            } else {
                 bestIndex = movesPicked;
+                if (movesPicked >= 0) {
+                    bestScoreFound = true;
+                }
+            }
 
-            if (bestIndex != -1) {
-                MoveStack tmp = moves[movesPicked];
-                moves[movesPicked] = moves[bestIndex];
-                moves[bestIndex] = tmp;
+            if (bestScoreFound) {
+                std::swap(moves[movesPicked], moves[bestIndex]);
 
-                move = moves[movesPicked++].move;
+                const Move move = moves[movesPicked++].move;
                 // Remember to change the line below if we decide to hash the qsearch!
                 // Maybe also postpone the legality check until after futility pruning?
                 if (/* move != ttMove && */ pos->move_is_legal(move, pinned))
@@ -433,8 +482,8 @@ Move MovePicker::pick_move_from_list()
         assert(movesPicked >= 0);
         // Perhaps we should do something better than just picking the first
         // move here?  FIXME
-        while (movesPicked < numOfMoves) {
-            move = moves[movesPicked++].move;
+        while (movesPicked < moves.size()) {
+            const Move move = moves[movesPicked++].move;
             // Remember to change the line below if we decide to hash the qsearch!
             if (/* move != ttMove && */ pos->move_is_legal(move, pinned))
                 return move;

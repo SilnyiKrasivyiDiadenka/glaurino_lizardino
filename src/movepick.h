@@ -63,11 +63,11 @@ private:
     Position *pos;
     Move ttMove, mateKiller, killer1, killer2;
     Bitboard pinned, dc;
-    MoveStack moves[256], badCaptures[64];
+    ScoredMoveList moves;
+    ScoredMoveList badCaptures;
     bool pvNode;
     Depth depth;
     int phaseIndex;
-    int numOfMoves, numOfBadCaptures;
     int movesPicked, badCapturesPicked;
     bool finished;
 };

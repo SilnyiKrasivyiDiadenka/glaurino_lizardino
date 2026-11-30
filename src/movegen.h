@@ -31,12 +31,12 @@ namespace Glaurung {
 //// Prototypes
 ////
 
-extern int generate_captures(const Position &pos, MoveStack *mlist);
-extern int generate_noncaptures(const Position &pos, MoveStack *mlist);
-extern int generate_checks(const Position &pos, MoveStack *mlist, Bitboard dc);
-extern int generate_evasions(const Position &pos, MoveStack *mlist);
-extern int generate_legal_moves(const Position &pos, MoveStack *mlist);
-extern Move generate_move_if_legal(const Position &pos, Move m, Bitboard pinned);
+extern ScoredMoveList generate_captures(const Position &pos);
+extern ScoredMoveList generate_noncaptures(const Position &pos);
+extern ScoredMoveList generate_checks(const Position &pos, Bitboard dc);
+extern ScoredMoveList generate_evasions(const Position &pos);
+extern ScoredMoveList generate_legal_moves(const Position &pos);
+extern Move generate_move_if_legal(const Position &pos, const Move m, const Bitboard pinned);
 
 } // namespace Glaurung
 

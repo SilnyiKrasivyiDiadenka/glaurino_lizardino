@@ -25,6 +25,7 @@
 #include "evaluate.h"
 #include "history.h"
 #include "misc.h"
+#include "movegen.h"
 #include "movepick.h"
 #include "san.h"
 #include "thread.h"
@@ -1542,37 +1543,38 @@ RootMove::RootMove()
 
 RootMoveList::RootMoveList(Position &pos, Move searchMoves[])
 {
-    MoveStack mlist[MaxRootMoves];
-    bool includeAllMoves = (searchMoves[0] == MOVE_NONE);
-    int i, j = 0, k;
+    bool includeAllMoves{searchMoves[0] == MOVE_NONE};
+    std::size_t j{0};
 
     // Generate all legal moves
-    count = generate_legal_moves(pos, mlist);
+    auto mlist = generate_legal_moves(pos);
 
     // Add each move to the moves[] array
-    for (i = 0; i < count; i++) {
-        UndoInfo u;
-        SearchStack ss[PLY_MAX_PLUS_2];
-        bool includeMove;
+    for (auto &&it : mlist | std::views::enumerate) {
+        auto &[mlistIndex, mlistValue] = it;
 
-        if (includeAllMoves)
-            includeMove = true;
-        else {
-            includeMove = false;
-            for (k = 0; searchMoves[k] != MOVE_NONE; k++)
-                if (searchMoves[k] == mlist[i].move) {
-                    includeMove = true;
-                    break;
+        UndoInfo u{};
+        SearchStack ss[PLY_MAX_PLUS_2]{};
+        bool includeMove{[&includeAllMoves, &searchMoves, &mlistValue]() {
+            if (includeAllMoves) {
+                return true;
+            } else {
+                for (std::size_t k = 0; searchMoves[k] != MOVE_NONE; k++) {
+                    if (searchMoves[k] == mlistValue.move) {
+                        return true;
+                    }
                 }
-        }
+                return false;
+            };
+        }()};
 
         if (includeMove) {
-            moves[j].move = mlist[i].move;
+            moves[j].move = mlistValue.move;
             moves[j].nodes = 0ULL;
             pos.do_move(moves[j].move, u);
             moves[j].score = -qsearch(pos, ss, -VALUE_INFINITE, VALUE_INFINITE, Depth(0), 1, 0);
             pos.undo_move(moves[j].move, u);
-            moves[j].pv[0] = moves[i].move;
+            moves[j].pv[0] = moves[mlistIndex].move;
             moves[j].pv[1] = MOVE_NONE; // FIXME
             j++;
         }
@@ -1652,8 +1654,9 @@ void RootMoveList::sort()
     for (int i = 1; i < count; i++) {
         RootMove rm = moves[i];
         int j;
-        for (j = i; j > 0 && compare_root_moves(moves[j - 1], rm); j--)
+        for (j = i; (j > 0) && compare_root_moves(moves[j - 1], rm); j--) {
             moves[j] = moves[j - 1];
+        }
         moves[j] = rm;
     }
 }

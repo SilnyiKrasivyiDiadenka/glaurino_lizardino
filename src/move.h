@@ -23,10 +23,10 @@
 //// Includes
 ////
 
-#include "misc.h"
 #include "piece.h"
 #include "square.h"
 #include <iostream>
+#include <vector>
 
 namespace Glaurung {
 
@@ -36,13 +36,17 @@ namespace Glaurung {
 
 class Position;
 
-enum Move { MOVE_NONE = 0, MOVE_NULL = 65, MOVE_MAX = 0xFFFFFF };
+enum Move : std::uint32_t { MOVE_NONE = 0, MOVE_NULL = 65, MOVE_MAX = 0xFFFFFF };
 
-struct MoveStack
+typedef std::vector<Move> MoveList;
+
+struct ScoredMove
 {
-    Move move;
-    int score;
+    Move move{MOVE_NONE};
+    int score{0};
 };
+
+typedef std::vector<ScoredMove> ScoredMoveList;
 
 ////
 //// Inline functions

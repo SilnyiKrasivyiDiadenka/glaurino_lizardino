@@ -24,6 +24,7 @@
 #include "glaurino_lizardino/popcount/popcountfactory.h"
 #include <cassert>
 #include <cstring>
+#include <iostream>
 
 namespace Glaurung {
 

@@ -30,6 +30,7 @@
 #include "glaurino_lizardino/genrand/genrandfactory.h"
 #include "movegen.h"
 #include <cassert>
+#include <iostream>
 
 namespace Glaurung {
 
@@ -350,12 +351,11 @@ Move Book::get_move(const Position &pos) const
         }
 
         if (bestMove != 0) {
-            MoveStack moves[256];
-            int n, j;
-            n = generate_legal_moves(pos, moves);
-            for (j = 0; j < n; j++)
-                if ((int(moves[j].move) & 07777) == bestMove)
-                    return moves[j].move;
+            for (const auto &legalMove : generate_legal_moves(pos)) {
+                if ((int(legalMove.move) & 07777) == bestMove) {
+                    return legalMove.move;
+                }
+            }
         }
     }
     return MOVE_NONE;

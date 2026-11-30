@@ -26,7 +26,9 @@
 #include "movepick.h"
 #include "position.h"
 #include "search.h"
+#include <atomic>
 #include <mutex>
+#include <thread>
 
 namespace Glaurung {
 

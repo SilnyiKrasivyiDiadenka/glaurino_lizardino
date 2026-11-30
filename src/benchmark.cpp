@@ -24,6 +24,7 @@
 #include "search.h"
 #include "thread.h"
 #include "ucioption.h"
+#include <iostream>
 
 namespace Glaurung {
 

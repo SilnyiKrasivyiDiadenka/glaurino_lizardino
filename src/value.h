@@ -24,6 +24,7 @@
 ////
 
 #include "piece.h"
+#include <cstdint>
 
 namespace Glaurung {
 
