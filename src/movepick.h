@@ -25,6 +25,7 @@
 
 #include "depth.h"
 #include "position.h"
+#include <array>
 #include <mutex>
 
 namespace Glaurung {
@@ -44,14 +45,21 @@ namespace Glaurung {
 class MovePicker
 {
 public:
-    MovePicker(Position &p, bool pvnode, Move ttm, Move mk, Move k1, Move k2, Depth dpth);
+    MovePicker(const Position &p,
+               const bool pvnode,
+               const Move ttm,
+               const Move mk,
+               const Move k1,
+               const Move k2,
+               const Depth dpth);
+
     Move get_next_move();
     Move get_next_move(std::mutex &mtx);
     int number_of_moves() const;
     int current_move_score() const;
-    Bitboard discovered_check_candidates();
+    Bitboard discovered_check_candidates() const;
 
-    static void init_phase_table();
+    void init_phase_table();
 
 private:
     void score_captures();
@@ -60,30 +68,81 @@ private:
     void score_qcaptures();
     Move pick_move_from_list();
 
-    Position *pos;
-    Move ttMove, mateKiller, killer1, killer2;
-    Bitboard pinned, dc;
-    ScoredMoveList moves;
-    ScoredMoveList badCaptures;
-    bool pvNode;
-    Depth depth;
-    int phaseIndex;
-    int movesPicked, badCapturesPicked;
-    bool finished;
+    const Position &pos_;
+    const Move ttMove_;
+    const Move mateKiller_;
+    const Move killer1_;
+    const Move killer2_;
+    const Bitboard pinned_;
+    const Bitboard dc_;
+    const bool pvNode_;
+    const Depth depth_;
+
+    ScoredMoveList moves_;
+    ScoredMoveList badCaptures_;
+    int phaseIndex_;
+    int movesPicked_;
+    int badCapturesPicked_;
+    bool finished_;
+
+    enum class MovegenPhase {
+        PH_TT_MOVE,       // Transposition table move
+        PH_MATE_KILLER,   // Mate killer from the current ply
+        PH_GOOD_CAPTURES, // Queen promotions and captures with SEE values >= 0
+        PH_BAD_CAPTURES,  // Queen promotions and captures with SEE valuse <= 0
+        PH_KILLER_1,      // Killer move 1 from the current ply (not used yet).
+        PH_KILLER_2,      // Killer move 2 from the current ply (not used yet).
+        PH_NONCAPTURES,   // Non-captures and underpromotions
+        PH_EVASIONS,      // Check evasions
+        PH_QCAPTURES,     // Captures in quiescence search
+        PH_QCHECKS,       // Checks in quiescence search
+        PH_STOP
+    };
+
+    struct Phase
+    {
+        std::array<MovegenPhase, 13> PhaseTable;
+        std::int8_t MainSearchPhaseIndex;
+        std::int8_t EvasionsPhaseIndex;
+        std::int8_t QsearchWithChecksPhaseIndex;
+        std::int8_t QsearchWithoutChecksPhaseIndex;
+    };
+
+    static constexpr Phase s_phaseData_{[]() {
+        Phase result;
+        std::int8_t i{0};
+
+        // Main search
+        result.MainSearchPhaseIndex = -1;
+        result.PhaseTable[i++] = MovegenPhase::PH_TT_MOVE;
+        result.PhaseTable[i++] = MovegenPhase::PH_MATE_KILLER;
+        result.PhaseTable[i++] = MovegenPhase::PH_GOOD_CAPTURES;
+        // PH_KILLER_1 and PH_KILLER_2 are not yet used.
+        // PhaseTable[i++] = PH_KILLER_1;
+        // PhaseTable[i++] = PH_KILLER_2;
+        result.PhaseTable[i++] = MovegenPhase::PH_NONCAPTURES;
+        result.PhaseTable[i++] = MovegenPhase::PH_BAD_CAPTURES;
+        result.PhaseTable[i++] = MovegenPhase::PH_STOP;
+
+        // Check evasions
+        result.EvasionsPhaseIndex = i - 1;
+        result.PhaseTable[i++] = MovegenPhase::PH_EVASIONS;
+        result.PhaseTable[i++] = MovegenPhase::PH_STOP;
+
+        // Quiescence search with checks
+        result.QsearchWithChecksPhaseIndex = i - 1;
+        result.PhaseTable[i++] = MovegenPhase::PH_QCAPTURES;
+        result.PhaseTable[i++] = MovegenPhase::PH_QCHECKS;
+        result.PhaseTable[i++] = MovegenPhase::PH_STOP;
+
+        // Quiescence search without checks
+        result.QsearchWithoutChecksPhaseIndex = i - 1;
+        result.PhaseTable[i++] = MovegenPhase::PH_QCAPTURES;
+        result.PhaseTable[i++] = MovegenPhase::PH_STOP;
+
+        return result;
+    }()};
 };
-
-////
-//// Inline functions
-////
-
-/// MovePicker::discovered_check_candidates() returns a bitboard containing
-/// all pieces which can possibly give discovered check.  This bitboard is
-/// computed by the constructor function.
-
-inline Bitboard MovePicker::discovered_check_candidates()
-{
-    return dc;
-}
 
 } // namespace Glaurung
 

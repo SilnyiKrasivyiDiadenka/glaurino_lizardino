@@ -33,7 +33,7 @@ namespace Glaurung {
 
 extern ScoredMoveList generate_captures(const Position &pos);
 extern ScoredMoveList generate_noncaptures(const Position &pos);
-extern ScoredMoveList generate_checks(const Position &pos, Bitboard dc);
+extern ScoredMoveList generate_checks(const Position &pos, const Bitboard dc);
 extern ScoredMoveList generate_evasions(const Position &pos);
 extern ScoredMoveList generate_legal_moves(const Position &pos);
 extern Move generate_move_if_legal(const Position &pos, const Move m, const Bitboard pinned);

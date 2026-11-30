@@ -107,7 +107,7 @@ ScoredMoveList generate_noncaptures(const Position &pos)
 /// generate_checks() generates all pseudo-legal non-capturing, non-promoting
 /// checks, except castling moves (will add this later).
 
-ScoredMoveList generate_checks(const Position &pos, Bitboard dc)
+ScoredMoveList generate_checks(const Position &pos, const Bitboard dc)
 {
     ScoredMoveList result{};
 
@@ -120,7 +120,6 @@ ScoredMoveList generate_checks(const Position &pos, Bitboard dc)
     const Square ksq = pos.king_square(them);
     assert(pos.piece_on(ksq) == king_of_color(them));
 
-    dc = pos.discovered_check_candidates(us);
     const Bitboard emptySquares = pos.empty_squares();
 
     // Pawn moves.  This is somewhat messy, and we use separate code for white

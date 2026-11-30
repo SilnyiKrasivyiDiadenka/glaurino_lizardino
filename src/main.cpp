@@ -27,7 +27,6 @@
 #include "evaluate.h"
 #include "material.h"
 #include "misc.h"
-#include "movepick.h"
 #include "position.h"
 #include "search.h"
 #include "uci.h"
@@ -55,7 +54,6 @@ int main(int argc, char *argv[])
     Position::init_zobrist();
     Position::init_piece_square_tables();
     MaterialInfo::init();
-    MovePicker::init_phase_table();
     init_eval(1);
     init_bitbases();
     init_threads();
