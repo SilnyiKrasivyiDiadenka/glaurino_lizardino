@@ -2023,41 +2023,35 @@ bool Position::is_draw() const
 
 bool Position::has_mate_threat(Color c)
 {
-    UndoInfo u1, u2;
-    Color stm = this->side_to_move();
+    const Color stm = this->side_to_move();
 
-    // The following lines are useless and silly, but prevents gcc from
-    // emitting a stupid warning stating that u1.lastMove and u1.epSquare might
-    // be used uninitialized.
-    u1.lastMove = lastMove;
-    u1.epSquare = epSquare;
-
-    if (this->is_check())
+    if (this->is_check()) {
         return false;
+    }
 
     // If the input color is not equal to the side to move, do a null move
-    if (c != stm)
+    UndoInfo u1{};
+    if (c != stm) {
         this->do_null_move(u1);
+    }
 
-    ScoredMoveList mlist;
-    int count;
     bool result = false;
 
     // Generate legal moves
-    mlist = generate_legal_moves(*this);
-    count = mlist.size();
-
     // Loop through the moves, and see if one of them is mate.
-    for (int i = 0; i < count; i++) {
-        this->do_move(mlist[i].move, u2);
-        if (this->is_mate())
+    for (const auto &move : generate_legal_moves(*this)) {
+        UndoInfo u2{};
+        this->do_move(move, u2);
+        if (this->is_mate()) {
             result = true;
-        this->undo_move(mlist[i].move, u2);
+        }
+        this->undo_move(move, u2);
     }
 
     // Undo null move, if necessary
-    if (c != stm)
+    if (c != stm) {
         this->undo_null_move(u1);
+    }
 
     return result;
 }

@@ -120,7 +120,7 @@ Move MovePicker::get_next_move()
 
         case MovegenPhase::PH_GOOD_CAPTURES:
             // pinned = pos->pinned_pieces(pos->side_to_move());
-            moves_ = generate_captures(pos_);
+            moves_ = MoveListToScoredMoveList(generate_captures(pos_));
             this->score_captures();
             movesPicked_ = 0;
             break;
@@ -130,7 +130,7 @@ Move MovePicker::get_next_move()
             break;
 
         case MovegenPhase::PH_NONCAPTURES:
-            moves_ = generate_noncaptures(pos_);
+            moves_ = MoveListToScoredMoveList(generate_noncaptures(pos_));
             this->score_noncaptures();
             movesPicked_ = 0;
             break;
@@ -138,20 +138,20 @@ Move MovePicker::get_next_move()
         case MovegenPhase::PH_EVASIONS:
             assert(pos->is_check());
             // pinned = pos->pinned_pieces(pos->side_to_move());
-            moves_ = generate_evasions(pos_);
+            moves_ = MoveListToScoredMoveList(generate_evasions(pos_));
             this->score_evasions();
             movesPicked_ = 0;
             break;
 
         case MovegenPhase::PH_QCAPTURES:
             // pinned = pos->pinned_pieces(pos->side_to_move());
-            moves_ = generate_captures(pos_);
+            moves_ = MoveListToScoredMoveList(generate_captures(pos_));
             this->score_qcaptures();
             movesPicked_ = 0;
             break;
 
         case MovegenPhase::PH_QCHECKS:
-            moves_ = generate_checks(pos_, dc_);
+            moves_ = MoveListToScoredMoveList(generate_checks(pos_, dc_));
             movesPicked_ = 0;
             break;
 

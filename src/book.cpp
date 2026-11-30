@@ -351,9 +351,9 @@ Move Book::get_move(const Position &pos) const
         }
 
         if (bestMove != 0) {
-            for (const auto &legalMove : generate_legal_moves(pos)) {
-                if ((int(legalMove.move) & 07777) == bestMove) {
-                    return legalMove.move;
+            for (const auto &move : generate_legal_moves(pos)) {
+                if ((int(move) & 07777) == bestMove) {
+                    return move;
                 }
             }
         }

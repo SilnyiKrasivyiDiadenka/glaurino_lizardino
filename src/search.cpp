@@ -1547,20 +1547,18 @@ RootMoveList::RootMoveList(Position &pos, Move searchMoves[])
     std::size_t j{0};
 
     // Generate all legal moves
-    auto mlist = generate_legal_moves(pos);
-
     // Add each move to the moves[] array
-    for (auto &&it : mlist | std::views::enumerate) {
-        auto &[mlistIndex, mlistValue] = it;
+    for (auto &&it : generate_legal_moves(pos) | std::views::enumerate) {
+        auto &[moveIndex, move] = it;
 
         UndoInfo u{};
         SearchStack ss[PLY_MAX_PLUS_2]{};
-        bool includeMove{[&includeAllMoves, &searchMoves, &mlistValue]() {
+        bool includeMove{[&includeAllMoves, &searchMoves, &move]() {
             if (includeAllMoves) {
                 return true;
             } else {
                 for (std::size_t k = 0; searchMoves[k] != MOVE_NONE; k++) {
-                    if (searchMoves[k] == mlistValue.move) {
+                    if (searchMoves[k] == move) {
                         return true;
                     }
                 }
@@ -1569,12 +1567,12 @@ RootMoveList::RootMoveList(Position &pos, Move searchMoves[])
         }()};
 
         if (includeMove) {
-            moves[j].move = mlistValue.move;
+            moves[j].move = move;
             moves[j].nodes = 0ULL;
             pos.do_move(moves[j].move, u);
             moves[j].score = -qsearch(pos, ss, -VALUE_INFINITE, VALUE_INFINITE, Depth(0), 1, 0);
             pos.undo_move(moves[j].move, u);
-            moves[j].pv[0] = moves[mlistIndex].move;
+            moves[j].pv[0] = moves[moveIndex].move;
             moves[j].pv[1] = MOVE_NONE; // FIXME
             j++;
         }

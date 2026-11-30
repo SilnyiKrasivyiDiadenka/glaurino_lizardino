@@ -26,6 +26,7 @@
 #include "piece.h"
 #include "square.h"
 #include <iostream>
+#include <ranges>
 #include <vector>
 
 namespace Glaurung {
@@ -51,6 +52,14 @@ typedef std::vector<ScoredMove> ScoredMoveList;
 ////
 //// Inline functions
 ////
+
+inline ScoredMoveList MoveListToScoredMoveList(const MoveList &ml)
+{
+    return ml | std::views::transform([](const auto &it) -> ScoredMove {
+               return {.move = it, .score = 0};
+           })
+           | std::ranges::to<ScoredMoveList>();
+}
 
 inline Square move_from(Move m)
 {
