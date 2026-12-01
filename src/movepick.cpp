@@ -98,10 +98,10 @@ Move MovePicker::get_next_move()
         switch (s_phaseData_.PhaseTable[phaseIndex_]) {
         case MovegenPhase::PH_TT_MOVE:
             if (ttMove_ != MOVE_NONE) {
-                assert(move_is_ok(ttMove));
+                assert(move_is_ok(ttMove_));
                 Move m = generate_move_if_legal(pos_, ttMove_, pinned_);
                 if (m != MOVE_NONE) {
-                    assert(m == ttMove);
+                    assert(m == ttMove_);
                     return m;
                 }
             }
@@ -109,10 +109,10 @@ Move MovePicker::get_next_move()
 
         case MovegenPhase::PH_MATE_KILLER:
             if (mateKiller_ != MOVE_NONE) {
-                assert(move_is_ok(mateKiller));
+                assert(move_is_ok(mateKiller_));
                 Move m = generate_move_if_legal(pos_, mateKiller_, pinned_);
                 if (m != MOVE_NONE) {
-                    assert(m == mateKiller);
+                    assert(m == mateKiller_);
                     return m;
                 }
             }
@@ -136,7 +136,7 @@ Move MovePicker::get_next_move()
             break;
 
         case MovegenPhase::PH_EVASIONS:
-            assert(pos->is_check());
+            assert(pos_.is_check());
             // pinned = pos->pinned_pieces(pos->side_to_move());
             moves_ = MoveListToScoredMoveList(generate_evasions(pos_));
             this->score_evasions();
@@ -284,8 +284,8 @@ Move MovePicker::pick_move_from_list()
 {
     switch (s_phaseData_.PhaseTable[phaseIndex_]) {
     case MovegenPhase::PH_GOOD_CAPTURES:
-        assert(!pos->is_check());
-        assert(movesPicked >= 0);
+        assert(!pos_.is_check());
+        assert(movesPicked_ >= 0);
         while (movesPicked_ < moves_.size()) {
             {
                 std::vector<bool> movesDeletionFlags(moves_.size(), false);
@@ -294,7 +294,7 @@ Move MovePicker::pick_move_from_list()
                     const auto &[itIndex, itValue] = it;
                     if (itValue.score < 0) {
                         // Losing capture, move it to the badCaptures[] array
-                        assert(numOfBadCaptures < 63);
+                        assert(badCaptures_.size() < 63);
                         badCaptures_.push_back(itValue);
                         movesDeletionFlags[itIndex] = true;
                     }
@@ -337,8 +337,8 @@ Move MovePicker::pick_move_from_list()
         break;
 
     case MovegenPhase::PH_NONCAPTURES:
-        assert(!pos->is_check());
-        assert(movesPicked >= 0);
+        assert(!pos_.is_check());
+        assert(movesPicked_ >= 0);
         while (movesPicked_ < moves_.size()) {
             int bestScore{-10000000};
             std::size_t bestIndex{0};
@@ -377,8 +377,8 @@ Move MovePicker::pick_move_from_list()
         break;
 
     case MovegenPhase::PH_EVASIONS:
-        assert(pos->is_check());
-        assert(movesPicked >= 0);
+        assert(pos_.is_check());
+        assert(movesPicked_ >= 0);
         while (movesPicked_ < moves_.size()) {
             int bestScore{-10000000};
             std::size_t bestIndex{0};
@@ -402,8 +402,8 @@ Move MovePicker::pick_move_from_list()
         break;
 
     case MovegenPhase::PH_BAD_CAPTURES:
-        assert(!pos->is_check());
-        assert(badCapturesPicked >= 0);
+        assert(!pos_.is_check());
+        assert(badCapturesPicked_ >= 0);
         // It's probably a good idea to use SEE move ordering here, instead
         // of just picking the first move.  FIXME
         while (badCapturesPicked_ < badCaptures_.size()) {
@@ -415,8 +415,8 @@ Move MovePicker::pick_move_from_list()
         break;
 
     case MovegenPhase::PH_QCAPTURES:
-        assert(!pos->is_check());
-        assert(movesPicked >= 0);
+        assert(!pos_.is_check());
+        assert(movesPicked_ >= 0);
         while (movesPicked_ < moves_.size()) {
             int bestScore{-10000000};
             std::size_t bestIndex{0};
@@ -453,8 +453,8 @@ Move MovePicker::pick_move_from_list()
         break;
 
     case MovegenPhase::PH_QCHECKS:
-        assert(!pos->is_check());
-        assert(movesPicked >= 0);
+        assert(!pos_.is_check());
+        assert(movesPicked_ >= 0);
         // Perhaps we should do something better than just picking the first
         // move here?  FIXME
         while (movesPicked_ < moves_.size()) {
