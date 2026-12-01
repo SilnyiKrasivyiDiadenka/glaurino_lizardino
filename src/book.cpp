@@ -28,6 +28,7 @@
 
 #include "book.h"
 #include "glaurino_lizardino/genrand/genrandfactory.h"
+#include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "movegen.h"
 #include <cassert>
 #include <iostream>
@@ -47,6 +48,7 @@ Book OpeningBook;
 namespace {
 
 auto randGen = GenRandFactory::Create();
+auto popBit = PopBitFactory::Create();
 
 /// Random numbers from PolyGlot, used to compute book hash keys.
 
@@ -432,7 +434,7 @@ uint64_t book_key(const Position &pos)
         Square s;
         Piece p;
         while (b != EmptyBoardBB) {
-            s = pop_1st_bit(&b);
+            s = popBit->pop_1st_bit(b);
             p = pos.piece_on(s);
             assert(piece_is_ok(p));
             assert(color_of_piece(p) == c);

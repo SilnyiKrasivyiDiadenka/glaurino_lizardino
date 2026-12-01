@@ -22,6 +22,7 @@
 
 #include "position.h"
 #include "glaurino_lizardino/genrand/genrandfactory.h"
+#include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "glaurino_lizardino/popcount/popcountfactory.h"
 #include "movegen.h"
 #include "movepick.h"
@@ -40,6 +41,7 @@ namespace Glaurung {
 namespace {
 auto bitCounter = PopCountFactory::Create();
 auto genRand = GenRandFactory::Create();
+auto popBit = PopBitFactory::Create();
 }
 
 int Position::castleRightsMask[64];
@@ -370,7 +372,7 @@ Bitboard Position::pinned_pieces(Color c) const
         b2 = this->rook_attacks(ksq) & this->pieces_of_color(c);
         pinners = rook_attacks_bb(ksq, b1 ^ b2) & sliders;
         while (pinners) {
-            s = pop_1st_bit(&pinners);
+            s = popBit->pop_1st_bit(pinners);
             pinned |= (squares_between(s, ksq) & b2);
         }
     }
@@ -380,7 +382,7 @@ Bitboard Position::pinned_pieces(Color c) const
         b2 = this->bishop_attacks(ksq) & this->pieces_of_color(c);
         pinners = bishop_attacks_bb(ksq, b1 ^ b2) & sliders;
         while (pinners) {
-            s = pop_1st_bit(&pinners);
+            s = popBit->pop_1st_bit(pinners);
             pinned |= (squares_between(s, ksq) & b2);
         }
     }
@@ -406,7 +408,7 @@ Bitboard Position::discovered_check_candidates(Color c) const
         b2 = this->rook_attacks(ksq) & this->pieces_of_color(c);
         checkers = rook_attacks_bb(ksq, b1 ^ b2) & sliders;
         while (checkers) {
-            s = pop_1st_bit(&checkers);
+            s = popBit->pop_1st_bit(checkers);
             dc |= (squares_between(s, ksq) & b2);
         }
     }
@@ -416,7 +418,7 @@ Bitboard Position::discovered_check_candidates(Color c) const
         b2 = this->bishop_attacks(ksq) & this->pieces_of_color(c);
         checkers = bishop_attacks_bb(ksq, b1 ^ b2) & sliders;
         while (checkers) {
-            s = pop_1st_bit(&checkers);
+            s = popBit->pop_1st_bit(checkers);
             dc |= (squares_between(s, ksq) & b2);
         }
     }
@@ -1890,7 +1892,7 @@ Key Position::compute_pawn_key() const
     for (Color c = WHITE; c <= BLACK; c++) {
         b = this->pawns(c);
         while (b) {
-            s = pop_1st_bit(&b);
+            s = popBit->pop_1st_bit(b);
             result ^= zobrist[c][PAWN][s];
         }
     }
@@ -1931,7 +1933,7 @@ Value Position::compute_mg_value() const
         for (PieceType pt = PAWN; pt <= KING; pt++) {
             b = this->pieces_of_color_and_type(c, pt);
             while (b) {
-                s = pop_1st_bit(&b);
+                s = popBit->pop_1st_bit(b);
                 assert(this->piece_on(s) == piece_of_color_and_type(c, pt));
                 result += this->mg_pst(c, pt, s);
             }
@@ -1950,7 +1952,7 @@ Value Position::compute_eg_value() const
         for (PieceType pt = PAWN; pt <= KING; pt++) {
             b = this->pieces_of_color_and_type(c, pt);
             while (b) {
-                s = pop_1st_bit(&b);
+                s = popBit->pop_1st_bit(b);
                 assert(this->piece_on(s) == piece_of_color_and_type(c, pt));
                 result += this->eg_pst(c, pt, s);
             }
@@ -1972,7 +1974,7 @@ Value Position::compute_non_pawn_material(Color c) const
     for (PieceType pt = KNIGHT; pt <= QUEEN; pt++) {
         Bitboard b = this->pieces_of_color_and_type(c, pt);
         while (b) {
-            s = pop_1st_bit(&b);
+            s = popBit->pop_1st_bit(b);
             assert(this->piece_on(s) == piece_of_color_and_type(c, pt));
             result += piece_value_midgame(pt);
         }

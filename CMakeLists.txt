@@ -74,6 +74,12 @@ add_executable(
   src/glaurino_lizardino/genrand/genrandfactory.h
   src/glaurino_lizardino/genrand/genrandfactory.cpp
   src/glaurino_lizardino/genrand/impl/genrandstd.hpp
+  src/glaurino_lizardino/popbit/ipopbit.h
+  src/glaurino_lizardino/popbit/popbitfactory.h
+  src/glaurino_lizardino/popbit/popbitfactory.cpp
+  src/glaurino_lizardino/popbit/impl/popbitfoldedbitscan.hpp
+  src/glaurino_lizardino/popbit/impl/popbitplainbitscan.hpp
+  src/glaurino_lizardino/popbit/impl/popbitstd.hpp
   src/glaurino_lizardino/popcount/ipopcount.h
   src/glaurino_lizardino/popcount/popcountfactory.h
   src/glaurino_lizardino/popcount/popcountfactory.cpp

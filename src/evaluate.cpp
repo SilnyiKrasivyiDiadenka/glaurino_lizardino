@@ -21,6 +21,7 @@
 ////
 
 #include "evaluate.h"
+#include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "glaurino_lizardino/popcount/popcountfactory.h"
 #include "material.h"
 #include "pawns.h"
@@ -39,6 +40,7 @@ namespace Glaurung {
 namespace {
 
 auto bitCounter = PopCountFactory::Create();
+auto popBit = PopBitFactory::Create();
 
 const int Sign[2] = {1, -1};
 
@@ -410,13 +412,13 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
         // Trapped bishops on a7/h7/a2/h2
         b = pos.bishops(c) & MaskA7H7[c];
         while (b)
-            evaluate_trapped_bishop_a7h7(pos, pop_1st_bit(&b), c, ei);
+            evaluate_trapped_bishop_a7h7(pos, popBit->pop_1st_bit(b), c, ei);
 
         // Trapped bishops on a1/h1/a8/h8 in Chess960:
         if (Chess960) {
             b = pos.bishops(c) & MaskA1H1[c];
             while (b)
-                evaluate_trapped_bishop_a1h1(pos, pop_1st_bit(&b), c, ei);
+                evaluate_trapped_bishop_a1h1(pos, popBit->pop_1st_bit(b), c, ei);
         }
 
         ei.attackedBy[c][0] = ei.attackedBy[c][PAWN] | ei.attackedBy[c][KNIGHT]
@@ -835,7 +837,7 @@ void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei)
                     Bitboard escapeSquares = p.king_attacks(s) & ~p.pieces_of_color(us)
                                              & ~attackedByOthers;
                     while (b) {
-                        Square from, to = pop_1st_bit(&b);
+                        Square from, to = popBit->pop_1st_bit(b);
                         if (!(escapeSquares & ~queen_attacks_bb(to, occ & clear_mask_bb(s)))) {
                             // We have a mate, unless the queen is pinned or there
                             // is an X-ray attack through the queen.
@@ -939,7 +941,7 @@ void evaluate_passed_pawns(const Position &pos, EvalInfo &ei)
         Bitboard b = ei.pi->passed_pawns() & pos.pawns(us), b2, b3, b4;
 
         while (b) {
-            Square s = pop_1st_bit(&b);
+            Square s = popBit->pop_1st_bit(b);
             assert(pos.piece_on(s) == pawn_of_color(us));
             assert(pos.pawn_is_passed(us, s));
 

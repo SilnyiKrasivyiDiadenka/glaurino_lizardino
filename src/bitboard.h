@@ -35,7 +35,6 @@ namespace Glaurung {
 
 //#define USE_COMPACT_ROOK_ATTACKS
 //#define USE_32BIT_ATTACKS
-#define USE_FOLDED_BITSCAN
 
 ////
 //// Types
@@ -360,8 +359,6 @@ inline Bitboard isolated_pawn_mask(Square s)
 
 extern void print_bitboard(Bitboard b);
 extern void init_bitboards();
-extern Square first_1(Bitboard b);
-extern Square pop_1st_bit(Bitboard *b);
 
 } // namespace Glaurung
 

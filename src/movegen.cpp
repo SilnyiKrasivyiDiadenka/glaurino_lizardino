@@ -21,6 +21,7 @@
 ////
 
 #include "movegen.h"
+#include "glaurino_lizardino/popbit/popbitfactory.h"
 #include <cassert>
 #include <ranges>
 
@@ -44,6 +45,10 @@ MoveList generate_king_moves(const Position &pos, const Square from, const Bitbo
 MoveList generate_castle_moves(const Position &pos, const Color us);
 
 } // namespace
+
+namespace {
+auto popBit = PopBitFactory::Create();
+}
 
 ////
 //// Functions
@@ -144,7 +149,7 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 // Discovered checks, single pawn pushes:
                 Bitboard b3 = b2;
                 while (b3) {
-                    const Square to = pop_1st_bit(&b3);
+                    const Square to = popBit->pop_1st_bit(b3);
                     result.push_back(make_move(to - DELTA_N, to));
                 }
             }
@@ -152,7 +157,7 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 // Discovered checks, double pawn pushes:
                 Bitboard b3 = ((b2 & Rank3BB) << 8) & emptySquares;
                 while (b3) {
-                    const Square to = pop_1st_bit(&b3);
+                    const Square to = popBit->pop_1st_bit(b3);
                     result.push_back(make_move(to - DELTA_N - DELTA_N, to));
                 }
             }
@@ -169,7 +174,7 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 // Direct checks, single pawn pushes:
                 Bitboard b3 = b2 & pos.black_pawn_attacks(ksq);
                 while (b3) {
-                    const Square to = pop_1st_bit(&b3);
+                    const Square to = popBit->pop_1st_bit(b3);
                     result.push_back(make_move(to - DELTA_N, to));
                 }
             }
@@ -177,7 +182,7 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 // Direct checks, double pawn pushes:
                 Bitboard b3 = ((b2 & Rank3BB) << 8) & emptySquares & pos.black_pawn_attacks(ksq);
                 while (b3) {
-                    const Square to = pop_1st_bit(&b3);
+                    const Square to = popBit->pop_1st_bit(b3);
                     result.push_back(make_move(to - DELTA_N - DELTA_N, to));
                 }
             }
@@ -199,7 +204,7 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 // Discovered checks, single pawn pushes:
                 Bitboard b3 = b2;
                 while (b3) {
-                    const Square to = pop_1st_bit(&b3);
+                    const Square to = popBit->pop_1st_bit(b3);
                     result.push_back(make_move(to - DELTA_S, to));
                 }
             }
@@ -207,7 +212,7 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 // Discovered checks, double pawn pushes:
                 Bitboard b3 = ((b2 & Rank6BB) >> 8) & emptySquares;
                 while (b3) {
-                    const Square to = pop_1st_bit(&b3);
+                    const Square to = popBit->pop_1st_bit(b3);
                     result.push_back(make_move(to - DELTA_S - DELTA_S, to));
                 }
             }
@@ -222,7 +227,7 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 // Direct checks, single pawn pushes:
                 Bitboard b3 = b2 & pos.white_pawn_attacks(ksq);
                 while (b3) {
-                    const Square to = pop_1st_bit(&b3);
+                    const Square to = popBit->pop_1st_bit(b3);
                     result.push_back(make_move(to - DELTA_S, to));
                 }
             }
@@ -230,7 +235,7 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 // Direct checks, double pawn pushes:
                 Bitboard b3 = ((b2 & Rank6BB) >> 8) & emptySquares & pos.white_pawn_attacks(ksq);
                 while (b3) {
-                    const Square to = pop_1st_bit(&b3);
+                    const Square to = popBit->pop_1st_bit(b3);
                     result.push_back(make_move(to - DELTA_S - DELTA_S, to));
                 }
             }
@@ -245,10 +250,10 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 // Discovered knight checks:
                 Bitboard b2 = b1 & dc;
                 while (b2) {
-                    const Square from = pop_1st_bit(&b2);
+                    const Square from = popBit->pop_1st_bit(b2);
                     Bitboard b3 = pos.knight_attacks(from) & emptySquares;
                     while (b3) {
-                        const Square to = pop_1st_bit(&b3);
+                        const Square to = popBit->pop_1st_bit(b3);
                         result.push_back(make_move(from, to));
                     }
                 }
@@ -259,10 +264,10 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 Bitboard b2 = b1 & ~dc;
                 const Bitboard checkSqs = pos.knight_attacks(ksq) & emptySquares;
                 while (b2) {
-                    const Square from = pop_1st_bit(&b2);
+                    const Square from = popBit->pop_1st_bit(b2);
                     Bitboard b3 = pos.knight_attacks(from) & checkSqs;
                     while (b3) {
-                        const Square to = pop_1st_bit(&b3);
+                        const Square to = popBit->pop_1st_bit(b3);
                         result.push_back(make_move(from, to));
                     }
                 }
@@ -278,10 +283,10 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 // Discovered bishop checks:
                 Bitboard b2 = b1 & dc;
                 while (b2) {
-                    const Square from = pop_1st_bit(&b2);
+                    const Square from = popBit->pop_1st_bit(b2);
                     Bitboard b3 = pos.bishop_attacks(from) & emptySquares;
                     while (b3) {
-                        const Square to = pop_1st_bit(&b3);
+                        const Square to = popBit->pop_1st_bit(b3);
                         result.push_back(make_move(from, to));
                     }
                 }
@@ -292,10 +297,10 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 Bitboard b2 = b1 & ~dc;
                 const Bitboard checkSqs = pos.bishop_attacks(ksq) & emptySquares;
                 while (b2) {
-                    const Square from = pop_1st_bit(&b2);
+                    const Square from = popBit->pop_1st_bit(b2);
                     Bitboard b3 = pos.bishop_attacks(from) & checkSqs;
                     while (b3) {
-                        const Square to = pop_1st_bit(&b3);
+                        const Square to = popBit->pop_1st_bit(b3);
                         result.push_back(make_move(from, to));
                     }
                 }
@@ -311,10 +316,10 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 // Discovered rook checks:
                 Bitboard b2 = b1 & dc;
                 while (b2) {
-                    const Square from = pop_1st_bit(&b2);
+                    const Square from = popBit->pop_1st_bit(b2);
                     Bitboard b3 = pos.rook_attacks(from) & emptySquares;
                     while (b3) {
-                        const Square to = pop_1st_bit(&b3);
+                        const Square to = popBit->pop_1st_bit(b3);
                         result.push_back(make_move(from, to));
                     }
                 }
@@ -325,10 +330,10 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 Bitboard b2 = b1 & ~dc;
                 const Bitboard checkSqs = pos.rook_attacks(ksq) & emptySquares;
                 while (b2) {
-                    const Square from = pop_1st_bit(&b2);
+                    const Square from = popBit->pop_1st_bit(b2);
                     Bitboard b3 = pos.rook_attacks(from) & checkSqs;
                     while (b3) {
-                        const Square to = pop_1st_bit(&b3);
+                        const Square to = popBit->pop_1st_bit(b3);
                         result.push_back(make_move(from, to));
                     }
                 }
@@ -345,10 +350,10 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
             // Direct queen checks:
             const Bitboard checkSqs = pos.queen_attacks(ksq) & emptySquares;
             while (b1) {
-                const Square from = pop_1st_bit(&b1);
+                const Square from = popBit->pop_1st_bit(b1);
                 Bitboard b2 = pos.queen_attacks(from) & checkSqs;
                 while (b2) {
-                    const Square to = pop_1st_bit(&b2);
+                    const Square to = popBit->pop_1st_bit(b2);
                     result.push_back(make_move(from, to));
                 }
             }
@@ -361,7 +366,7 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
         if (bit_is_set(dc, from)) {
             Bitboard b1 = pos.king_attacks(from) & emptySquares & ~QueenPseudoAttacks[ksq];
             while (b1) {
-                const Square to = pop_1st_bit(&b1);
+                const Square to = popBit->pop_1st_bit(b1);
                 result.push_back(make_move(from, to));
             }
         }
@@ -398,7 +403,7 @@ MoveList generate_evasions(const Position &pos)
         Bitboard b2 = pos.occupied_squares();
         clear_bit(&b2, ksq);
         while (b1) {
-            const Square to = pop_1st_bit(&b1);
+            const Square to = popBit->pop_1st_bit(b1);
 
             // Make sure to is not attacked by the other side.  This is a bit ugly,
             // because we can't use Position::square_is_attacked.  Instead we use
@@ -418,7 +423,7 @@ MoveList generate_evasions(const Position &pos)
     // simple bit twiddling hack here rather than calling count_1s in order to
     // save some time (we know that pos.checkers() has at most two nonzero bits).
     if (!(checkers & (checkers - 1))) {
-        Square checksq = first_1(checkers);
+        Square checksq = popBit->first_1(checkers);
         assert(pos.color_of_piece_on(checksq) == them);
 
         // Find pinned pieces:
@@ -430,7 +435,7 @@ MoveList generate_evasions(const Position &pos)
             // Pawn captures:
             Bitboard b1 = pos.pawn_attacks(them, checksq) & pos.pawns(us) & ~pinned;
             while (b1) {
-                const Square from = pop_1st_bit(&b1);
+                const Square from = popBit->pop_1st_bit(b1);
                 if (pawn_rank(us, checksq) == RANK_8) {
                     result.push_back(make_promotion_move(from, checksq, QUEEN));
                     result.push_back(make_promotion_move(from, checksq, ROOK));
@@ -445,7 +450,7 @@ MoveList generate_evasions(const Position &pos)
             // Knight captures:
             Bitboard b1 = pos.knight_attacks(checksq) & pos.knights(us) & ~pinned;
             while (b1) {
-                const Square from = pop_1st_bit(&b1);
+                const Square from = popBit->pop_1st_bit(b1);
                 result.push_back(make_move(from, checksq));
             }
         }
@@ -454,7 +459,7 @@ MoveList generate_evasions(const Position &pos)
             // Bishop and queen captures:
             Bitboard b1 = pos.bishop_attacks(checksq) & pos.bishops_and_queens(us) & ~pinned;
             while (b1) {
-                const Square from = pop_1st_bit(&b1);
+                const Square from = popBit->pop_1st_bit(b1);
                 result.push_back(make_move(from, checksq));
             }
         }
@@ -463,7 +468,7 @@ MoveList generate_evasions(const Position &pos)
             // Rook and queen captures:
             Bitboard b1 = pos.rook_attacks(checksq) & pos.rooks_and_queens(us) & ~pinned;
             while (b1) {
-                const Square from = pop_1st_bit(&b1);
+                const Square from = popBit->pop_1st_bit(b1);
                 result.push_back(make_move(from, checksq));
             }
         }
@@ -486,7 +491,7 @@ MoveList generate_evasions(const Position &pos)
                     // because the blocking squares will always be empty.
                     Bitboard b2 = (b1 << 8) & blockSquares;
                     while (b2) {
-                        const Square to = pop_1st_bit(&b2);
+                        const Square to = popBit->pop_1st_bit(b2);
                         assert(pos.piece_on(to) == EMPTY);
                         if (square_rank(to) == RANK_8) {
                             result.push_back(make_promotion_move(to - DELTA_N, to, QUEEN));
@@ -501,7 +506,7 @@ MoveList generate_evasions(const Position &pos)
                     // Double pawn pushes.
                     Bitboard b2 = (((b1 << 8) & pos.empty_squares() & Rank3BB) << 8) & blockSquares;
                     while (b2) {
-                        const Square to = pop_1st_bit(&b2);
+                        const Square to = popBit->pop_1st_bit(b2);
                         assert(pos.piece_on(to) == EMPTY);
                         assert(square_rank(to) == RANK_4);
                         result.push_back(make_move(to - DELTA_N - DELTA_N, to));
@@ -516,7 +521,7 @@ MoveList generate_evasions(const Position &pos)
                     // because the blocking squares will always be empty.
                     Bitboard b2 = (b1 >> 8) & blockSquares;
                     while (b2) {
-                        const Square to = pop_1st_bit(&b2);
+                        const Square to = popBit->pop_1st_bit(b2);
                         assert(pos.piece_on(to) == EMPTY);
                         if (square_rank(to) == RANK_1) {
                             result.push_back(make_promotion_move(to - DELTA_S, to, QUEEN));
@@ -531,7 +536,7 @@ MoveList generate_evasions(const Position &pos)
                     // Double pawn pushes.
                     Bitboard b2 = (((b1 >> 8) & pos.empty_squares() & Rank6BB) >> 8) & blockSquares;
                     while (b2) {
-                        const Square to = pop_1st_bit(&b2);
+                        const Square to = popBit->pop_1st_bit(b2);
                         assert(pos.piece_on(to) == EMPTY);
                         assert(square_rank(to) == RANK_5);
                         result.push_back(make_move(to - DELTA_S - DELTA_S, to));
@@ -543,10 +548,10 @@ MoveList generate_evasions(const Position &pos)
                 // Knight moves
                 Bitboard b1 = pos.knights(us) & ~pinned;
                 while (b1) {
-                    const Square from = pop_1st_bit(&b1);
+                    const Square from = popBit->pop_1st_bit(b1);
                     Bitboard b2 = pos.knight_attacks(from) & blockSquares;
                     while (b2) {
-                        const Square to = pop_1st_bit(&b2);
+                        const Square to = popBit->pop_1st_bit(b2);
                         result.push_back(make_move(from, to));
                     }
                 }
@@ -556,10 +561,10 @@ MoveList generate_evasions(const Position &pos)
                 // Bishop moves
                 Bitboard b1 = pos.bishops(us) & ~pinned;
                 while (b1) {
-                    const Square from = pop_1st_bit(&b1);
+                    const Square from = popBit->pop_1st_bit(b1);
                     Bitboard b2 = pos.bishop_attacks(from) & blockSquares;
                     while (b2) {
-                        const Square to = pop_1st_bit(&b2);
+                        const Square to = popBit->pop_1st_bit(b2);
                         result.push_back(make_move(from, to));
                     }
                 }
@@ -569,10 +574,10 @@ MoveList generate_evasions(const Position &pos)
                 // Rook moves
                 Bitboard b1 = pos.rooks(us) & ~pinned;
                 while (b1) {
-                    const Square from = pop_1st_bit(&b1);
+                    const Square from = popBit->pop_1st_bit(b1);
                     Bitboard b2 = pos.rook_attacks(from) & blockSquares;
                     while (b2) {
-                        const Square to = pop_1st_bit(&b2);
+                        const Square to = popBit->pop_1st_bit(b2);
                         result.push_back(make_move(from, to));
                     }
                 }
@@ -582,10 +587,10 @@ MoveList generate_evasions(const Position &pos)
                 // Queen moves
                 Bitboard b1 = pos.queens(us) & ~pinned;
                 while (b1) {
-                    const Square from = pop_1st_bit(&b1);
+                    const Square from = popBit->pop_1st_bit(b1);
                     Bitboard b2 = pos.queen_attacks(from) & blockSquares;
                     while (b2) {
-                        const Square to = pop_1st_bit(&b2);
+                        const Square to = popBit->pop_1st_bit(b2);
                         result.push_back(make_move(from, to));
                     }
                 }
@@ -603,7 +608,7 @@ MoveList generate_evasions(const Position &pos)
             assert(b1 != EmptyBoardBB);
             b1 &= ~pinned;
             while (b1) {
-                const Square from = pop_1st_bit(&b1);
+                const Square from = popBit->pop_1st_bit(b1);
 
                 // Before generating the move, we have to make sure it is legal.
                 // This is somewhat tricky, because the two disappearing pawns may
@@ -950,7 +955,7 @@ MoveList generate_white_pawn_captures(const Position &pos)
             // Promotions:
             Bitboard b2 = b1 & Rank8BB;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_promotion_move(sq - DELTA_NE, sq, QUEEN));
             }
         }
@@ -959,7 +964,7 @@ MoveList generate_white_pawn_captures(const Position &pos)
             // Non-promotions:
             Bitboard b2 = b1 & ~Rank8BB;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_move(sq - DELTA_NE, sq));
             }
         }
@@ -973,7 +978,7 @@ MoveList generate_white_pawn_captures(const Position &pos)
             // Promotions:
             Bitboard b2 = b1 & Rank8BB;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_promotion_move(sq - DELTA_NW, sq, QUEEN));
             }
         }
@@ -982,7 +987,7 @@ MoveList generate_white_pawn_captures(const Position &pos)
             // Non-promotions:
             Bitboard b2 = b1 & ~Rank8BB;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_move(sq - DELTA_NW, sq));
             }
         }
@@ -992,7 +997,7 @@ MoveList generate_white_pawn_captures(const Position &pos)
         // Non-capturing promotions:
         Bitboard b1 = (pawns << 8) & pos.empty_squares() & Rank8BB;
         while (b1) {
-            const Square sq = pop_1st_bit(&b1);
+            const Square sq = popBit->pop_1st_bit(b1);
             result.push_back(make_promotion_move(sq - DELTA_N, sq, QUEEN));
         }
     }
@@ -1003,7 +1008,7 @@ MoveList generate_white_pawn_captures(const Position &pos)
         Bitboard b1 = pawns & pos.black_pawn_attacks(pos.ep_square());
         assert(b1 != EmptyBoardBB);
         while (b1) {
-            const Square sq = pop_1st_bit(&b1);
+            const Square sq = popBit->pop_1st_bit(b1);
             result.push_back(make_ep_move(sq, pos.ep_square()));
         }
     }
@@ -1026,7 +1031,7 @@ MoveList generate_black_pawn_captures(const Position &pos)
             // Promotions:
             Bitboard b2 = b1 & Rank1BB;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_promotion_move(sq - DELTA_SE, sq, QUEEN));
             }
         }
@@ -1035,7 +1040,7 @@ MoveList generate_black_pawn_captures(const Position &pos)
             // Non-promotions:
             Bitboard b2 = b1 & ~Rank1BB;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_move(sq - DELTA_SE, sq));
             }
         }
@@ -1049,7 +1054,7 @@ MoveList generate_black_pawn_captures(const Position &pos)
             // Promotions:
             Bitboard b2 = b1 & Rank1BB;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_promotion_move(sq - DELTA_SW, sq, QUEEN));
             }
         }
@@ -1058,7 +1063,7 @@ MoveList generate_black_pawn_captures(const Position &pos)
             // Non-promotions:
             Bitboard b2 = b1 & ~Rank1BB;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_move(sq - DELTA_SW, sq));
             }
         }
@@ -1068,7 +1073,7 @@ MoveList generate_black_pawn_captures(const Position &pos)
         // Non-capturing promotions:
         Bitboard b1 = (pawns >> 8) & pos.empty_squares() & Rank1BB;
         while (b1) {
-            const Square sq = pop_1st_bit(&b1);
+            const Square sq = popBit->pop_1st_bit(b1);
             result.push_back(make_promotion_move(sq - DELTA_S, sq, QUEEN));
         }
     }
@@ -1079,7 +1084,7 @@ MoveList generate_black_pawn_captures(const Position &pos)
         Bitboard b1 = pawns & pos.white_pawn_attacks(pos.ep_square());
         assert(b1 != EmptyBoardBB);
         while (b1) {
-            const Square sq = pop_1st_bit(&b1);
+            const Square sq = popBit->pop_1st_bit(b1);
             result.push_back(make_ep_move(sq, pos.ep_square()));
         }
     }
@@ -1099,7 +1104,7 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
         // Underpromotion captures in the a1-h8 direction:
         Bitboard b1 = (pawns << 9) & ~FileABB & enemyPieces & Rank8BB;
         while (b1) {
-            const Square sq = pop_1st_bit(&b1);
+            const Square sq = popBit->pop_1st_bit(b1);
             result.push_back(make_promotion_move(sq - DELTA_NE, sq, ROOK));
             result.push_back(make_promotion_move(sq - DELTA_NE, sq, BISHOP));
             result.push_back(make_promotion_move(sq - DELTA_NE, sq, KNIGHT));
@@ -1110,7 +1115,7 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
         // Underpromotion captures in the h1-a8 direction:
         Bitboard b1 = (pawns << 7) & ~FileHBB & enemyPieces & Rank8BB;
         while (b1) {
-            const Square sq = pop_1st_bit(&b1);
+            const Square sq = popBit->pop_1st_bit(b1);
             result.push_back(make_promotion_move(sq - DELTA_NW, sq, ROOK));
             result.push_back(make_promotion_move(sq - DELTA_NW, sq, BISHOP));
             result.push_back(make_promotion_move(sq - DELTA_NW, sq, KNIGHT));
@@ -1123,7 +1128,7 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
         {
             Bitboard b2 = b1 & Rank8BB;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_promotion_move(sq - DELTA_N, sq, ROOK));
                 result.push_back(make_promotion_move(sq - DELTA_N, sq, BISHOP));
                 result.push_back(make_promotion_move(sq - DELTA_N, sq, KNIGHT));
@@ -1133,7 +1138,7 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
         {
             Bitboard b2 = b1 & ~Rank8BB;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_move(sq - DELTA_N, sq));
             }
         }
@@ -1142,7 +1147,7 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
             // Double pawn pushes:
             Bitboard b2 = ((b1 & Rank3BB) << 8) & emptySquares;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_move(sq - DELTA_N - DELTA_N, sq));
             }
         }
@@ -1163,7 +1168,7 @@ MoveList generate_black_pawn_noncaptures(const Position &pos)
         // Underpromotion captures in the a8-h1 direction:
         Bitboard b1 = (pawns >> 7) & ~FileABB & enemyPieces & Rank1BB;
         while (b1) {
-            const Square sq = pop_1st_bit(&b1);
+            const Square sq = popBit->pop_1st_bit(b1);
             result.push_back(make_promotion_move(sq - DELTA_SE, sq, ROOK));
             result.push_back(make_promotion_move(sq - DELTA_SE, sq, BISHOP));
             result.push_back(make_promotion_move(sq - DELTA_SE, sq, KNIGHT));
@@ -1174,7 +1179,7 @@ MoveList generate_black_pawn_noncaptures(const Position &pos)
         // Underpromotion captures in the h8-a1 direction:
         Bitboard b1 = (pawns >> 9) & ~FileHBB & enemyPieces & Rank1BB;
         while (b1) {
-            const Square sq = pop_1st_bit(&b1);
+            const Square sq = popBit->pop_1st_bit(b1);
             result.push_back(make_promotion_move(sq - DELTA_SW, sq, ROOK));
             result.push_back(make_promotion_move(sq - DELTA_SW, sq, BISHOP));
             result.push_back(make_promotion_move(sq - DELTA_SW, sq, KNIGHT));
@@ -1187,7 +1192,7 @@ MoveList generate_black_pawn_noncaptures(const Position &pos)
         {
             Bitboard b2 = b1 & Rank1BB;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_promotion_move(sq - DELTA_S, sq, ROOK));
                 result.push_back(make_promotion_move(sq - DELTA_S, sq, BISHOP));
                 result.push_back(make_promotion_move(sq - DELTA_S, sq, KNIGHT));
@@ -1197,7 +1202,7 @@ MoveList generate_black_pawn_noncaptures(const Position &pos)
         {
             Bitboard b2 = b1 & ~Rank1BB;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_move(sq - DELTA_S, sq));
             }
         }
@@ -1206,7 +1211,7 @@ MoveList generate_black_pawn_noncaptures(const Position &pos)
             // Double pawn pushes:
             Bitboard b2 = ((b1 & Rank6BB) >> 8) & emptySquares;
             while (b2) {
-                const Square sq = pop_1st_bit(&b2);
+                const Square sq = popBit->pop_1st_bit(b2);
                 result.push_back(make_move(sq - DELTA_S - DELTA_S, sq));
             }
         }
@@ -1223,7 +1228,7 @@ MoveList generate_knight_moves(const Position &pos, const Color side, const Bitb
         const Square from = pos.knight_list(side, i);
         Bitboard b = pos.knight_attacks(from) & target;
         while (b) {
-            const Square to = pop_1st_bit(&b);
+            const Square to = popBit->pop_1st_bit(b);
             result.push_back(make_move(from, to));
         }
     }
@@ -1238,7 +1243,7 @@ MoveList generate_bishop_moves(const Position &pos, const Color side, const Bitb
         const Square from = pos.bishop_list(side, i);
         Bitboard b = pos.bishop_attacks(from) & target;
         while (b) {
-            const Square to = pop_1st_bit(&b);
+            const Square to = popBit->pop_1st_bit(b);
             result.push_back(make_move(from, to));
         }
     }
@@ -1253,7 +1258,7 @@ MoveList generate_rook_moves(const Position &pos, const Color side, const Bitboa
         const Square from = pos.rook_list(side, i);
         Bitboard b = pos.rook_attacks(from) & target;
         while (b) {
-            const Square to = pop_1st_bit(&b);
+            const Square to = popBit->pop_1st_bit(b);
             result.push_back(make_move(from, to));
         }
     }
@@ -1268,7 +1273,7 @@ MoveList generate_queen_moves(const Position &pos, const Color side, const Bitbo
         const Square from = pos.queen_list(side, i);
         Bitboard b = pos.queen_attacks(from) & target;
         while (b) {
-            const Square to = pop_1st_bit(&b);
+            const Square to = popBit->pop_1st_bit(b);
             result.push_back(make_move(from, to));
         }
     }
@@ -1281,7 +1286,7 @@ MoveList generate_king_moves(const Position &pos, const Square from, const Bitbo
     result.reserve(256);
     Bitboard b = pos.king_attacks(from) & target;
     while (b) {
-        const Square to = pop_1st_bit(&b);
+        const Square to = popBit->pop_1st_bit(b);
         result.push_back(make_move(from, to));
     }
     return result;

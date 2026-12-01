@@ -21,6 +21,7 @@
 ////
 
 #include "pawns.h"
+#include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "glaurino_lizardino/popcount/popcountfactory.h"
 #include <cassert>
 #include <cstring>
@@ -37,6 +38,7 @@ namespace {
 /// Constants and variables
 
 auto bitCounter = PopCountFactory::Create();
+auto popBit = PopBitFactory::Create();
 
 // Doubled pawn penalty by file, middle game.
 const Value DoubledPawnMidgamePenalty[8]
@@ -171,7 +173,7 @@ PawnInfo *PawnInfoTable::get_pawn_info(const Position &pos)
 
         // Loop through all pawns of the current color and score each pawn:
         while (pawns) {
-            Square s = pop_1st_bit(&pawns);
+            Square s = popBit->pop_1st_bit(pawns);
             File f = square_file(s);
             Rank r = square_rank(s);
             bool passed, doubled, isolated, backward, chain, candidate;

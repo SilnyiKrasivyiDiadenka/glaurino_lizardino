@@ -22,6 +22,7 @@
 
 #include "bitbase.h"
 #include "bitboard.h"
+#include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "square.h"
 #include <cassert>
 
@@ -90,6 +91,8 @@ void generate_kpk_bitbase(uint8_t bitbase[])
 }
 
 namespace {
+
+auto popBit = PopBitFactory::Create();
 
 void KPKPosition::from_index(int index)
 {
@@ -221,7 +224,7 @@ Result classify_wtm(const KPKPosition &p)
     // King moves
     b = p.wk_attacks();
     while (b) {
-        s = pop_1st_bit(&b);
+        s = popBit->pop_1st_bit(b);
         switch (Bitbase[compute_index(s, p.blackKingSquare, p.pawnSquare, BLACK)]) {
         case RESULT_LOSS:
             return RESULT_WIN;
@@ -296,7 +299,7 @@ Result classify_btm(const KPKPosition &p)
     // King moves
     b = p.bk_attacks();
     while (b) {
-        s = pop_1st_bit(&b);
+        s = popBit->pop_1st_bit(b);
         switch (Bitbase[compute_index(p.whiteKingSquare, s, p.pawnSquare, WHITE)]) {
         case RESULT_DRAW:
             return RESULT_DRAW;
