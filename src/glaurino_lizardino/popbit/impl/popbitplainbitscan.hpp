@@ -31,26 +31,23 @@ public:
 
     virtual constexpr Square first_1(const Bitboard &b) const override
     {
-        return Square(s_magicBitTable_[((b & -b) * s_magicConstant_) >> 58]);
+        return static_cast<Square>(s_magicBitTable_[((b & -b) * s_magicConstant_) >> 58]);
     }
 
     virtual constexpr Square pop_1st_bit(Bitboard &b) const override
     {
         const std::uint64_t bb{b};
         b &= (b - 1);
-        return Square(s_magicBitTable_[((bb & -bb) * s_magicConstant_) >> 58]);
+        return static_cast<Square>(s_magicBitTable_[((bb & -bb) * s_magicConstant_) >> 58]);
     }
 
 private:
     static constexpr std::uint64_t s_magicConstant_{0x218a392cd3d5dbfULL};
 
-    static constexpr std::array<int, 64> s_magicBitTable_ = {0,  1,  2,  7,  3,  13, 8,  19, 4,  25,
-                                                             14, 28, 9,  34, 20, 40, 5,  17, 26, 38,
-                                                             15, 46, 29, 48, 10, 31, 35, 54, 21, 50,
-                                                             41, 57, 63, 6,  12, 18, 24, 27, 33, 39,
-                                                             16, 37, 45, 47, 30, 53, 49, 56, 62, 11,
-                                                             23, 32, 36, 44, 52, 55, 61, 22, 43, 51,
-                                                             60, 42, 59, 58};
+    static constexpr std::array<std::uint8_t, 64> s_magicBitTable_
+        = {0,  1,  2,  7,  3,  13, 8,  19, 4,  25, 14, 28, 9,  34, 20, 40, 5,  17, 26, 38, 15, 46,
+           29, 48, 10, 31, 35, 54, 21, 50, 41, 57, 63, 6,  12, 18, 24, 27, 33, 39, 16, 37, 45, 47,
+           30, 53, 49, 56, 62, 11, 23, 32, 36, 44, 52, 55, 61, 22, 43, 51, 60, 42, 59, 58};
 
     PopBitPlainBitscan() = default;
 

@@ -34,7 +34,6 @@ std::unique_ptr<Glaurung::IPopBit> PopBitFactory::Create(const PopBitFactory::IM
         return std::unique_ptr<IPopBit>(new PopBitFoldedBitscan());
     case IMPL::G22_PLAIN_BITSCAN:
         return std::unique_ptr<IPopBit>(new PopBitPlainBitscan());
-        break;
     }
     return nullptr;
 }

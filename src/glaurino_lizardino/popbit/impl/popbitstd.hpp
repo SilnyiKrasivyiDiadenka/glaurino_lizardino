@@ -32,13 +32,13 @@ public:
 
     constexpr Square first_1(const Bitboard &b) const override
     {
-        return Square(std::countr_zero(b));
+        return static_cast<Square>(std::countr_zero(b));
     }
 
     constexpr Square pop_1st_bit(Bitboard &b) const override
     {
-        const Square result = Square(std::countr_zero(b));
-        b &= b - 1;
+        const Square result = static_cast<Square>(std::countr_zero(b));
+        b &= (b - 1);
         return result;
     }
 
