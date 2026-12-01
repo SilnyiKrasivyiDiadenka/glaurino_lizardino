@@ -60,7 +60,6 @@ auto popBit = PopBitFactory::Create();
 MoveList generate_captures(const Position &pos)
 {
     MoveList result{};
-    result.reserve(256);
     const Color us = pos.side_to_move();
     const Bitboard target = pos.pieces_of_color(opposite_color(us));
 
@@ -68,16 +67,15 @@ MoveList generate_captures(const Position &pos)
     assert(!pos.is_check());
 
     if (us == WHITE) {
-        std::ranges::move(generate_white_pawn_captures(pos), std::back_inserter(result));
+        result.append_range(generate_white_pawn_captures(pos));
     } else {
-        std::ranges::move(generate_black_pawn_captures(pos), std::back_inserter(result));
+        result.append_range(generate_black_pawn_captures(pos));
     }
-    std::ranges::move(generate_knight_moves(pos, us, target), std::back_inserter(result));
-    std::ranges::move(generate_bishop_moves(pos, us, target), std::back_inserter(result));
-    std::ranges::move(generate_rook_moves(pos, us, target), std::back_inserter(result));
-    std::ranges::move(generate_queen_moves(pos, us, target), std::back_inserter(result));
-    std::ranges::move(generate_king_moves(pos, pos.king_square(us), target),
-                      std::back_inserter(result));
+    result.append_range(generate_knight_moves(pos, us, target));
+    result.append_range(generate_bishop_moves(pos, us, target));
+    result.append_range(generate_rook_moves(pos, us, target));
+    result.append_range(generate_queen_moves(pos, us, target));
+    result.append_range(generate_king_moves(pos, pos.king_square(us), target));
 
     return result;
 }
@@ -88,7 +86,6 @@ MoveList generate_captures(const Position &pos)
 MoveList generate_noncaptures(const Position &pos)
 {
     MoveList result{};
-    result.reserve(256);
     const Color us = pos.side_to_move();
     const Bitboard target = pos.empty_squares();
 
@@ -96,17 +93,16 @@ MoveList generate_noncaptures(const Position &pos)
     assert(!pos.is_check());
 
     if (us == WHITE) {
-        std::ranges::move(generate_white_pawn_noncaptures(pos), std::back_inserter(result));
+        result.append_range(generate_white_pawn_noncaptures(pos));
     } else {
-        std::ranges::move(generate_black_pawn_noncaptures(pos), std::back_inserter(result));
+        result.append_range(generate_black_pawn_noncaptures(pos));
     }
-    std::ranges::move(generate_knight_moves(pos, us, target), std::back_inserter(result));
-    std::ranges::move(generate_bishop_moves(pos, us, target), std::back_inserter(result));
-    std::ranges::move(generate_rook_moves(pos, us, target), std::back_inserter(result));
-    std::ranges::move(generate_queen_moves(pos, us, target), std::back_inserter(result));
-    std::ranges::move(generate_king_moves(pos, pos.king_square(us), target),
-                      std::back_inserter(result));
-    std::ranges::move(generate_castle_moves(pos, us), std::back_inserter(result));
+    result.append_range(generate_knight_moves(pos, us, target));
+    result.append_range(generate_bishop_moves(pos, us, target));
+    result.append_range(generate_rook_moves(pos, us, target));
+    result.append_range(generate_queen_moves(pos, us, target));
+    result.append_range(generate_king_moves(pos, pos.king_square(us), target));
+    result.append_range(generate_castle_moves(pos, us));
 
     return result;
 }
@@ -117,7 +113,6 @@ MoveList generate_noncaptures(const Position &pos)
 MoveList generate_checks(const Position &pos, const Bitboard dc)
 {
     MoveList result{};
-    result.reserve(256);
 
     assert(pos.is_ok());
     assert(!pos.is_check());
@@ -148,18 +143,18 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
             {
                 // Discovered checks, single pawn pushes:
                 Bitboard b3 = b2;
-                while (b3) {
-                    const Square to = popBit->pop_1st_bit(b3);
-                    result.push_back(make_move(to - DELTA_N, to));
-                }
+                result.append_range(GetAllFlaggedSquares(b3)
+                                    | std::views::transform([](const Square &to) -> Move {
+                                          return make_move(to - DELTA_N, to);
+                                      }));
             }
             {
                 // Discovered checks, double pawn pushes:
                 Bitboard b3 = ((b2 & Rank3BB) << 8) & emptySquares;
-                while (b3) {
-                    const Square to = popBit->pop_1st_bit(b3);
-                    result.push_back(make_move(to - DELTA_N - DELTA_N, to));
-                }
+                result.append_range(GetAllFlaggedSquares(b3)
+                                    | std::views::transform([](const Square &to) -> Move {
+                                          return make_move(to - DELTA_N - DELTA_N, to);
+                                      }));
             }
         }
 
@@ -173,18 +168,18 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
             {
                 // Direct checks, single pawn pushes:
                 Bitboard b3 = b2 & pos.black_pawn_attacks(ksq);
-                while (b3) {
-                    const Square to = popBit->pop_1st_bit(b3);
-                    result.push_back(make_move(to - DELTA_N, to));
-                }
+                result.append_range(GetAllFlaggedSquares(b3)
+                                    | std::views::transform([](const Square &to) -> Move {
+                                          return make_move(to - DELTA_N, to);
+                                      }));
             }
             {
                 // Direct checks, double pawn pushes:
                 Bitboard b3 = ((b2 & Rank3BB) << 8) & emptySquares & pos.black_pawn_attacks(ksq);
-                while (b3) {
-                    const Square to = popBit->pop_1st_bit(b3);
-                    result.push_back(make_move(to - DELTA_N - DELTA_N, to));
-                }
+                result.append_range(GetAllFlaggedSquares(b3)
+                                    | std::views::transform([](const Square &to) -> Move {
+                                          return make_move(to - DELTA_N - DELTA_N, to);
+                                      }));
             }
         }
     } else { // (us == BLACK)
@@ -203,18 +198,18 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
             {
                 // Discovered checks, single pawn pushes:
                 Bitboard b3 = b2;
-                while (b3) {
-                    const Square to = popBit->pop_1st_bit(b3);
-                    result.push_back(make_move(to - DELTA_S, to));
-                }
+                result.append_range(GetAllFlaggedSquares(b3)
+                                    | std::views::transform([](const Square &to) -> Move {
+                                          return make_move(to - DELTA_S, to);
+                                      }));
             }
             {
                 // Discovered checks, double pawn pushes:
                 Bitboard b3 = ((b2 & Rank6BB) >> 8) & emptySquares;
-                while (b3) {
-                    const Square to = popBit->pop_1st_bit(b3);
-                    result.push_back(make_move(to - DELTA_S - DELTA_S, to));
-                }
+                result.append_range(GetAllFlaggedSquares(b3)
+                                    | std::views::transform([](const Square &to) -> Move {
+                                          return make_move(to - DELTA_S - DELTA_S, to);
+                                      }));
             }
         }
         {
@@ -226,18 +221,18 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
             {
                 // Direct checks, single pawn pushes:
                 Bitboard b3 = b2 & pos.white_pawn_attacks(ksq);
-                while (b3) {
-                    const Square to = popBit->pop_1st_bit(b3);
-                    result.push_back(make_move(to - DELTA_S, to));
-                }
+                result.append_range(GetAllFlaggedSquares(b3)
+                                    | std::views::transform([](const Square &to) -> Move {
+                                          return make_move(to - DELTA_S, to);
+                                      }));
             }
             {
                 // Direct checks, double pawn pushes:
                 Bitboard b3 = ((b2 & Rank6BB) >> 8) & emptySquares & pos.white_pawn_attacks(ksq);
-                while (b3) {
-                    const Square to = popBit->pop_1st_bit(b3);
-                    result.push_back(make_move(to - DELTA_S - DELTA_S, to));
-                }
+                result.append_range(GetAllFlaggedSquares(b3)
+                                    | std::views::transform([](const Square &to) -> Move {
+                                          return make_move(to - DELTA_S - DELTA_S, to);
+                                      }));
             }
         }
     }
@@ -249,28 +244,32 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
             {
                 // Discovered knight checks:
                 Bitboard b2 = b1 & dc;
-                while (b2) {
-                    const Square from = popBit->pop_1st_bit(b2);
-                    Bitboard b3 = pos.knight_attacks(from) & emptySquares;
-                    while (b3) {
-                        const Square to = popBit->pop_1st_bit(b3);
-                        result.push_back(make_move(from, to));
-                    }
-                }
+                result.append_range(
+                    GetAllFlaggedSquares(b2)
+                    | std::views::transform([&pos, &emptySquares](const Square &from) {
+                          Bitboard b3 = pos.knight_attacks(from) & emptySquares;
+                          return GetAllFlaggedSquares(b3)
+                                 | std::views::transform([&from](const Square &to) -> Move {
+                                       return make_move(from, to);
+                                   });
+                      })
+                    | std::views::join);
             }
 
             {
                 // Direct knight checks:
                 Bitboard b2 = b1 & ~dc;
                 const Bitboard checkSqs = pos.knight_attacks(ksq) & emptySquares;
-                while (b2) {
-                    const Square from = popBit->pop_1st_bit(b2);
-                    Bitboard b3 = pos.knight_attacks(from) & checkSqs;
-                    while (b3) {
-                        const Square to = popBit->pop_1st_bit(b3);
-                        result.push_back(make_move(from, to));
-                    }
-                }
+                result.append_range(GetAllFlaggedSquares(b2)
+                                    | std::views::transform([&pos, &checkSqs](const Square &from) {
+                                          Bitboard b3 = pos.knight_attacks(from) & checkSqs;
+                                          return GetAllFlaggedSquares(b3)
+                                                 | std::views::transform(
+                                                     [&from](const Square &to) -> Move {
+                                                         return make_move(from, to);
+                                                     });
+                                      })
+                                    | std::views::join);
             }
         }
     }
@@ -282,28 +281,32 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
             {
                 // Discovered bishop checks:
                 Bitboard b2 = b1 & dc;
-                while (b2) {
-                    const Square from = popBit->pop_1st_bit(b2);
-                    Bitboard b3 = pos.bishop_attacks(from) & emptySquares;
-                    while (b3) {
-                        const Square to = popBit->pop_1st_bit(b3);
-                        result.push_back(make_move(from, to));
-                    }
-                }
+                result.append_range(
+                    GetAllFlaggedSquares(b2)
+                    | std::views::transform([&pos, &emptySquares](const Square &from) {
+                          Bitboard b3 = pos.bishop_attacks(from) & emptySquares;
+                          return GetAllFlaggedSquares(b3)
+                                 | std::views::transform([&from](const Square &to) -> Move {
+                                       return make_move(from, to);
+                                   });
+                      })
+                    | std::views::join);
             }
 
             {
                 // Direct bishop checks:
                 Bitboard b2 = b1 & ~dc;
                 const Bitboard checkSqs = pos.bishop_attacks(ksq) & emptySquares;
-                while (b2) {
-                    const Square from = popBit->pop_1st_bit(b2);
-                    Bitboard b3 = pos.bishop_attacks(from) & checkSqs;
-                    while (b3) {
-                        const Square to = popBit->pop_1st_bit(b3);
-                        result.push_back(make_move(from, to));
-                    }
-                }
+                result.append_range(GetAllFlaggedSquares(b2)
+                                    | std::views::transform([&pos, &checkSqs](const Square &from) {
+                                          Bitboard b3 = pos.bishop_attacks(from) & checkSqs;
+                                          return GetAllFlaggedSquares(b3)
+                                                 | std::views::transform(
+                                                     [&from](const Square &to) -> Move {
+                                                         return make_move(from, to);
+                                                     });
+                                      })
+                                    | std::views::join);
             }
         }
     }
@@ -315,28 +318,32 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
             {
                 // Discovered rook checks:
                 Bitboard b2 = b1 & dc;
-                while (b2) {
-                    const Square from = popBit->pop_1st_bit(b2);
-                    Bitboard b3 = pos.rook_attacks(from) & emptySquares;
-                    while (b3) {
-                        const Square to = popBit->pop_1st_bit(b3);
-                        result.push_back(make_move(from, to));
-                    }
-                }
+                result.append_range(
+                    GetAllFlaggedSquares(b2)
+                    | std::views::transform([&pos, &emptySquares](const Square &from) {
+                          Bitboard b3 = pos.rook_attacks(from) & emptySquares;
+                          return GetAllFlaggedSquares(b3)
+                                 | std::views::transform([&from](const Square &to) -> Move {
+                                       return make_move(from, to);
+                                   });
+                      })
+                    | std::views::join);
             }
 
             {
                 // Direct rook checks:
                 Bitboard b2 = b1 & ~dc;
                 const Bitboard checkSqs = pos.rook_attacks(ksq) & emptySquares;
-                while (b2) {
-                    const Square from = popBit->pop_1st_bit(b2);
-                    Bitboard b3 = pos.rook_attacks(from) & checkSqs;
-                    while (b3) {
-                        const Square to = popBit->pop_1st_bit(b3);
-                        result.push_back(make_move(from, to));
-                    }
-                }
+                result.append_range(GetAllFlaggedSquares(b2)
+                                    | std::views::transform([&pos, &checkSqs](const Square &from) {
+                                          Bitboard b3 = pos.rook_attacks(from) & checkSqs;
+                                          return GetAllFlaggedSquares(b3)
+                                                 | std::views::transform(
+                                                     [&from](const Square &to) -> Move {
+                                                         return make_move(from, to);
+                                                     });
+                                      })
+                                    | std::views::join);
             }
         }
     }
@@ -349,14 +356,15 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
 
             // Direct queen checks:
             const Bitboard checkSqs = pos.queen_attacks(ksq) & emptySquares;
-            while (b1) {
-                const Square from = popBit->pop_1st_bit(b1);
-                Bitboard b2 = pos.queen_attacks(from) & checkSqs;
-                while (b2) {
-                    const Square to = popBit->pop_1st_bit(b2);
-                    result.push_back(make_move(from, to));
-                }
-            }
+            result.append_range(
+                GetAllFlaggedSquares(b1)
+                | std::views::transform([&pos, &checkSqs](const Square &from) {
+                      Bitboard b2 = pos.queen_attacks(from) & checkSqs;
+                      return GetAllFlaggedSquares(b2)
+                             | std::views::transform(
+                                 [&from](const Square &to) -> Move { return make_move(from, to); });
+                  })
+                | std::views::join);
         }
     }
 
@@ -365,10 +373,10 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
         const Square from = pos.king_square(us);
         if (bit_is_set(dc, from)) {
             Bitboard b1 = pos.king_attacks(from) & emptySquares & ~QueenPseudoAttacks[ksq];
-            while (b1) {
-                const Square to = popBit->pop_1st_bit(b1);
-                result.push_back(make_move(from, to));
-            }
+            result.append_range(GetAllFlaggedSquares(b1)
+                                | std::views::transform([&from](const Square &to) -> Move {
+                                      return make_move(from, to);
+                                  }));
         }
     }
 
@@ -385,7 +393,6 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
 MoveList generate_evasions(const Position &pos)
 {
     MoveList result{};
-    result.reserve(256);
     const Bitboard checkers = pos.checkers();
 
     assert(pos.is_ok());
@@ -402,28 +409,29 @@ MoveList generate_evasions(const Position &pos)
         Bitboard b1 = pos.king_attacks(ksq) & ~pos.pieces_of_color(us);
         Bitboard b2 = pos.occupied_squares();
         clear_bit(&b2, ksq);
-        while (b1) {
-            const Square to = popBit->pop_1st_bit(b1);
-
-            // Make sure to is not attacked by the other side.  This is a bit ugly,
-            // because we can't use Position::square_is_attacked.  Instead we use
-            // the low-level bishop_attacks_bb and rook_attacks_bb with the bitboard
-            // b2 (the occupied squares with the king removed) in order to test whether
-            // the king will remain in check on the destination square.
-            if (((pos.pawn_attacks(us, to) & pos.pawns(them)) == EmptyBoardBB)
-                && ((pos.knight_attacks(to) & pos.knights(them)) == EmptyBoardBB)
-                && ((pos.king_attacks(to) & pos.kings(them)) == EmptyBoardBB)
-                && ((bishop_attacks_bb(to, b2) & pos.bishops_and_queens(them)) == EmptyBoardBB)
-                && ((rook_attacks_bb(to, b2) & pos.rooks_and_queens(them)) == EmptyBoardBB))
-                result.push_back(make_move(ksq, to));
-        }
+        result.append_range(
+            GetAllFlaggedSquares(b1) | std::views::filter([&pos, &us, &them, &b2](const Square &to) {
+                // Make sure to is not attacked by the other side.  This is a bit ugly,
+                // because we can't use Position::square_is_attacked.  Instead we use
+                // the low-level bishop_attacks_bb and rook_attacks_bb with the bitboard
+                // b2 (the occupied squares with the king removed) in order to test whether
+                // the king will remain in check on the destination square.
+                return ((pos.pawn_attacks(us, to) & pos.pawns(them)) == EmptyBoardBB)
+                       && ((pos.knight_attacks(to) & pos.knights(them)) == EmptyBoardBB)
+                       && ((pos.king_attacks(to) & pos.kings(them)) == EmptyBoardBB)
+                       && ((bishop_attacks_bb(to, b2) & pos.bishops_and_queens(them))
+                           == EmptyBoardBB)
+                       && ((rook_attacks_bb(to, b2) & pos.rooks_and_queens(them)) == EmptyBoardBB);
+            })
+            | std::views::transform(
+                [&ksq](const Square &to) -> Move { return make_move(ksq, to); }));
     }
 
     // Generate evasions for other pieces only if not double check.  We use a
     // simple bit twiddling hack here rather than calling count_1s in order to
     // save some time (we know that pos.checkers() has at most two nonzero bits).
     if (!(checkers & (checkers - 1))) {
-        Square checksq = popBit->first_1(checkers);
+        const Square checksq = popBit->first_1(checkers);
         assert(pos.color_of_piece_on(checksq) == them);
 
         // Find pinned pieces:
@@ -434,43 +442,46 @@ MoveList generate_evasions(const Position &pos)
         {
             // Pawn captures:
             Bitboard b1 = pos.pawn_attacks(them, checksq) & pos.pawns(us) & ~pinned;
-            while (b1) {
-                const Square from = popBit->pop_1st_bit(b1);
-                if (pawn_rank(us, checksq) == RANK_8) {
-                    result.push_back(make_promotion_move(from, checksq, QUEEN));
-                    result.push_back(make_promotion_move(from, checksq, ROOK));
-                    result.push_back(make_promotion_move(from, checksq, BISHOP));
-                    result.push_back(make_promotion_move(from, checksq, KNIGHT));
-                } else
-                    result.push_back(make_move(from, checksq));
-            }
+            result.append_range(
+                GetAllFlaggedSquares(b1)
+                | std::views::transform([&us, &checksq](const Square &from) -> MoveList {
+                      if (pawn_rank(us, checksq) == RANK_8) {
+                          return {make_promotion_move(from, checksq, QUEEN),
+                                  make_promotion_move(from, checksq, ROOK),
+                                  make_promotion_move(from, checksq, BISHOP),
+                                  make_promotion_move(from, checksq, KNIGHT)};
+                      } else {
+                          return {make_move(from, checksq)};
+                      }
+                  })
+                | std::views::join);
         }
 
         {
             // Knight captures:
             Bitboard b1 = pos.knight_attacks(checksq) & pos.knights(us) & ~pinned;
-            while (b1) {
-                const Square from = popBit->pop_1st_bit(b1);
-                result.push_back(make_move(from, checksq));
-            }
+            result.append_range(GetAllFlaggedSquares(b1)
+                                | std::views::transform([&checksq](const Square &from) -> Move {
+                                      return make_move(from, checksq);
+                                  }));
         }
 
         {
             // Bishop and queen captures:
             Bitboard b1 = pos.bishop_attacks(checksq) & pos.bishops_and_queens(us) & ~pinned;
-            while (b1) {
-                const Square from = popBit->pop_1st_bit(b1);
-                result.push_back(make_move(from, checksq));
-            }
+            result.append_range(GetAllFlaggedSquares(b1)
+                                | std::views::transform([&checksq](const Square &from) -> Move {
+                                      return make_move(from, checksq);
+                                  }));
         }
 
         {
             // Rook and queen captures:
             Bitboard b1 = pos.rook_attacks(checksq) & pos.rooks_and_queens(us) & ~pinned;
-            while (b1) {
-                const Square from = popBit->pop_1st_bit(b1);
-                result.push_back(make_move(from, checksq));
-            }
+            result.append_range(GetAllFlaggedSquares(b1)
+                                | std::views::transform([&checksq](const Square &from) -> Move {
+                                      return make_move(from, checksq);
+                                  }));
         }
 
         // Blocking check evasions are possible only if the checking piece is
@@ -490,27 +501,31 @@ MoveList generate_evasions(const Position &pos)
                     // Single pawn pushes.  We don't have to AND with empty squares here,
                     // because the blocking squares will always be empty.
                     Bitboard b2 = (b1 << 8) & blockSquares;
-                    while (b2) {
-                        const Square to = popBit->pop_1st_bit(b2);
-                        assert(pos.piece_on(to) == EMPTY);
-                        if (square_rank(to) == RANK_8) {
-                            result.push_back(make_promotion_move(to - DELTA_N, to, QUEEN));
-                            result.push_back(make_promotion_move(to - DELTA_N, to, ROOK));
-                            result.push_back(make_promotion_move(to - DELTA_N, to, BISHOP));
-                            result.push_back(make_promotion_move(to - DELTA_N, to, KNIGHT));
-                        } else
-                            result.push_back(make_move(to - DELTA_N, to));
-                    }
+                    result.append_range(
+                        GetAllFlaggedSquares(b2)
+                        | std::views::transform([&us, &checksq, &pos](const Square &to) -> MoveList {
+                              assert(pos.piece_on(to) == EMPTY);
+                              if (square_rank(to) == RANK_8) {
+                                  return {make_promotion_move(to - DELTA_N, to, QUEEN),
+                                          make_promotion_move(to - DELTA_N, to, ROOK),
+                                          make_promotion_move(to - DELTA_N, to, BISHOP),
+                                          make_promotion_move(to - DELTA_N, to, KNIGHT)};
+                              } else {
+                                  return {make_move(to - DELTA_N, to)};
+                              }
+                          })
+                        | std::views::join);
                 }
                 {
                     // Double pawn pushes.
                     Bitboard b2 = (((b1 << 8) & pos.empty_squares() & Rank3BB) << 8) & blockSquares;
-                    while (b2) {
-                        const Square to = popBit->pop_1st_bit(b2);
-                        assert(pos.piece_on(to) == EMPTY);
-                        assert(square_rank(to) == RANK_4);
-                        result.push_back(make_move(to - DELTA_N - DELTA_N, to));
-                    }
+                    result.append_range(
+                        GetAllFlaggedSquares(b2)
+                        | std::views::transform([&checksq, &pos](const Square &to) -> Move {
+                              assert(pos.piece_on(to) == EMPTY);
+                              assert(square_rank(to) == RANK_4);
+                              return make_move(to - DELTA_N - DELTA_N, to);
+                          }));
                 }
             } else { // (us == BLACK)
                 // Find non-pinned pawns:
@@ -520,80 +535,92 @@ MoveList generate_evasions(const Position &pos)
                     // Single pawn pushes.  We don't have to AND with empty squares here,
                     // because the blocking squares will always be empty.
                     Bitboard b2 = (b1 >> 8) & blockSquares;
-                    while (b2) {
-                        const Square to = popBit->pop_1st_bit(b2);
-                        assert(pos.piece_on(to) == EMPTY);
-                        if (square_rank(to) == RANK_1) {
-                            result.push_back(make_promotion_move(to - DELTA_S, to, QUEEN));
-                            result.push_back(make_promotion_move(to - DELTA_S, to, ROOK));
-                            result.push_back(make_promotion_move(to - DELTA_S, to, BISHOP));
-                            result.push_back(make_promotion_move(to - DELTA_S, to, KNIGHT));
-                        } else
-                            result.push_back(make_move(to - DELTA_S, to));
-                    }
+                    result.append_range(
+                        GetAllFlaggedSquares(b2)
+                        | std::views::transform([&us, &checksq, &pos](const Square &to) -> MoveList {
+                              assert(pos.piece_on(to) == EMPTY);
+                              if (square_rank(to) == RANK_1) {
+                                  return {make_promotion_move(to - DELTA_S, to, QUEEN),
+                                          make_promotion_move(to - DELTA_S, to, ROOK),
+                                          make_promotion_move(to - DELTA_S, to, BISHOP),
+                                          make_promotion_move(to - DELTA_S, to, KNIGHT)};
+                              } else {
+                                  return {make_move(to - DELTA_S, to)};
+                              }
+                          })
+                        | std::views::join);
                 }
                 {
                     // Double pawn pushes.
                     Bitboard b2 = (((b1 >> 8) & pos.empty_squares() & Rank6BB) >> 8) & blockSquares;
-                    while (b2) {
-                        const Square to = popBit->pop_1st_bit(b2);
-                        assert(pos.piece_on(to) == EMPTY);
-                        assert(square_rank(to) == RANK_5);
-                        result.push_back(make_move(to - DELTA_S - DELTA_S, to));
-                    }
+                    result.append_range(
+                        GetAllFlaggedSquares(b2)
+                        | std::views::transform([&checksq, &pos](const Square &to) -> Move {
+                              assert(pos.piece_on(to) == EMPTY);
+                              assert(square_rank(to) == RANK_5);
+                              return make_move(to - DELTA_S - DELTA_S, to);
+                          }));
                 }
             }
 
             {
                 // Knight moves
                 Bitboard b1 = pos.knights(us) & ~pinned;
-                while (b1) {
-                    const Square from = popBit->pop_1st_bit(b1);
-                    Bitboard b2 = pos.knight_attacks(from) & blockSquares;
-                    while (b2) {
-                        const Square to = popBit->pop_1st_bit(b2);
-                        result.push_back(make_move(from, to));
-                    }
-                }
+                result.append_range(
+                    GetAllFlaggedSquares(b1)
+                    | std::views::transform([&pos, &blockSquares](const Square &from) {
+                          Bitboard b2 = pos.knight_attacks(from) & blockSquares;
+                          return GetAllFlaggedSquares(b2)
+                                 | std::views::transform([&from](const Square &to) -> Move {
+                                       return make_move(from, to);
+                                   });
+                      })
+                    | std::views::join);
             }
 
             {
                 // Bishop moves
                 Bitboard b1 = pos.bishops(us) & ~pinned;
-                while (b1) {
-                    const Square from = popBit->pop_1st_bit(b1);
-                    Bitboard b2 = pos.bishop_attacks(from) & blockSquares;
-                    while (b2) {
-                        const Square to = popBit->pop_1st_bit(b2);
-                        result.push_back(make_move(from, to));
-                    }
-                }
+                result.append_range(
+                    GetAllFlaggedSquares(b1)
+                    | std::views::transform([&pos, &blockSquares](const Square &from) {
+                          Bitboard b2 = pos.bishop_attacks(from) & blockSquares;
+                          return GetAllFlaggedSquares(b2)
+                                 | std::views::transform([&from](const Square &to) -> Move {
+                                       return make_move(from, to);
+                                   });
+                      })
+                    | std::views::join);
             }
 
             {
                 // Rook moves
                 Bitboard b1 = pos.rooks(us) & ~pinned;
-                while (b1) {
-                    const Square from = popBit->pop_1st_bit(b1);
-                    Bitboard b2 = pos.rook_attacks(from) & blockSquares;
-                    while (b2) {
-                        const Square to = popBit->pop_1st_bit(b2);
-                        result.push_back(make_move(from, to));
-                    }
-                }
+                result.append_range(
+                    GetAllFlaggedSquares(b1)
+                    | std::views::transform([&pos, &blockSquares](const Square &from) {
+                          Bitboard b2 = pos.rook_attacks(from) & blockSquares;
+                          return GetAllFlaggedSquares(b2)
+                                 | std::views::transform([&from](const Square &to) -> Move {
+                                       return make_move(from, to);
+                                   });
+                      })
+                    | std::views::join);
             }
 
             {
                 // Queen moves
                 Bitboard b1 = pos.queens(us) & ~pinned;
-                while (b1) {
-                    const Square from = popBit->pop_1st_bit(b1);
-                    Bitboard b2 = pos.queen_attacks(from) & blockSquares;
-                    while (b2) {
-                        const Square to = popBit->pop_1st_bit(b2);
-                        result.push_back(make_move(from, to));
-                    }
-                }
+                result.append_range(
+                    GetAllFlaggedSquares(b1)
+                    | std::views::transform([&pos, &blockSquares](const Square &from) {
+                          Bitboard b2 = pos.queen_attacks(from) & blockSquares;
+                          return GetAllFlaggedSquares(b2)
+                                 | std::views::transform([&from](const Square &to) -> Move {
+                                       return make_move(from, to);
+                                   });
+                      })
+                    | std::views::join);
             }
         }
 
@@ -607,21 +634,24 @@ MoveList generate_evasions(const Position &pos)
             Bitboard b1 = pos.pawn_attacks(them, to) & pos.pawns(us);
             assert(b1 != EmptyBoardBB);
             b1 &= ~pinned;
-            while (b1) {
-                const Square from = popBit->pop_1st_bit(b1);
-
-                // Before generating the move, we have to make sure it is legal.
-                // This is somewhat tricky, because the two disappearing pawns may
-                // cause new "discovered checks".  We test this by removing the
-                // two relevant bits from the occupied squares bitboard, and using
-                // the low-level bitboard functions for bishop and rook attacks.
-                Bitboard b2 = pos.occupied_squares();
-                clear_bit(&b2, from);
-                clear_bit(&b2, checksq);
-                if (((bishop_attacks_bb(ksq, b2) & pos.bishops_and_queens(them)) == EmptyBoardBB)
-                    && ((rook_attacks_bb(ksq, b2) & pos.rooks_and_queens(them)) == EmptyBoardBB))
-                    result.push_back(make_ep_move(from, to));
-            }
+            result.append_range(
+                GetAllFlaggedSquares(b1)
+                | std::views::filter([&pos, &checksq, &ksq, &them, &to](const Square &from) {
+                      // Before generating the move, we have to make sure it is legal.
+                      // This is somewhat tricky, because the two disappearing pawns may
+                      // cause new "discovered checks".  We test this by removing the
+                      // two relevant bits from the occupied squares bitboard, and using
+                      // the low-level bitboard functions for bishop and rook attacks.
+                      Bitboard b2 = pos.occupied_squares();
+                      clear_bit(&b2, from);
+                      clear_bit(&b2, checksq);
+                      return ((bishop_attacks_bb(ksq, b2) & pos.bishops_and_queens(them))
+                              == EmptyBoardBB)
+                             && ((rook_attacks_bb(ksq, b2) & pos.rooks_and_queens(them))
+                                 == EmptyBoardBB);
+                  })
+                | std::views::transform(
+                    [&to](const Square &from) -> Move { return make_ep_move(from, to); }));
         }
     }
 
@@ -637,17 +667,16 @@ MoveList generate_evasions(const Position &pos)
 MoveList generate_legal_moves(const Position &pos)
 {
     MoveList result{};
-    result.reserve(256);
     assert(pos.is_ok());
 
-    if (pos.is_check())
-        std::ranges::move(generate_evasions(pos), std::back_inserter(result));
-    else {
+    if (pos.is_check()) {
+        result.append_range(generate_evasions(pos));
+    } else {
         const Bitboard pinned = pos.pinned_pieces(pos.side_to_move());
 
         // Generate pseudo-legal moves:
-        std::ranges::move(generate_captures(pos), std::back_inserter(result));
-        std::ranges::move(generate_noncaptures(pos), std::back_inserter(result));
+        result.append_range(generate_captures(pos));
+        result.append_range(generate_noncaptures(pos));
 
         // Remove illegal moves from the list:
         std::erase_if(result,
@@ -943,7 +972,6 @@ namespace {
 MoveList generate_white_pawn_captures(const Position &pos)
 {
     MoveList result{};
-    result.reserve(256);
     const Bitboard pawns = pos.pawns(WHITE);
     const Bitboard enemyPieces = pos.pieces_of_color(BLACK);
 
@@ -953,20 +981,20 @@ MoveList generate_white_pawn_captures(const Position &pos)
 
         {
             // Promotions:
-            Bitboard b2 = b1 & Rank8BB;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_promotion_move(sq - DELTA_NE, sq, QUEEN));
-            }
+            const Bitboard b2 = b1 & Rank8BB;
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([](const Square &sq) -> Move {
+                                      return make_promotion_move(sq - DELTA_NE, sq, QUEEN);
+                                  }));
         }
 
         {
             // Non-promotions:
-            Bitboard b2 = b1 & ~Rank8BB;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_move(sq - DELTA_NE, sq));
-            }
+            const Bitboard b2 = b1 & ~Rank8BB;
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([](const Square &sq) -> Move {
+                                      return make_move(sq - DELTA_NE, sq);
+                                  }));
         }
     }
 
@@ -976,41 +1004,41 @@ MoveList generate_white_pawn_captures(const Position &pos)
 
         {
             // Promotions:
-            Bitboard b2 = b1 & Rank8BB;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_promotion_move(sq - DELTA_NW, sq, QUEEN));
-            }
+            const Bitboard b2 = b1 & Rank8BB;
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([](const Square &sq) -> Move {
+                                      return make_promotion_move(sq - DELTA_NW, sq, QUEEN);
+                                  }));
         }
 
         {
             // Non-promotions:
-            Bitboard b2 = b1 & ~Rank8BB;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_move(sq - DELTA_NW, sq));
-            }
+            const Bitboard b2 = b1 & ~Rank8BB;
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([](const Square &sq) -> Move {
+                                      return make_move(sq - DELTA_NW, sq);
+                                  }));
         }
     }
 
     {
         // Non-capturing promotions:
-        Bitboard b1 = (pawns << 8) & pos.empty_squares() & Rank8BB;
-        while (b1) {
-            const Square sq = popBit->pop_1st_bit(b1);
-            result.push_back(make_promotion_move(sq - DELTA_N, sq, QUEEN));
-        }
+        const Bitboard b1 = (pawns << 8) & pos.empty_squares() & Rank8BB;
+        result.append_range(GetAllFlaggedSquares(b1)
+                            | std::views::transform([](const Square &sq) -> Move {
+                                  return make_promotion_move(sq - DELTA_N, sq, QUEEN);
+                              }));
     }
 
     // En passant captures:
     if (pos.ep_square() != SQ_NONE) {
         assert(square_rank(pos.ep_square()) == RANK_6);
-        Bitboard b1 = pawns & pos.black_pawn_attacks(pos.ep_square());
+        const Bitboard b1 = pawns & pos.black_pawn_attacks(pos.ep_square());
         assert(b1 != EmptyBoardBB);
-        while (b1) {
-            const Square sq = popBit->pop_1st_bit(b1);
-            result.push_back(make_ep_move(sq, pos.ep_square()));
-        }
+        result.append_range(GetAllFlaggedSquares(b1)
+                            | std::views::transform([&pos](const Square &sq) -> Move {
+                                  return make_ep_move(sq, pos.ep_square());
+                              }));
     }
 
     return result;
@@ -1019,7 +1047,6 @@ MoveList generate_white_pawn_captures(const Position &pos)
 MoveList generate_black_pawn_captures(const Position &pos)
 {
     MoveList result{};
-    result.reserve(256);
     const Bitboard pawns = pos.pawns(BLACK);
     const Bitboard enemyPieces = pos.pieces_of_color(WHITE);
 
@@ -1029,20 +1056,20 @@ MoveList generate_black_pawn_captures(const Position &pos)
 
         {
             // Promotions:
-            Bitboard b2 = b1 & Rank1BB;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_promotion_move(sq - DELTA_SE, sq, QUEEN));
-            }
+            const Bitboard b2 = b1 & Rank1BB;
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([](const Square &sq) -> Move {
+                                      return make_promotion_move(sq - DELTA_SE, sq, QUEEN);
+                                  }));
         }
 
         {
             // Non-promotions:
-            Bitboard b2 = b1 & ~Rank1BB;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_move(sq - DELTA_SE, sq));
-            }
+            const Bitboard b2 = b1 & ~Rank1BB;
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([](const Square &sq) -> Move {
+                                      return make_move(sq - DELTA_SE, sq);
+                                  }));
         }
     }
 
@@ -1052,41 +1079,41 @@ MoveList generate_black_pawn_captures(const Position &pos)
 
         {
             // Promotions:
-            Bitboard b2 = b1 & Rank1BB;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_promotion_move(sq - DELTA_SW, sq, QUEEN));
-            }
+            const Bitboard b2 = b1 & Rank1BB;
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([](const Square &sq) -> Move {
+                                      return make_promotion_move(sq - DELTA_SW, sq, QUEEN);
+                                  }));
         }
 
         {
             // Non-promotions:
-            Bitboard b2 = b1 & ~Rank1BB;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_move(sq - DELTA_SW, sq));
-            }
+            const Bitboard b2 = b1 & ~Rank1BB;
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([](const Square &sq) -> Move {
+                                      return make_move(sq - DELTA_SW, sq);
+                                  }));
         }
     }
 
     {
         // Non-capturing promotions:
-        Bitboard b1 = (pawns >> 8) & pos.empty_squares() & Rank1BB;
-        while (b1) {
-            const Square sq = popBit->pop_1st_bit(b1);
-            result.push_back(make_promotion_move(sq - DELTA_S, sq, QUEEN));
-        }
+        const Bitboard b1 = (pawns >> 8) & pos.empty_squares() & Rank1BB;
+        result.append_range(GetAllFlaggedSquares(b1)
+                            | std::views::transform([](const Square &sq) -> Move {
+                                  return make_promotion_move(sq - DELTA_S, sq, QUEEN);
+                              }));
     }
 
     // En passant captures:
     if (pos.ep_square() != SQ_NONE) {
         assert(square_rank(pos.ep_square()) == RANK_3);
-        Bitboard b1 = pawns & pos.white_pawn_attacks(pos.ep_square());
+        const Bitboard b1 = pawns & pos.white_pawn_attacks(pos.ep_square());
         assert(b1 != EmptyBoardBB);
-        while (b1) {
-            const Square sq = popBit->pop_1st_bit(b1);
-            result.push_back(make_ep_move(sq, pos.ep_square()));
-        }
+        result.append_range(GetAllFlaggedSquares(b1)
+                            | std::views::transform([&pos](const Square &sq) -> Move {
+                                  return make_ep_move(sq, pos.ep_square());
+                              }));
     }
 
     return result;
@@ -1095,61 +1122,63 @@ MoveList generate_black_pawn_captures(const Position &pos)
 MoveList generate_white_pawn_noncaptures(const Position &pos)
 {
     MoveList result{};
-    result.reserve(256);
     const Bitboard pawns = pos.pawns(WHITE);
     const Bitboard enemyPieces = pos.pieces_of_color(BLACK);
     const Bitboard emptySquares = pos.empty_squares();
 
     {
         // Underpromotion captures in the a1-h8 direction:
-        Bitboard b1 = (pawns << 9) & ~FileABB & enemyPieces & Rank8BB;
-        while (b1) {
-            const Square sq = popBit->pop_1st_bit(b1);
-            result.push_back(make_promotion_move(sq - DELTA_NE, sq, ROOK));
-            result.push_back(make_promotion_move(sq - DELTA_NE, sq, BISHOP));
-            result.push_back(make_promotion_move(sq - DELTA_NE, sq, KNIGHT));
-        }
+        const Bitboard b1 = (pawns << 9) & ~FileABB & enemyPieces & Rank8BB;
+        result.append_range(GetAllFlaggedSquares(b1)
+                            | std::views::transform([&pos](const Square &sq) -> MoveList {
+                                  return {make_promotion_move(sq - DELTA_NE, sq, ROOK),
+                                          make_promotion_move(sq - DELTA_NE, sq, BISHOP),
+                                          make_promotion_move(sq - DELTA_NE, sq, KNIGHT)};
+                              })
+                            | std::views::join);
     }
 
     {
         // Underpromotion captures in the h1-a8 direction:
-        Bitboard b1 = (pawns << 7) & ~FileHBB & enemyPieces & Rank8BB;
-        while (b1) {
-            const Square sq = popBit->pop_1st_bit(b1);
-            result.push_back(make_promotion_move(sq - DELTA_NW, sq, ROOK));
-            result.push_back(make_promotion_move(sq - DELTA_NW, sq, BISHOP));
-            result.push_back(make_promotion_move(sq - DELTA_NW, sq, KNIGHT));
-        }
+        const Bitboard b1 = (pawns << 7) & ~FileHBB & enemyPieces & Rank8BB;
+        result.append_range(GetAllFlaggedSquares(b1)
+                            | std::views::transform([&pos](const Square &sq) -> MoveList {
+                                  return {make_promotion_move(sq - DELTA_NW, sq, ROOK),
+                                          make_promotion_move(sq - DELTA_NW, sq, BISHOP),
+                                          make_promotion_move(sq - DELTA_NW, sq, KNIGHT)};
+                              })
+                            | std::views::join);
     }
 
     {
         // Single pawn pushes:
         const Bitboard b1 = (pawns << 8) & emptySquares;
         {
-            Bitboard b2 = b1 & Rank8BB;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_promotion_move(sq - DELTA_N, sq, ROOK));
-                result.push_back(make_promotion_move(sq - DELTA_N, sq, BISHOP));
-                result.push_back(make_promotion_move(sq - DELTA_N, sq, KNIGHT));
-            }
+            const Bitboard b2 = b1 & Rank8BB;
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([&pos](const Square &sq) -> MoveList {
+                                      return {make_promotion_move(sq - DELTA_N, sq, ROOK),
+                                              make_promotion_move(sq - DELTA_N, sq, BISHOP),
+                                              make_promotion_move(sq - DELTA_N, sq, KNIGHT)};
+                                  })
+                                | std::views::join);
         }
 
         {
             Bitboard b2 = b1 & ~Rank8BB;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_move(sq - DELTA_N, sq));
-            }
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([&pos](const Square &sq) -> Move {
+                                      return make_move(sq - DELTA_N, sq);
+                                  }));
         }
 
         {
             // Double pawn pushes:
             Bitboard b2 = ((b1 & Rank3BB) << 8) & emptySquares;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_move(sq - DELTA_N - DELTA_N, sq));
-            }
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([&pos](const Square &sq) -> Move {
+                                      return make_move(sq - DELTA_N - DELTA_N, sq);
+                                  }));
         }
     }
 
@@ -1159,61 +1188,63 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
 MoveList generate_black_pawn_noncaptures(const Position &pos)
 {
     MoveList result{};
-    result.reserve(256);
     const Bitboard pawns = pos.pawns(BLACK);
     const Bitboard enemyPieces = pos.pieces_of_color(WHITE);
     const Bitboard emptySquares = pos.empty_squares();
 
     {
         // Underpromotion captures in the a8-h1 direction:
-        Bitboard b1 = (pawns >> 7) & ~FileABB & enemyPieces & Rank1BB;
-        while (b1) {
-            const Square sq = popBit->pop_1st_bit(b1);
-            result.push_back(make_promotion_move(sq - DELTA_SE, sq, ROOK));
-            result.push_back(make_promotion_move(sq - DELTA_SE, sq, BISHOP));
-            result.push_back(make_promotion_move(sq - DELTA_SE, sq, KNIGHT));
-        }
+        const Bitboard b1 = (pawns >> 7) & ~FileABB & enemyPieces & Rank1BB;
+        result.append_range(GetAllFlaggedSquares(b1)
+                            | std::views::transform([&pos](const Square &sq) -> MoveList {
+                                  return {make_promotion_move(sq - DELTA_SE, sq, ROOK),
+                                          make_promotion_move(sq - DELTA_SE, sq, BISHOP),
+                                          make_promotion_move(sq - DELTA_SE, sq, KNIGHT)};
+                              })
+                            | std::views::join);
     }
 
     {
         // Underpromotion captures in the h8-a1 direction:
-        Bitboard b1 = (pawns >> 9) & ~FileHBB & enemyPieces & Rank1BB;
-        while (b1) {
-            const Square sq = popBit->pop_1st_bit(b1);
-            result.push_back(make_promotion_move(sq - DELTA_SW, sq, ROOK));
-            result.push_back(make_promotion_move(sq - DELTA_SW, sq, BISHOP));
-            result.push_back(make_promotion_move(sq - DELTA_SW, sq, KNIGHT));
-        }
+        const Bitboard b1 = (pawns >> 9) & ~FileHBB & enemyPieces & Rank1BB;
+        result.append_range(GetAllFlaggedSquares(b1)
+                            | std::views::transform([&pos](const Square &sq) -> MoveList {
+                                  return {make_promotion_move(sq - DELTA_SW, sq, ROOK),
+                                          make_promotion_move(sq - DELTA_SW, sq, BISHOP),
+                                          make_promotion_move(sq - DELTA_SW, sq, KNIGHT)};
+                              })
+                            | std::views::join);
     }
 
     {
         // Single pawn pushes:
         const Bitboard b1 = (pawns >> 8) & emptySquares;
         {
-            Bitboard b2 = b1 & Rank1BB;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_promotion_move(sq - DELTA_S, sq, ROOK));
-                result.push_back(make_promotion_move(sq - DELTA_S, sq, BISHOP));
-                result.push_back(make_promotion_move(sq - DELTA_S, sq, KNIGHT));
-            }
+            const Bitboard b2 = b1 & Rank1BB;
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([&pos](const Square &sq) -> MoveList {
+                                      return {make_promotion_move(sq - DELTA_S, sq, ROOK),
+                                              make_promotion_move(sq - DELTA_S, sq, BISHOP),
+                                              make_promotion_move(sq - DELTA_S, sq, KNIGHT)};
+                                  })
+                                | std::views::join);
         }
 
         {
-            Bitboard b2 = b1 & ~Rank1BB;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_move(sq - DELTA_S, sq));
-            }
+            const Bitboard b2 = b1 & ~Rank1BB;
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([&pos](const Square &sq) -> Move {
+                                      return make_move(sq - DELTA_S, sq);
+                                  }));
         }
 
         {
             // Double pawn pushes:
-            Bitboard b2 = ((b1 & Rank6BB) >> 8) & emptySquares;
-            while (b2) {
-                const Square sq = popBit->pop_1st_bit(b2);
-                result.push_back(make_move(sq - DELTA_S - DELTA_S, sq));
-            }
+            const Bitboard b2 = ((b1 & Rank6BB) >> 8) & emptySquares;
+            result.append_range(GetAllFlaggedSquares(b2)
+                                | std::views::transform([&pos](const Square &sq) -> Move {
+                                      return make_move(sq - DELTA_S - DELTA_S, sq);
+                                  }));
         }
     }
 
@@ -1222,80 +1253,72 @@ MoveList generate_black_pawn_noncaptures(const Position &pos)
 
 MoveList generate_knight_moves(const Position &pos, const Color side, const Bitboard target)
 {
-    MoveList result{};
-    result.reserve(256);
-    for (const auto i : std::views::iota(0, pos.knight_count(side))) {
-        const Square from = pos.knight_list(side, i);
-        Bitboard b = pos.knight_attacks(from) & target;
-        while (b) {
-            const Square to = popBit->pop_1st_bit(b);
-            result.push_back(make_move(from, to));
-        }
-    }
-    return result;
+    return std::views::iota(0, pos.knight_count(side))
+           | std::views::transform([&pos, &side, &target](const auto &i) -> MoveList {
+                 const Square from = pos.knight_list(side, i);
+                 const Bitboard b = pos.knight_attacks(from) & target;
+                 return GetAllFlaggedSquares(b)
+                        | std::views::transform(
+                            [&from](const Square &to) -> Move { return make_move(from, to); })
+                        | std::ranges::to<MoveList>();
+             })
+           | std::views::join | std::ranges::to<MoveList>();
 }
 
 MoveList generate_bishop_moves(const Position &pos, const Color side, const Bitboard target)
 {
-    MoveList result{};
-    result.reserve(256);
-    for (const auto i : std::views::iota(0, pos.bishop_count(side))) {
-        const Square from = pos.bishop_list(side, i);
-        Bitboard b = pos.bishop_attacks(from) & target;
-        while (b) {
-            const Square to = popBit->pop_1st_bit(b);
-            result.push_back(make_move(from, to));
-        }
-    }
-    return result;
+    return std::views::iota(0, pos.bishop_count(side))
+           | std::views::transform([&pos, &side, &target](const auto &i) -> MoveList {
+                 const Square from = pos.bishop_list(side, i);
+                 const Bitboard b = pos.bishop_attacks(from) & target;
+                 return GetAllFlaggedSquares(b)
+                        | std::views::transform(
+                            [&from](const Square &to) -> Move { return make_move(from, to); })
+                        | std::ranges::to<MoveList>();
+             })
+           | std::views::join | std::ranges::to<MoveList>();
 }
 
 MoveList generate_rook_moves(const Position &pos, const Color side, const Bitboard target)
 {
-    MoveList result{};
-    result.reserve(256);
-    for (const auto i : std::views::iota(0, pos.rook_count(side))) {
-        const Square from = pos.rook_list(side, i);
-        Bitboard b = pos.rook_attacks(from) & target;
-        while (b) {
-            const Square to = popBit->pop_1st_bit(b);
-            result.push_back(make_move(from, to));
-        }
-    }
-    return result;
+    return std::views::iota(0, pos.rook_count(side))
+           | std::views::transform([&pos, &side, &target](const auto &i) -> MoveList {
+                 const Square from = pos.rook_list(side, i);
+                 const Bitboard b = pos.rook_attacks(from) & target;
+                 return GetAllFlaggedSquares(b)
+                        | std::views::transform(
+                            [&from](const Square &to) -> Move { return make_move(from, to); })
+                        | std::ranges::to<MoveList>();
+             })
+           | std::views::join | std::ranges::to<MoveList>();
 }
 
 MoveList generate_queen_moves(const Position &pos, const Color side, const Bitboard target)
 {
-    MoveList result{};
-    result.reserve(256);
-    for (const auto i : std::views::iota(0, pos.queen_count(side))) {
-        const Square from = pos.queen_list(side, i);
-        Bitboard b = pos.queen_attacks(from) & target;
-        while (b) {
-            const Square to = popBit->pop_1st_bit(b);
-            result.push_back(make_move(from, to));
-        }
-    }
-    return result;
+    return std::views::iota(0, pos.queen_count(side))
+           | std::views::transform([&pos, &side, &target](const auto &i) -> MoveList {
+                 const Square from = pos.queen_list(side, i);
+                 const Bitboard b = pos.queen_attacks(from) & target;
+                 return GetAllFlaggedSquares(b)
+                        | std::views::transform(
+                            [&from](const Square &to) -> Move { return make_move(from, to); })
+                        | std::ranges::to<MoveList>();
+             })
+           | std::views::join | std::ranges::to<MoveList>();
 }
 
 MoveList generate_king_moves(const Position &pos, const Square from, const Bitboard target)
 {
-    MoveList result{};
-    result.reserve(256);
-    Bitboard b = pos.king_attacks(from) & target;
-    while (b) {
-        const Square to = popBit->pop_1st_bit(b);
-        result.push_back(make_move(from, to));
-    }
-    return result;
+    const Bitboard b = pos.king_attacks(from) & target;
+    return GetAllFlaggedSquares(b) | std::views::transform([&from](const Square &to) -> Move {
+               return make_move(from, to);
+           })
+           | std::ranges::to<MoveList>();
 }
 
 MoveList generate_castle_moves(const Position &pos, const Color us)
 {
     MoveList result{};
-    result.reserve(256);
     if (pos.can_castle(us)) {
         const Color them = opposite_color(us);
         const Square ksq = pos.king_square(us);

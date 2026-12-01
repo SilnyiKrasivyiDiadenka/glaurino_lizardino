@@ -23,6 +23,7 @@
 #include "bitbase.h"
 #include "bitboard.h"
 #include "glaurino_lizardino/popbit/popbitfactory.h"
+#include "piece.h"
 #include "square.h"
 #include <cassert>
 

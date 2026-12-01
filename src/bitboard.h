@@ -24,8 +24,8 @@
 ////
 
 #include "direction.h"
-#include "piece.h"
 #include "square.h"
+#include <vector>
 
 namespace Glaurung {
 
@@ -351,6 +351,17 @@ inline Bitboard outpost_mask(Color c, Square s)
 inline Bitboard isolated_pawn_mask(Square s)
 {
     return neighboring_files_bb(s);
+}
+
+inline std::vector<Square> GetAllFlaggedSquares(const Bitboard &b)
+{
+    std::vector<Square> result;
+    auto bTmp{b};
+    while (bTmp) {
+        result.push_back(static_cast<Square>(std::countr_zero(bTmp)));
+        bTmp &= (bTmp - 1);
+    };
+    return result;
 }
 
 ////

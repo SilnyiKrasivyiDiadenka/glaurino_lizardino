@@ -24,7 +24,7 @@
 ////
 
 #include "color.h"
-#include <cstdlib>
+#include <cstdint>
 #include <string>
 
 namespace Glaurung {
@@ -33,7 +33,7 @@ namespace Glaurung {
 //// Types
 ////
 
-enum Square {
+enum Square : std::uint8_t {
     SQ_A1,
     SQ_B1,
     SQ_C1,
