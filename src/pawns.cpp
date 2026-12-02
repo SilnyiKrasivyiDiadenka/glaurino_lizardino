@@ -158,18 +158,19 @@ PawnInfo *PawnInfoTable::get_pawn_info(const Position &pos)
     Value egValue[2] = {Value(0), Value(0)};
 
     // Loop through the pawns for both colors:
-    for (Color us = WHITE; us <= BLACK; us++) {
+    for (const auto us : GetAllColorsRange()) {
         Color them = opposite_color(us);
         Bitboard ourPawns = pos.pawns(us);
         Bitboard theirPawns = pos.pawns(them);
         Bitboard pawns = ourPawns;
 
         // Initialize pawn storm scores by giving bonuses for open files:
-        for (File f = FILE_A; f <= FILE_H; f++)
+        for (const auto f : GetAllFilesRange()) {
             if (pos.file_is_half_open(us, f)) {
                 pi->ksStormValue[us] += KStormOpenFileBonus[f];
                 pi->qsStormValue[us] += QStormOpenFileBonus[f];
             }
+        }
 
         // Loop through all pawns of the current color and score each pawn:
         while (pawns) {

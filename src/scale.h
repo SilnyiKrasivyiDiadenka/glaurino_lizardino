@@ -24,6 +24,7 @@
 ////
 
 #include "value.h"
+#include <cstdint>
 
 namespace Glaurung {
 
@@ -31,7 +32,7 @@ namespace Glaurung {
 //// Types
 ////
 
-enum ScaleFactor {
+enum ScaleFactor : std::int32_t {
     SCALE_FACTOR_ZERO = 0,
     SCALE_FACTOR_NORMAL = 64,
     SCALE_FACTOR_MAX = 128,

@@ -154,9 +154,9 @@ bool KPKPosition::is_immediate_win() const
 {
     // The position is an immediate win if it is white to move and the white
     // pawn can be promoted without getting captured:
-    return sideToMove == WHITE && square_rank(pawnSquare) == RANK_7
-           && (square_distance(blackKingSquare, pawnSquare + DELTA_N) > 1
-               || bit_is_set(this->wk_attacks(), pawnSquare + DELTA_N));
+    return (sideToMove == WHITE && square_rank(pawnSquare) == RANK_7)
+           && ((square_distance(blackKingSquare, pawnSquare + SquareDelta::N) > 1)
+               || (bit_is_set(this->wk_attacks(), pawnSquare + SquareDelta::N)));
 }
 
 Bitboard KPKPosition::wk_attacks() const
@@ -245,7 +245,7 @@ Result classify_wtm(const KPKPosition &p)
 
     // Pawn moves
     if (square_rank(p.pawnSquare) < RANK_7) {
-        s = p.pawnSquare + DELTA_N;
+        s = p.pawnSquare + SquareDelta::N;
         switch (Bitbase[compute_index(p.whiteKingSquare, p.blackKingSquare, s, BLACK)]) {
         case RESULT_LOSS:
             return RESULT_WIN;
@@ -263,7 +263,7 @@ Result classify_wtm(const KPKPosition &p)
         }
 
         if (square_rank(s) == RANK_3 && s != p.whiteKingSquare && s != p.blackKingSquare) {
-            s += DELTA_N;
+            s += SquareDelta::N;
             switch (Bitbase[compute_index(p.whiteKingSquare, p.blackKingSquare, s, BLACK)]) {
             case RESULT_LOSS:
                 return RESULT_WIN;

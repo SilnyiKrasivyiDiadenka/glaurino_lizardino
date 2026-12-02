@@ -252,10 +252,11 @@ void init_file_and_rank_attacks();
 
 void print_bitboard(Bitboard b)
 {
-    for (Rank r = RANK_8; r >= RANK_1; r--) {
+    for (const auto r : GetAllRanksRange() | std::views::reverse) {
         std::cout << "+---+---+---+---+---+---+---+---+" << std::endl;
-        for (File f = FILE_A; f <= FILE_H; f++)
+        for (const auto f : GetAllFilesRange()) {
             std::cout << "| " << (bit_is_set(b, make_square(f, r)) ? 'X' : ' ') << ' ';
+        }
         std::cout << "|" << std::endl;
     }
     std::cout << "+---+---+---+---+---+---+---+---+" << std::endl;
@@ -290,15 +291,16 @@ namespace {
 
 void init_masks()
 {
-    for (Square s = SQ_A1; s <= SQ_H8; s++) {
+    for (const auto s : GetAllSquaresRange()) {
         SetMaskBB[s] = (1ULL << s);
         ClearMaskBB[s] = ~SetMaskBB[s];
     }
-    for (Color c = WHITE; c <= BLACK; c++)
-        for (Square s = SQ_A1; s <= SQ_H8; s++) {
+    for (const auto c : GetAllColorsRange()) {
+        for (const auto s : GetAllSquaresRange()) {
             PassedPawnMask[c][s] = in_front_bb(c, s) & this_and_neighboring_files_bb(s);
             OutpostMask[c][s] = in_front_bb(c, s) & neighboring_files_bb(s);
         }
+    }
 }
 
 void init_ray_bitboards()
@@ -370,17 +372,23 @@ Bitboard sliding_attacks(int sq,
 
 void init_between_bitboards()
 {
-    SquareDelta step[8]
-        = {DELTA_E, DELTA_W, DELTA_N, DELTA_S, DELTA_NE, DELTA_SW, DELTA_NW, DELTA_SE};
-    SignedDirection d;
-    for (Square s1 = SQ_A1; s1 <= SQ_H8; s1++)
-        for (Square s2 = SQ_A1; s2 <= SQ_H8; s2++) {
-            BetweenBB[s1][s2] = EmptyBoardBB;
-            d = signed_direction_between_squares(s1, s2);
-            if (d != SIGNED_DIR_NONE)
-                for (Square s3 = s1 + step[d]; s3 != s2; s3 += step[d])
-                    set_bit(&(BetweenBB[s1][s2]), s3);
+    constexpr std::array<squareDeltaType, 8> step = {SquareDelta::E,
+                                                     SquareDelta::W,
+                                                     SquareDelta::N,
+                                                     SquareDelta::S,
+                                                     SquareDelta::NE,
+                                                     SquareDelta::SW,
+                                                     SquareDelta::NW,
+                                                     SquareDelta::SE};
+    for (const auto [s1, s2] : GetAllSquaresCrossRange()) {
+        BetweenBB[s1][s2] = EmptyBoardBB;
+        const SignedDirection d = signed_direction_between_squares(s1, s2);
+        if (d != SIGNED_DIR_NONE) {
+            for (Square s3 = s1 + step[d]; s3 != s2; s3 += step[d]) {
+                set_bit(&(BetweenBB[s1][s2]), s3);
+            }
         }
+    }
 }
 
 Bitboard index_to_bitboard(int index, Bitboard mask)
@@ -426,8 +434,7 @@ void init_sliding_attacks(Bitboard attacks[],
 
 void init_pseudo_attacks()
 {
-    Square s;
-    for (s = SQ_A1; s <= SQ_H8; s++) {
+    for (const auto s : GetAllSquaresRange()) {
         BishopPseudoAttacks[s] = bishop_attacks_bb(s, EmptyBoardBB);
         RookPseudoAttacks[s] = rook_attacks_bb(s, EmptyBoardBB);
         QueenPseudoAttacks[s] = queen_attacks_bb(s, EmptyBoardBB);

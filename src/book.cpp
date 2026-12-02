@@ -429,7 +429,7 @@ uint64_t book_key(const Position &pos)
 {
     uint64_t result = 0ULL;
 
-    for (Color c = WHITE; c <= BLACK; c++) {
+    for (const auto c : GetAllColorsRange()) {
         Bitboard b = pos.pieces_of_color(c);
         Square s;
         Piece p;

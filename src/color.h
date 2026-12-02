@@ -23,30 +23,32 @@
 //// Includes
 ////
 
+#include <cassert>
+#include <cstdint>
+#include <ranges>
+
 namespace Glaurung {
 
 ////
 //// Types
 ////
 
-enum Color { WHITE, BLACK, COLOR_NONE };
+enum Color : std::uint8_t { WHITE, BLACK };
 
 ////
 //// Inline functions
 ////
 
-inline Color operator+(Color c, int i)
+inline Color opposite_color(const Color c)
 {
-    return Color(int(c) + i);
-}
-inline void operator++(Color &c, int i)
-{
-    c = Color(int(c) + 1);
+    assert((c == Color::WHITE) || (c == Color::BLACK));
+    return static_cast<Color>((c ^ 1) & 1);
 }
 
-inline Color opposite_color(Color c)
+inline auto GetAllColorsRange()
 {
-    return Color(int(c) ^ 1);
+    return std::views::iota(0, 2)
+           | std::views::transform([](const auto &it) -> Color { return static_cast<Color>(it); });
 }
 
 ////

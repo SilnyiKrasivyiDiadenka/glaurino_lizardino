@@ -1221,25 +1221,28 @@ Value qsearch(
 
     // Initialize, and make an early exit in case of an aborted search,
     // an instant draw, maximum ply reached, etc.
-    if (AbortSearch || thread_should_stop(threadID))
+    if (AbortSearch || thread_should_stop(threadID)) {
         return Value(0);
+    }
 
     init_node(pos, ss, ply, threadID);
 
-    if (pos.is_draw())
+    if (pos.is_draw()) {
         return VALUE_DRAW;
+    }
 
     // Evaluate the position statically:
     staticValue = evaluate(pos, ei, threadID);
 
-    if (ply == PLY_MAX - 1)
+    if (ply == PLY_MAX - 1) {
         return staticValue;
+    }
 
     // Initialize "stand pat score", and return it immediately if it is
     // at least beta.
-    if (pos.is_check())
+    if (pos.is_check()) {
         bestValue = -VALUE_INFINITE;
-    else {
+    } else {
         bestValue = staticValue;
         if (bestValue >= beta)
             return bestValue;

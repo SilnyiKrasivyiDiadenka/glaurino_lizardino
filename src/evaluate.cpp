@@ -28,6 +28,7 @@
 #include "scale.h"
 #include "thread.h"
 #include "ucioption.h"
+#include <algorithm>
 #include <cassert>
 #include <cstring>
 
@@ -314,7 +315,7 @@ void evaluate_trapped_bishop_a1h1(const Position &pos, Square s, Color us, EvalI
 void evaluate_space(const Position &pos, Color us, EvalInfo &ei);
 
 Value apply_weight(Value v, int w);
-Value scale_by_game_phase(Value mv, Value ev, Phase ph, ScaleFactor sf[]);
+Value scale_by_game_phase(Value mv, Value ev, Phase ph, const std::array<ScaleFactor, 2> &sf);
 
 int count_1s_8bit(int b);
 
@@ -333,16 +334,14 @@ void init_safety();
 
 Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
 {
-    Color stm;
-    ScaleFactor factor[2] = {SCALE_FACTOR_NORMAL, SCALE_FACTOR_NORMAL};
-    Phase phase;
-
+    std::array<ScaleFactor, 2> factor = {ScaleFactor::SCALE_FACTOR_NORMAL,
+                                         ScaleFactor::SCALE_FACTOR_NORMAL};
     std::memset(&ei, 0, sizeof(EvalInfo));
 
     assert(pos.is_ok());
     assert(threadID >= 0 && threadID < THREAD_MAX);
 
-    stm = pos.side_to_move();
+    const Color stm{pos.side_to_move()};
 
     // Initialize by reading the incrementally updated scores included in the
     // position object (material + piece square tables):
@@ -359,10 +358,11 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
 
     // If we have a specialized evaluation function for the current material
     // configuration, call it and return:
-    if (ei.mi->specialized_eval_exists())
+    if (ei.mi->specialized_eval_exists()) {
         return ei.mi->evaluate(pos);
+    }
 
-    phase = pos.game_phase();
+    const Phase phase{pos.game_phase()};
 
     // Probe the pawn hash table:
     ei.pi = PawnTable[threadID]->get_pawn_info(pos);
@@ -388,37 +388,42 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
                              / 2;
 
     // Evaluate pieces:
-    for (Color c = WHITE; c <= BLACK; c++) {
-        Bitboard b;
-
+    for (const auto c : GetAllColorsRange()) {
         // Knights
-        for (int i = 0; i < pos.knight_count(c); i++)
+        for (const auto i : std::views::iota(0, pos.knight_count(c))) {
             evaluate_knight(pos, pos.knight_list(c, i), c, ei);
+        }
 
         // Bishops
-        for (int i = 0; i < pos.bishop_count(c); i++)
+        for (const auto i : std::views::iota(0, pos.bishop_count(c))) {
             evaluate_bishop(pos, pos.bishop_list(c, i), c, ei);
+        }
 
         // Rooks
-        for (int i = 0; i < pos.rook_count(c); i++)
+        for (const auto i : std::views::iota(0, pos.rook_count(c))) {
             evaluate_rook(pos, pos.rook_list(c, i), c, ei);
+        }
 
         // Queens
-        for (int i = 0; i < pos.queen_count(c); i++)
+        for (const auto i : std::views::iota(0, pos.queen_count(c))) {
             evaluate_queen(pos, pos.queen_list(c, i), c, ei);
+        }
 
         // Some special patterns:
-
-        // Trapped bishops on a7/h7/a2/h2
-        b = pos.bishops(c) & MaskA7H7[c];
-        while (b)
-            evaluate_trapped_bishop_a7h7(pos, popBit->pop_1st_bit(b), c, ei);
+        {
+            // Trapped bishops on a7/h7/a2/h2
+            const Bitboard b = pos.bishops(c) & MaskA7H7[c];
+            std::ranges::for_each(GetAllFlaggedSquares(b), [&pos, &c, &ei](const Square &sq) {
+                evaluate_trapped_bishop_a7h7(pos, sq, c, ei);
+            });
+        }
 
         // Trapped bishops on a1/h1/a8/h8 in Chess960:
         if (Chess960) {
-            b = pos.bishops(c) & MaskA1H1[c];
-            while (b)
-                evaluate_trapped_bishop_a1h1(pos, popBit->pop_1st_bit(b), c, ei);
+            const Bitboard b = pos.bishops(c) & MaskA1H1[c];
+            std::ranges::for_each(GetAllFlaggedSquares(b), [&pos, &c, &ei](const Square &sq) {
+                evaluate_trapped_bishop_a1h1(pos, sq, c, ei);
+            });
         }
 
         ei.attackedBy[c][0] = ei.attackedBy[c][PAWN] | ei.attackedBy[c][KNIGHT]
@@ -429,8 +434,9 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
     // Kings.  Kings are evaluated after all other pieces for both sides,
     // because we need complete attack information for all pieces when computing
     // the king safety evaluation.
-    for (Color c = WHITE; c <= BLACK; c++)
+    for (const auto c : GetAllColorsRange()) {
         evaluate_king(pos, pos.king_square(c), c, ei);
+    }
 
     // Evaluate passed pawns.  We evaluate passed pawns for both sides at once,
     // because we need to know which side promotes first in positions where
@@ -483,10 +489,12 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
             // Endgame with opposite-colored bishops, but also other pieces.
             // Still a bit drawish, but not as drawish as with only the two
             // bishops.
-            if (factor[WHITE] == SCALE_FACTOR_NORMAL)
-                factor[WHITE] = ScaleFactor(50);
-            if (factor[BLACK] == SCALE_FACTOR_NORMAL)
-                factor[BLACK] = ScaleFactor(50);
+            if (factor[WHITE] == SCALE_FACTOR_NORMAL) {
+                factor[WHITE] = static_cast<ScaleFactor>(50);
+            }
+            if (factor[BLACK] == SCALE_FACTOR_NORMAL) {
+                factor[BLACK] = static_cast<ScaleFactor>(50);
+            }
         }
     }
 
@@ -494,10 +502,11 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
     // return:
     Value value = scale_by_game_phase(ei.mgValue, ei.egValue, phase, factor);
 
-    if (ei.mateThreat[stm] != MOVE_NONE)
+    if (ei.mateThreat[stm] != MOVE_NONE) {
         return 8 * QueenValueMidgame - Sign[stm] * value;
-    else
+    } else {
         return Sign[stm] * value;
+    }
 }
 
 /// quick_evaluate() does a very approximate evaluation of the current position.
@@ -508,7 +517,7 @@ Value quick_evaluate(const Position &pos)
 {
     Color stm;
     Value mgValue, egValue;
-    ScaleFactor factor[2] = {SCALE_FACTOR_NORMAL, SCALE_FACTOR_NORMAL};
+    constexpr std::array<ScaleFactor, 2> factor = {SCALE_FACTOR_NORMAL, SCALE_FACTOR_NORMAL};
     Phase phase;
 
     assert(pos.is_ok());
@@ -662,10 +671,10 @@ void evaluate_bishop(const Position &p, Square s, Color us, EvalInfo &ei)
 
     // Bishop outposts:
     if (p.square_is_weak(s, them)) {
-        Value v, bonus;
-
         // Initial bonus based on square:
-        v = bonus = BishopOutpostBonus[relative_square(us, s)];
+        const Value v{BishopOutpostBonus[relative_square(us, s)]};
+
+        Value bonus{v};
 
         // Increase bonus if supported by pawn, especially if the opponent has
         // no minor piece which can exchange the outpost piece:
@@ -934,14 +943,14 @@ void evaluate_passed_pawns(const Position &pos, EvalInfo &ei)
     bool hasUnstoppable[2] = {false, false};
     int movesToGo[2] = {100, 100};
 
-    for (Color us = WHITE; us <= BLACK; us++) {
+    for (const auto us : GetAllColorsRange()) {
         Color them = opposite_color(us);
         Square ourKingSq = pos.king_square(us);
         Square theirKingSq = pos.king_square(them);
-        Bitboard b = ei.pi->passed_pawns() & pos.pawns(us), b2, b3, b4;
 
-        while (b) {
-            Square s = popBit->pop_1st_bit(b);
+        const Bitboard b{ei.pi->passed_pawns() & pos.pawns(us)};
+
+        for (const auto &s : GetAllFlaggedSquares(b)) {
             assert(pos.piece_on(s) == pawn_of_color(us));
             assert(pos.pawn_is_passed(us, s));
 
@@ -955,63 +964,67 @@ void evaluate_passed_pawns(const Position &pos, EvalInfo &ei)
 
             // Adjust bonus based on king proximity:
             ebonus -= Value(square_distance(ourKingSq, blockSq) * 3 * tr);
-            ebonus -= Value(square_distance(ourKingSq, blockSq + pawn_push(us)) * 1 * tr);
+            if (IsSquareWithDeltaValid(blockSq, pawn_push(us))) {
+                ebonus -= Value(square_distance(ourKingSq, blockSq + pawn_push(us)) * 1 * tr);
+            }
             ebonus += Value(square_distance(theirKingSq, blockSq) * 6 * tr);
 
             // If the pawn is free to advance, increase bonus:
             if (pos.square_is_empty(blockSq)) {
-                b2 = squares_in_front_of(us, s);
-                b3 = b2 & ei.attacked_by(them);
-                b4 = b2 & ei.attacked_by(us);
+                const Bitboard b2 = squares_in_front_of(us, s);
+                Bitboard b3 = b2 & ei.attacked_by(them);
+                const Bitboard b4 = b2 & ei.attacked_by(us);
 
                 // If there is an enemy rook or queen attacking the pawn from behind,
                 // add all X-ray attacks by the rook or queen:
                 if (bit_is_set(ei.attacked_by(them, ROOK) | ei.attacked_by(them, QUEEN), s)
-                    && squares_behind(us, s) & pos.rooks_and_queens(them))
+                    && squares_behind(us, s) & pos.rooks_and_queens(them)) {
                     b3 = b2;
+                }
 
                 if ((b2 & pos.pieces_of_color(them)) == EmptyBoardBB) {
                     // There are no enemy pieces in the pawn's path!  Are any of the
                     // squares in the pawn's path attacked by the enemy?
-                    if (b3 == EmptyBoardBB)
+                    if (b3 == EmptyBoardBB) {
                         // No enemy attacks, huge bonus!
                         ebonus += Value(tr * ((b2 == b4) ? 17 : 15));
-                    else
+                    } else {
                         // OK, there are enemy attacks.  Are those squares which are
                         // attacked by the enemy also attacked by us?  If yes, big bonus
                         // (but smaller than when there are no enemy attacks), if no,
                         // somewhat smaller bonus.
                         ebonus += Value(tr * (((b3 & b4) == b3) ? 13 : 8));
+                    }
                 } else {
                     // There are some enemy pieces in the pawn's path.  While this is
                     // sad, we still assign a moderate bonus if all squares in the path
                     // which are either occupied by or attacked by enemy pieces are
                     // also attacked by us.
-                    if (((b3 | (b2 & pos.pieces_of_color(them))) & ~b4) == EmptyBoardBB)
+                    if (((b3 | (b2 & pos.pieces_of_color(them))) & ~b4) == EmptyBoardBB) {
                         ebonus += Value(tr * 6);
+                    }
                 }
                 // At last, add a small bonus when there are no *friendly* pieces
                 // in the pawn's path:
-                if ((b2 & pos.pieces_of_color(us)) == EmptyBoardBB)
+                if ((b2 & pos.pieces_of_color(us)) == EmptyBoardBB) {
                     ebonus += Value(tr);
+                }
             }
 
             // If the pawn is supported by a friendly pawn, increase bonus.
-            b2 = pos.pawns(us) & neighboring_files_bb(s);
-            if (b2 & rank_bb(s))
+            const Bitboard b2 = pos.pawns(us) & neighboring_files_bb(s);
+            if (b2 & rank_bb(s)) {
                 ebonus += Value(r * 20);
-            else if (pos.pawn_attacks(them, s) & b2)
+            } else if (pos.pawn_attacks(them, s) & b2) {
                 ebonus += Value(r * 12);
+            }
 
             // If the other side has only a king, check whether the pawn is
             // unstoppable:
             if (pos.non_pawn_material(them) == Value(0)) {
-                Square qsq;
-                int d;
-
-                qsq = relative_square(us, make_square(square_file(s), RANK_8));
-                d = square_distance(s, qsq) - square_distance(theirKingSq, qsq)
-                    + ((us == pos.side_to_move()) ? 0 : 1);
+                const Square qsq{relative_square(us, make_square(square_file(s), RANK_8))};
+                auto d = square_distance(s, qsq) - square_distance(theirKingSq, qsq)
+                         + ((us == pos.side_to_move()) ? 0 : 1);
 
                 if (d < 0) {
                     int mtg = RANK_8 - pawn_rank(us, s);
@@ -1032,10 +1045,12 @@ void evaluate_passed_pawns(const Position &pos, EvalInfo &ei)
             // other side has no pieces apart from a knight, and decrease the
             // value if the other side has a rook or queen.
             if (square_file(s) == FILE_A || square_file(s) == FILE_H) {
-                if (pos.non_pawn_material(them) == KnightValueMidgame && pos.knight_count(them) == 1)
+                if (pos.non_pawn_material(them) == KnightValueMidgame
+                    && pos.knight_count(them) == 1) {
                     ebonus += ebonus / 4;
-                else if (pos.rooks_and_queens(them))
+                } else if (pos.rooks_and_queens(them)) {
                     ebonus -= ebonus / 4;
+                }
             }
 
             // Add the scores for this pawn to the middle game and endgame eval.
@@ -1045,11 +1060,11 @@ void evaluate_passed_pawns(const Position &pos, EvalInfo &ei)
     }
 
     // Does either side have an unstoppable passed pawn?
-    if (hasUnstoppable[WHITE] && !hasUnstoppable[BLACK])
+    if (hasUnstoppable[WHITE] && !hasUnstoppable[BLACK]) {
         ei.egValue += UnstoppablePawnValue - Value(0x40 * movesToGo[WHITE]);
-    else if (hasUnstoppable[BLACK] && !hasUnstoppable[WHITE])
+    } else if (hasUnstoppable[BLACK] && !hasUnstoppable[WHITE]) {
         ei.egValue -= UnstoppablePawnValue - Value(0x40 * movesToGo[BLACK]);
-    else if (hasUnstoppable[BLACK] && hasUnstoppable[WHITE]) {
+    } else if (hasUnstoppable[BLACK] && hasUnstoppable[WHITE]) {
         // Both sides have unstoppable pawns!  Try to find out who queens
         // first.  We begin by transforming 'movesToGo' to the number of
         // plies until the pawn queens for both sides:
@@ -1059,10 +1074,11 @@ void evaluate_passed_pawns(const Position &pos, EvalInfo &ei)
 
         // If one side queens at least three plies before the other, that
         // side wins:
-        if (movesToGo[WHITE] <= movesToGo[BLACK] - 3)
+        if (movesToGo[WHITE] <= movesToGo[BLACK] - 3) {
             ei.egValue += UnstoppablePawnValue - Value(0x40 * (movesToGo[WHITE] / 2));
-        else if (movesToGo[BLACK] <= movesToGo[WHITE] - 3)
+        } else if (movesToGo[BLACK] <= movesToGo[WHITE] - 3) {
             ei.egValue -= UnstoppablePawnValue - Value(0x40 * (movesToGo[BLACK] / 2));
+        }
 
         // We could also add some rules about the situation when one side
         // queens exactly one ply before the other:  Does the first queen
@@ -1078,19 +1094,16 @@ void evaluate_passed_pawns(const Position &pos, EvalInfo &ei)
 
 void evaluate_trapped_bishop_a7h7(const Position &pos, Square s, Color us, EvalInfo &ei)
 {
-    Piece pawn = pawn_of_color(opposite_color(us));
-    Square b6, b8;
+    const Piece pawn = pawn_of_color(opposite_color(us));
 
     assert(square_is_ok(s));
     assert(pos.piece_on(s) == bishop_of_color(us));
 
-    if (square_file(s) == FILE_A) {
-        b6 = relative_square(us, SQ_B6);
-        b8 = relative_square(us, SQ_B8);
-    } else {
-        b6 = relative_square(us, SQ_G6);
-        b8 = relative_square(us, SQ_G8);
-    }
+    const Square b6{(square_file(s) == FILE_A) ? relative_square(us, SQ_B6)
+                                               : relative_square(us, SQ_G6)};
+
+    const Square b8{(square_file(s) == FILE_A) ? relative_square(us, SQ_B8)
+                                               : relative_square(us, SQ_G8)};
 
     if (pos.piece_on(b6) == pawn && pos.see(s, b6) < 0 && pos.see(s, b8) < 0) {
         ei.mgValue -= Sign[us] * TrappedBishopA7H7Penalty;
@@ -1183,16 +1196,17 @@ inline Value apply_weight(Value v, int w)
 // score, based on game phase.  It also scales the return value by a
 // ScaleFactor array.
 
-Value scale_by_game_phase(Value mv, Value ev, Phase ph, ScaleFactor sf[])
+Value scale_by_game_phase(Value mv, Value ev, Phase ph, const std::array<ScaleFactor, 2> &sf)
 {
     assert(mv > -VALUE_INFINITE && mv < VALUE_INFINITE);
     assert(ev > -VALUE_INFINITE && ev < VALUE_INFINITE);
     assert(ph >= PHASE_ENDGAME && ph <= PHASE_MIDGAME);
 
-    if (ev > Value(0))
+    if (ev > Value(0)) {
         ev = apply_scale_factor(ev, sf[WHITE]);
-    else
+    } else {
         ev = apply_scale_factor(ev, sf[BLACK]);
+    }
 
     Value result = Value(int((mv * ph + ev * (128 - ph)) / 128));
     return Value(int(result) & ~(GrainSize - 1));

@@ -145,16 +145,16 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 Bitboard b3 = b2;
                 result.append_range(GetAllFlaggedSquares(b3)
                                     | std::views::transform([](const Square &to) -> Move {
-                                          return make_move(to - DELTA_N, to);
+                                          return make_move(to - SquareDelta::N, to);
                                       }));
             }
             {
                 // Discovered checks, double pawn pushes:
                 Bitboard b3 = ((b2 & Rank3BB) << 8) & emptySquares;
-                result.append_range(GetAllFlaggedSquares(b3)
-                                    | std::views::transform([](const Square &to) -> Move {
-                                          return make_move(to - DELTA_N - DELTA_N, to);
-                                      }));
+                result.append_range(
+                    GetAllFlaggedSquares(b3) | std::views::transform([](const Square &to) -> Move {
+                        return make_move(to - SquareDelta::N - SquareDelta::N, to);
+                    }));
             }
         }
 
@@ -170,16 +170,16 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 Bitboard b3 = b2 & pos.black_pawn_attacks(ksq);
                 result.append_range(GetAllFlaggedSquares(b3)
                                     | std::views::transform([](const Square &to) -> Move {
-                                          return make_move(to - DELTA_N, to);
+                                          return make_move(to - SquareDelta::N, to);
                                       }));
             }
             {
                 // Direct checks, double pawn pushes:
                 Bitboard b3 = ((b2 & Rank3BB) << 8) & emptySquares & pos.black_pawn_attacks(ksq);
-                result.append_range(GetAllFlaggedSquares(b3)
-                                    | std::views::transform([](const Square &to) -> Move {
-                                          return make_move(to - DELTA_N - DELTA_N, to);
-                                      }));
+                result.append_range(
+                    GetAllFlaggedSquares(b3) | std::views::transform([](const Square &to) -> Move {
+                        return make_move(to - SquareDelta::N - SquareDelta::N, to);
+                    }));
             }
         }
     } else { // (us == BLACK)
@@ -200,16 +200,16 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 Bitboard b3 = b2;
                 result.append_range(GetAllFlaggedSquares(b3)
                                     | std::views::transform([](const Square &to) -> Move {
-                                          return make_move(to - DELTA_S, to);
+                                          return make_move(to - SquareDelta::S, to);
                                       }));
             }
             {
                 // Discovered checks, double pawn pushes:
                 Bitboard b3 = ((b2 & Rank6BB) >> 8) & emptySquares;
-                result.append_range(GetAllFlaggedSquares(b3)
-                                    | std::views::transform([](const Square &to) -> Move {
-                                          return make_move(to - DELTA_S - DELTA_S, to);
-                                      }));
+                result.append_range(
+                    GetAllFlaggedSquares(b3) | std::views::transform([](const Square &to) -> Move {
+                        return make_move(to - SquareDelta::S - SquareDelta::S, to);
+                    }));
             }
         }
         {
@@ -223,16 +223,16 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
                 Bitboard b3 = b2 & pos.white_pawn_attacks(ksq);
                 result.append_range(GetAllFlaggedSquares(b3)
                                     | std::views::transform([](const Square &to) -> Move {
-                                          return make_move(to - DELTA_S, to);
+                                          return make_move(to - SquareDelta::S, to);
                                       }));
             }
             {
                 // Direct checks, double pawn pushes:
                 Bitboard b3 = ((b2 & Rank6BB) >> 8) & emptySquares & pos.white_pawn_attacks(ksq);
-                result.append_range(GetAllFlaggedSquares(b3)
-                                    | std::views::transform([](const Square &to) -> Move {
-                                          return make_move(to - DELTA_S - DELTA_S, to);
-                                      }));
+                result.append_range(
+                    GetAllFlaggedSquares(b3) | std::views::transform([](const Square &to) -> Move {
+                        return make_move(to - SquareDelta::S - SquareDelta::S, to);
+                    }));
             }
         }
     }
@@ -506,12 +506,12 @@ MoveList generate_evasions(const Position &pos)
                         | std::views::transform([&us, &checksq, &pos](const Square &to) -> MoveList {
                               assert(pos.piece_on(to) == EMPTY);
                               if (square_rank(to) == RANK_8) {
-                                  return {make_promotion_move(to - DELTA_N, to, QUEEN),
-                                          make_promotion_move(to - DELTA_N, to, ROOK),
-                                          make_promotion_move(to - DELTA_N, to, BISHOP),
-                                          make_promotion_move(to - DELTA_N, to, KNIGHT)};
+                                  return {make_promotion_move(to - SquareDelta::N, to, QUEEN),
+                                          make_promotion_move(to - SquareDelta::N, to, ROOK),
+                                          make_promotion_move(to - SquareDelta::N, to, BISHOP),
+                                          make_promotion_move(to - SquareDelta::N, to, KNIGHT)};
                               } else {
-                                  return {make_move(to - DELTA_N, to)};
+                                  return {make_move(to - SquareDelta::N, to)};
                               }
                           })
                         | std::views::join);
@@ -524,7 +524,7 @@ MoveList generate_evasions(const Position &pos)
                         | std::views::transform([&checksq, &pos](const Square &to) -> Move {
                               assert(pos.piece_on(to) == EMPTY);
                               assert(square_rank(to) == RANK_4);
-                              return make_move(to - DELTA_N - DELTA_N, to);
+                              return make_move(to - SquareDelta::N - SquareDelta::N, to);
                           }));
                 }
             } else { // (us == BLACK)
@@ -540,12 +540,12 @@ MoveList generate_evasions(const Position &pos)
                         | std::views::transform([&us, &checksq, &pos](const Square &to) -> MoveList {
                               assert(pos.piece_on(to) == EMPTY);
                               if (square_rank(to) == RANK_1) {
-                                  return {make_promotion_move(to - DELTA_S, to, QUEEN),
-                                          make_promotion_move(to - DELTA_S, to, ROOK),
-                                          make_promotion_move(to - DELTA_S, to, BISHOP),
-                                          make_promotion_move(to - DELTA_S, to, KNIGHT)};
+                                  return {make_promotion_move(to - SquareDelta::S, to, QUEEN),
+                                          make_promotion_move(to - SquareDelta::S, to, ROOK),
+                                          make_promotion_move(to - SquareDelta::S, to, BISHOP),
+                                          make_promotion_move(to - SquareDelta::S, to, KNIGHT)};
                               } else {
-                                  return {make_move(to - DELTA_S, to)};
+                                  return {make_move(to - SquareDelta::S, to)};
                               }
                           })
                         | std::views::join);
@@ -558,7 +558,7 @@ MoveList generate_evasions(const Position &pos)
                         | std::views::transform([&checksq, &pos](const Square &to) -> Move {
                               assert(pos.piece_on(to) == EMPTY);
                               assert(square_rank(to) == RANK_5);
-                              return make_move(to - DELTA_S - DELTA_S, to);
+                              return make_move(to - SquareDelta::S - SquareDelta::S, to);
                           }));
                 }
             }
@@ -753,7 +753,9 @@ Move generate_move_if_legal(const Position &pos, const Move m, const Bitboard pi
         const Square f1 = relative_square(us, SQ_F1);
         bool illegal = false;
 
-        for (Square s = std::min(from, g1); s <= std::max(from, g1); s++) {
+        for (const auto s : GetAllSquaresRange() | std::views::filter([&from, &g1](const auto &it) {
+                                return (it >= std::min(from, g1)) && (it <= std::max(from, g1));
+                            })) {
             if (((s != from) && (s != to) && (!pos.square_is_empty(s)))
                 || pos.square_is_attacked(s, them)) {
                 illegal = true;
@@ -761,7 +763,9 @@ Move generate_move_if_legal(const Position &pos, const Move m, const Bitboard pi
             }
         }
 
-        for (Square s = std::min(to, f1); s <= std::max(to, f1); s++) {
+        for (const auto s : GetAllSquaresRange() | std::views::filter([&to, &f1](const auto &it) {
+                                return (it >= std::min(to, f1)) && (it <= std::max(to, f1));
+                            })) {
             if ((s != from) && (s != to) && (!pos.square_is_empty(s))) {
                 illegal = true;
                 break;
@@ -792,22 +796,26 @@ Move generate_move_if_legal(const Position &pos, const Move m, const Bitboard pi
         const Square d1 = relative_square(us, SQ_D1);
         bool illegal = false;
 
-        for (Square s = std::min(from, c1); s <= std::max(from, c1); s++) {
+        for (const auto s : GetAllSquaresRange() | std::views::filter([&from, &c1](const auto &it) {
+                                return (it >= std::min(from, c1)) && (it <= std::max(from, c1));
+                            })) {
             if (((s != from) && (s != to) && (!pos.square_is_empty(s)))
                 || pos.square_is_attacked(s, them)) {
                 illegal = true;
                 break;
             }
         }
-        for (Square s = std::min(to, d1); s <= std::max(to, d1); s++) {
+        for (const auto s : GetAllSquaresRange() | std::views::filter([&to, &d1](const auto &it) {
+                                return (it >= std::min(to, d1)) && (it <= std::max(to, d1));
+                            })) {
             if ((s != from) && (s != to) && (!pos.square_is_empty(s))) {
                 illegal = true;
                 break;
             }
         }
         if ((square_file(to) == FILE_B)
-            && ((pos.piece_on(to + DELTA_W) == rook_of_color(them))
-                || (pos.piece_on(to + DELTA_W) == queen_of_color(them)))) {
+            && ((pos.piece_on(to + SquareDelta::W) == rook_of_color(them))
+                || (pos.piece_on(to + SquareDelta::W) == queen_of_color(them)))) {
             illegal = true;
         }
 
@@ -838,9 +846,9 @@ Move generate_move_if_legal(const Position &pos, const Move m, const Bitboard pi
 
                 // Proceed according to the square delta between the source and
                 // destionation squares.
-                switch (to - from) {
-                case DELTA_NW:
-                case DELTA_NE:
+                switch (CalcSquareDelta(to, from)) {
+                case SquareDelta::NW:
+                case SquareDelta::NE:
                     // Capture.  The destination square must be occupied by an enemy piece
                     // (en passant captures was handled earlier).
                     if (pos.color_of_piece_on(to) != them) {
@@ -848,19 +856,19 @@ Move generate_move_if_legal(const Position &pos, const Move m, const Bitboard pi
                     }
                     break;
 
-                case DELTA_N:
+                case SquareDelta::N:
                     // Pawn push.  The destination square must be empty.
                     if (!pos.square_is_empty(to)) {
                         return MOVE_NONE;
                     }
                     break;
 
-                case DELTA_NN:
+                case SquareDelta::NN:
                     // Double pawn push.  The destination square must be on the fourth
                     // rank, and both the destination square and the square between the
                     // source and destination squares must be empty.
                     if ((square_rank(to) != RANK_4) || (!pos.square_is_empty(to))
-                        || (!pos.square_is_empty(from + DELTA_N))) {
+                        || (!pos.square_is_empty(from + SquareDelta::N))) {
                         return MOVE_NONE;
                     }
                     break;
@@ -877,9 +885,9 @@ Move generate_move_if_legal(const Position &pos, const Move m, const Bitboard pi
 
                 // Proceed according to the square delta between the source and
                 // destionation squares.
-                switch (to - from) {
-                case DELTA_SW:
-                case DELTA_SE:
+                switch (CalcSquareDelta(to, from)) {
+                case SquareDelta::SW:
+                case SquareDelta::SE:
                     // Capture.  The destination square must be occupied by an enemy piece
                     // (en passant captures was handled earlier).
                     if (pos.color_of_piece_on(to) != them) {
@@ -887,19 +895,19 @@ Move generate_move_if_legal(const Position &pos, const Move m, const Bitboard pi
                     }
                     break;
 
-                case DELTA_S:
+                case SquareDelta::S:
                     // Pawn push.  The destination square must be empty.
                     if (!pos.square_is_empty(to)) {
                         return MOVE_NONE;
                     }
                     break;
 
-                case DELTA_SS:
+                case SquareDelta::SS:
                     // Double pawn push.  The destination square must be on the fifth
                     // rank, and both the destination square and the square between the
                     // source and destination squares must be empty.
                     if ((square_rank(to) != RANK_5) || (!pos.square_is_empty(to))
-                        || (!pos.square_is_empty(from + DELTA_S))) {
+                        || (!pos.square_is_empty(from + SquareDelta::S))) {
                         return MOVE_NONE;
                     }
                     break;
@@ -984,7 +992,7 @@ MoveList generate_white_pawn_captures(const Position &pos)
             const Bitboard b2 = b1 & Rank8BB;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([](const Square &sq) -> Move {
-                                      return make_promotion_move(sq - DELTA_NE, sq, QUEEN);
+                                      return make_promotion_move(sq - SquareDelta::NE, sq, QUEEN);
                                   }));
         }
 
@@ -993,7 +1001,7 @@ MoveList generate_white_pawn_captures(const Position &pos)
             const Bitboard b2 = b1 & ~Rank8BB;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([](const Square &sq) -> Move {
-                                      return make_move(sq - DELTA_NE, sq);
+                                      return make_move(sq - SquareDelta::NE, sq);
                                   }));
         }
     }
@@ -1007,7 +1015,7 @@ MoveList generate_white_pawn_captures(const Position &pos)
             const Bitboard b2 = b1 & Rank8BB;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([](const Square &sq) -> Move {
-                                      return make_promotion_move(sq - DELTA_NW, sq, QUEEN);
+                                      return make_promotion_move(sq - SquareDelta::NW, sq, QUEEN);
                                   }));
         }
 
@@ -1016,7 +1024,7 @@ MoveList generate_white_pawn_captures(const Position &pos)
             const Bitboard b2 = b1 & ~Rank8BB;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([](const Square &sq) -> Move {
-                                      return make_move(sq - DELTA_NW, sq);
+                                      return make_move(sq - SquareDelta::NW, sq);
                                   }));
         }
     }
@@ -1026,7 +1034,7 @@ MoveList generate_white_pawn_captures(const Position &pos)
         const Bitboard b1 = (pawns << 8) & pos.empty_squares() & Rank8BB;
         result.append_range(GetAllFlaggedSquares(b1)
                             | std::views::transform([](const Square &sq) -> Move {
-                                  return make_promotion_move(sq - DELTA_N, sq, QUEEN);
+                                  return make_promotion_move(sq - SquareDelta::N, sq, QUEEN);
                               }));
     }
 
@@ -1059,7 +1067,7 @@ MoveList generate_black_pawn_captures(const Position &pos)
             const Bitboard b2 = b1 & Rank1BB;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([](const Square &sq) -> Move {
-                                      return make_promotion_move(sq - DELTA_SE, sq, QUEEN);
+                                      return make_promotion_move(sq - SquareDelta::SE, sq, QUEEN);
                                   }));
         }
 
@@ -1068,7 +1076,7 @@ MoveList generate_black_pawn_captures(const Position &pos)
             const Bitboard b2 = b1 & ~Rank1BB;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([](const Square &sq) -> Move {
-                                      return make_move(sq - DELTA_SE, sq);
+                                      return make_move(sq - SquareDelta::SE, sq);
                                   }));
         }
     }
@@ -1082,7 +1090,7 @@ MoveList generate_black_pawn_captures(const Position &pos)
             const Bitboard b2 = b1 & Rank1BB;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([](const Square &sq) -> Move {
-                                      return make_promotion_move(sq - DELTA_SW, sq, QUEEN);
+                                      return make_promotion_move(sq - SquareDelta::SW, sq, QUEEN);
                                   }));
         }
 
@@ -1091,7 +1099,7 @@ MoveList generate_black_pawn_captures(const Position &pos)
             const Bitboard b2 = b1 & ~Rank1BB;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([](const Square &sq) -> Move {
-                                      return make_move(sq - DELTA_SW, sq);
+                                      return make_move(sq - SquareDelta::SW, sq);
                                   }));
         }
     }
@@ -1101,7 +1109,7 @@ MoveList generate_black_pawn_captures(const Position &pos)
         const Bitboard b1 = (pawns >> 8) & pos.empty_squares() & Rank1BB;
         result.append_range(GetAllFlaggedSquares(b1)
                             | std::views::transform([](const Square &sq) -> Move {
-                                  return make_promotion_move(sq - DELTA_S, sq, QUEEN);
+                                  return make_promotion_move(sq - SquareDelta::S, sq, QUEEN);
                               }));
     }
 
@@ -1131,9 +1139,9 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
         const Bitboard b1 = (pawns << 9) & ~FileABB & enemyPieces & Rank8BB;
         result.append_range(GetAllFlaggedSquares(b1)
                             | std::views::transform([&pos](const Square &sq) -> MoveList {
-                                  return {make_promotion_move(sq - DELTA_NE, sq, ROOK),
-                                          make_promotion_move(sq - DELTA_NE, sq, BISHOP),
-                                          make_promotion_move(sq - DELTA_NE, sq, KNIGHT)};
+                                  return {make_promotion_move(sq - SquareDelta::NE, sq, ROOK),
+                                          make_promotion_move(sq - SquareDelta::NE, sq, BISHOP),
+                                          make_promotion_move(sq - SquareDelta::NE, sq, KNIGHT)};
                               })
                             | std::views::join);
     }
@@ -1143,9 +1151,9 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
         const Bitboard b1 = (pawns << 7) & ~FileHBB & enemyPieces & Rank8BB;
         result.append_range(GetAllFlaggedSquares(b1)
                             | std::views::transform([&pos](const Square &sq) -> MoveList {
-                                  return {make_promotion_move(sq - DELTA_NW, sq, ROOK),
-                                          make_promotion_move(sq - DELTA_NW, sq, BISHOP),
-                                          make_promotion_move(sq - DELTA_NW, sq, KNIGHT)};
+                                  return {make_promotion_move(sq - SquareDelta::NW, sq, ROOK),
+                                          make_promotion_move(sq - SquareDelta::NW, sq, BISHOP),
+                                          make_promotion_move(sq - SquareDelta::NW, sq, KNIGHT)};
                               })
                             | std::views::join);
     }
@@ -1157,9 +1165,9 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
             const Bitboard b2 = b1 & Rank8BB;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([&pos](const Square &sq) -> MoveList {
-                                      return {make_promotion_move(sq - DELTA_N, sq, ROOK),
-                                              make_promotion_move(sq - DELTA_N, sq, BISHOP),
-                                              make_promotion_move(sq - DELTA_N, sq, KNIGHT)};
+                                      return {make_promotion_move(sq - SquareDelta::N, sq, ROOK),
+                                              make_promotion_move(sq - SquareDelta::N, sq, BISHOP),
+                                              make_promotion_move(sq - SquareDelta::N, sq, KNIGHT)};
                                   })
                                 | std::views::join);
         }
@@ -1168,7 +1176,7 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
             Bitboard b2 = b1 & ~Rank8BB;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([&pos](const Square &sq) -> Move {
-                                      return make_move(sq - DELTA_N, sq);
+                                      return make_move(sq - SquareDelta::N, sq);
                                   }));
         }
 
@@ -1177,7 +1185,7 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
             Bitboard b2 = ((b1 & Rank3BB) << 8) & emptySquares;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([&pos](const Square &sq) -> Move {
-                                      return make_move(sq - DELTA_N - DELTA_N, sq);
+                                      return make_move(sq - SquareDelta::N - SquareDelta::N, sq);
                                   }));
         }
     }
@@ -1197,9 +1205,9 @@ MoveList generate_black_pawn_noncaptures(const Position &pos)
         const Bitboard b1 = (pawns >> 7) & ~FileABB & enemyPieces & Rank1BB;
         result.append_range(GetAllFlaggedSquares(b1)
                             | std::views::transform([&pos](const Square &sq) -> MoveList {
-                                  return {make_promotion_move(sq - DELTA_SE, sq, ROOK),
-                                          make_promotion_move(sq - DELTA_SE, sq, BISHOP),
-                                          make_promotion_move(sq - DELTA_SE, sq, KNIGHT)};
+                                  return {make_promotion_move(sq - SquareDelta::SE, sq, ROOK),
+                                          make_promotion_move(sq - SquareDelta::SE, sq, BISHOP),
+                                          make_promotion_move(sq - SquareDelta::SE, sq, KNIGHT)};
                               })
                             | std::views::join);
     }
@@ -1209,9 +1217,9 @@ MoveList generate_black_pawn_noncaptures(const Position &pos)
         const Bitboard b1 = (pawns >> 9) & ~FileHBB & enemyPieces & Rank1BB;
         result.append_range(GetAllFlaggedSquares(b1)
                             | std::views::transform([&pos](const Square &sq) -> MoveList {
-                                  return {make_promotion_move(sq - DELTA_SW, sq, ROOK),
-                                          make_promotion_move(sq - DELTA_SW, sq, BISHOP),
-                                          make_promotion_move(sq - DELTA_SW, sq, KNIGHT)};
+                                  return {make_promotion_move(sq - SquareDelta::SW, sq, ROOK),
+                                          make_promotion_move(sq - SquareDelta::SW, sq, BISHOP),
+                                          make_promotion_move(sq - SquareDelta::SW, sq, KNIGHT)};
                               })
                             | std::views::join);
     }
@@ -1223,9 +1231,9 @@ MoveList generate_black_pawn_noncaptures(const Position &pos)
             const Bitboard b2 = b1 & Rank1BB;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([&pos](const Square &sq) -> MoveList {
-                                      return {make_promotion_move(sq - DELTA_S, sq, ROOK),
-                                              make_promotion_move(sq - DELTA_S, sq, BISHOP),
-                                              make_promotion_move(sq - DELTA_S, sq, KNIGHT)};
+                                      return {make_promotion_move(sq - SquareDelta::S, sq, ROOK),
+                                              make_promotion_move(sq - SquareDelta::S, sq, BISHOP),
+                                              make_promotion_move(sq - SquareDelta::S, sq, KNIGHT)};
                                   })
                                 | std::views::join);
         }
@@ -1234,7 +1242,7 @@ MoveList generate_black_pawn_noncaptures(const Position &pos)
             const Bitboard b2 = b1 & ~Rank1BB;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([&pos](const Square &sq) -> Move {
-                                      return make_move(sq - DELTA_S, sq);
+                                      return make_move(sq - SquareDelta::S, sq);
                                   }));
         }
 
@@ -1243,7 +1251,7 @@ MoveList generate_black_pawn_noncaptures(const Position &pos)
             const Bitboard b2 = ((b1 & Rank6BB) >> 8) & emptySquares;
             result.append_range(GetAllFlaggedSquares(b2)
                                 | std::views::transform([&pos](const Square &sq) -> Move {
-                                      return make_move(sq - DELTA_S - DELTA_S, sq);
+                                      return make_move(sq - SquareDelta::S - SquareDelta::S, sq);
                                   }));
         }
     }
@@ -1332,14 +1340,20 @@ MoveList generate_castle_moves(const Position &pos, const Color us)
 
             assert(pos.piece_on(rsq) == rook_of_color(us));
 
-            for (Square s = std::min(ksq, g1); s <= std::max(ksq, g1); s++) {
+            for (const auto s :
+                 GetAllSquaresRange() | std::views::filter([&ksq, &g1](const auto &it) {
+                     return (it >= std::min(ksq, g1)) && (it <= std::max(ksq, g1));
+                 })) {
                 if (((s != ksq) && (s != rsq) && pos.square_is_occupied(s))
                     || pos.square_is_attacked(s, them)) {
                     illegal = true;
                     break;
                 }
             }
-            for (Square s = std::min(rsq, f1); s <= std::max(rsq, f1); s++) {
+            for (const auto s :
+                 GetAllSquaresRange() | std::views::filter([&rsq, &f1](const auto &it) {
+                     return (it >= std::min(rsq, f1)) && (it <= std::max(rsq, f1));
+                 })) {
                 if ((s != ksq) && (s != rsq) && pos.square_is_occupied(s)) {
                     illegal = true;
                     break;
@@ -1359,14 +1373,20 @@ MoveList generate_castle_moves(const Position &pos, const Color us)
 
             assert(pos.piece_on(rsq) == rook_of_color(us));
 
-            for (Square s = std::min(ksq, c1); s <= std::max(ksq, c1); s++) {
+            for (const auto s :
+                 GetAllSquaresRange() | std::views::filter([&ksq, &c1](const auto &it) {
+                     return (it >= std::min(ksq, c1)) && (it <= std::max(ksq, c1));
+                 })) {
                 if (((s != ksq) && (s != rsq) && pos.square_is_occupied(s))
                     || pos.square_is_attacked(s, them)) {
                     illegal = true;
                     break;
                 }
             }
-            for (Square s = std::min(rsq, d1); s <= std::max(rsq, d1); s++) {
+            for (const auto s :
+                 GetAllSquaresRange() | std::views::filter([&rsq, &d1](const auto &it) {
+                     return (it >= std::min(rsq, d1)) && (it <= std::max(rsq, d1));
+                 })) {
                 if ((s != ksq) && (s != rsq) && pos.square_is_occupied(s)) {
                     illegal = true;
                     break;

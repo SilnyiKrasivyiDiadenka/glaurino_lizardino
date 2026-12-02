@@ -32,22 +32,22 @@ namespace Glaurung {
 
 /// Translating files, ranks and squares to/from characters and strings:
 
-File file_from_char(char c)
+File file_from_char(const char c)
 {
     return File(c - 'a') + FILE_A;
 }
 
-char file_to_char(File f)
+char file_to_char(const File f)
 {
     return char(f - FILE_A) + 'a';
 }
 
-Rank rank_from_char(char c)
+Rank rank_from_char(const char c)
 {
     return Rank(c - '1') + RANK_1;
 }
 
-char rank_to_char(Rank r)
+char rank_to_char(const Rank r)
 {
     return char(r - RANK_1) + '1';
 }
@@ -57,7 +57,7 @@ Square square_from_string(const std::string &str)
     return make_square(file_from_char(str[0]), rank_from_char(str[1]));
 }
 
-const std::string square_to_string(Square s)
+const std::string square_to_string(const Square s)
 {
     std::string str;
     str += file_to_char(square_file(s));
@@ -67,17 +67,17 @@ const std::string square_to_string(Square s)
 
 /// file_is_ok(), rank_is_ok() and square_is_ok(), for debugging:
 
-bool file_is_ok(File f)
+bool file_is_ok(const File f)
 {
     return f >= FILE_A && f <= FILE_H;
 }
 
-bool rank_is_ok(Rank r)
+bool rank_is_ok(const Rank r)
 {
     return r >= RANK_1 && r <= RANK_8;
 }
 
-bool square_is_ok(Square s)
+bool square_is_ok(const Square s)
 {
     return file_is_ok(square_file(s)) && rank_is_ok(square_rank(s));
 }

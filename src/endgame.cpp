@@ -380,8 +380,8 @@ Value KRKPEvaluationFunction::apply(const Position &pos)
         result = Value(80 - square_distance(wksq, bpsq) * 8);
 
     else
-        result = Value(200) - Value(square_distance(wksq, bpsq + DELTA_S) * 8)
-                 + Value(square_distance(bksq, bpsq + DELTA_S) * 8)
+        result = Value(200) - Value(square_distance(wksq, bpsq + SquareDelta::S) * 8)
+                 + Value(square_distance(bksq, bpsq + SquareDelta::S) * 8)
                  + Value(square_distance(bpsq, queeningSq) * 8);
 
     return (strongerSide == pos.side_to_move()) ? result : -result;
@@ -507,19 +507,23 @@ ScaleFactor KBPKScalingFunction::apply(const Position &pos)
 
             Rank rank;
             if (strongerSide == WHITE) {
-                for (rank = RANK_7; (rank_bb(rank) & pawns) == EmptyBoardBB; rank--)
+                for (rank = RANK_7; (rank_bb(rank) & pawns) == EmptyBoardBB; rank = rank - 1) {
                     ;
+                }
                 assert(rank >= RANK_2 && rank <= RANK_7);
             } else {
-                for (rank = RANK_2; (rank_bb(rank) & pawns) == EmptyBoardBB; rank++)
+                for (rank = RANK_2; (rank_bb(rank) & pawns) == EmptyBoardBB; rank = rank + 1) {
                     ;
+                }
                 rank = Rank(rank ^ 7); // HACK
                 assert(rank >= RANK_2 && rank <= RANK_7);
             }
             // If the defending king has distance 1 to the promotion square or
             // is placed somewhere in front of the pawn, it's a draw.
-            if (square_distance(kingSq, queeningSq) <= 1 || pawn_rank(strongerSide, kingSq) >= rank)
+            if ((square_distance(kingSq, queeningSq) <= 1)
+                || (pawn_rank(strongerSide, kingSq) >= rank)) {
                 return ScaleFactor(0);
+            }
         }
     }
     return SCALE_FACTOR_NONE;
@@ -620,7 +624,7 @@ ScaleFactor KRPKRScalingFunction::apply(const Position &pos)
 
     // If the defending king blocks the pawn and the attacking king is too far
     // away, it's a draw.
-    if (r <= RANK_5 && bksq == wpsq + DELTA_N && square_distance(wksq, wpsq) - tempo >= 2
+    if (r <= RANK_5 && bksq == wpsq + SquareDelta::N && square_distance(wksq, wpsq) - tempo >= 2
         && square_distance(wksq, brsq) - tempo >= 2)
         return ScaleFactor(0);
 
@@ -636,11 +640,12 @@ ScaleFactor KRPKRScalingFunction::apply(const Position &pos)
     // Similar to the above, but with the pawn further back:
     if (f != FILE_A && square_file(wrsq) == f && wrsq < wpsq
         && (square_distance(wksq, queeningSq) < square_distance(bksq, queeningSq) - 2 + tempo)
-        && (square_distance(wksq, wpsq + DELTA_N)
-            < square_distance(bksq, wpsq + DELTA_N) - 2 + tempo)
+        && (square_distance(wksq, wpsq + SquareDelta::N)
+            < square_distance(bksq, wpsq + SquareDelta::N) - 2 + tempo)
         && (square_distance(bksq, wrsq) + tempo >= 3
             || (square_distance(wksq, queeningSq) < square_distance(bksq, wrsq) + tempo
-                && (square_distance(wksq, wpsq + DELTA_N) < square_distance(bksq, wrsq) + tempo))))
+                && (square_distance(wksq, wpsq + SquareDelta::N)
+                    < square_distance(bksq, wrsq) + tempo))))
         return ScaleFactor(
             SCALE_FACTOR_MAX
             - (8 * square_distance(wpsq, queeningSq) + 2 * square_distance(wksq, queeningSq)));

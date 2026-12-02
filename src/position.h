@@ -30,6 +30,7 @@
 #include "phase.h"
 #include "piece.h"
 #include "square.h"
+#include "types.h"
 #include "value.h"
 
 namespace Glaurung {
@@ -342,7 +343,8 @@ private:
     Move lastMove;
     Key key, pawnKey, materialKey, history[MaxGameLength];
     int rule50, gamePly;
-    Value mgValue, egValue;
+    Value mgValue{VALUE_NONE};
+    Value egValue{VALUE_NONE};
     Value npMaterial[2];
 
     // Static variables

@@ -29,8 +29,8 @@ namespace Glaurung {
 //// Variables
 ////
 
-uint8_t DirectionTable[64][64];
-uint8_t SignedDirectionTable[64][64];
+std::array<std::array<std::uint8_t, 64>, 64> DirectionTable;
+std::array<std::array<std::uint8_t, 64>, 64> SignedDirectionTable;
 
 ////
 //// Functions
@@ -38,28 +38,41 @@ uint8_t SignedDirectionTable[64][64];
 
 void init_direction_table()
 {
-    SquareDelta deltas[8]
-        = {DELTA_E, DELTA_W, DELTA_N, DELTA_S, DELTA_NE, DELTA_SW, DELTA_NW, DELTA_SE};
-    for (Square s1 = SQ_A1; s1 <= SQ_H8; s1++)
-        for (Square s2 = SQ_A1; s2 <= SQ_H8; s2++) {
-            DirectionTable[s1][s2] = uint8_t(DIR_NONE);
-            SignedDirectionTable[s1][s2] = uint8_t(SIGNED_DIR_NONE);
-            if (s1 == s2)
+    constexpr std::array<squareDeltaType, 8> deltas = {SquareDelta::E,
+                                                       SquareDelta::W,
+                                                       SquareDelta::N,
+                                                       SquareDelta::S,
+                                                       SquareDelta::NE,
+                                                       SquareDelta::SW,
+                                                       SquareDelta::NW,
+                                                       SquareDelta::SE};
+    for (const auto [s1, s2] : GetAllSquaresCrossRange()) {
+        DirectionTable[s1][s2] = static_cast<std::uint8_t>(DIR_NONE);
+        SignedDirectionTable[s1][s2] = static_cast<std::uint8_t>(SIGNED_DIR_NONE);
+        if (s1 == s2) {
+            continue;
+        }
+        for (const auto d : GetAllSignedDirectionsRange()) {
+            const auto delta = deltas[d];
+            if (!IsSquareWithDeltaValid(s1, delta)) {
                 continue;
-            for (SignedDirection d = SIGNED_DIR_E; d <= SIGNED_DIR_SE; d++) {
-                SquareDelta delta = deltas[d];
-                Square s3, s4;
-                for (s4 = s1 + delta, s3 = s1;
-                     square_distance(s4, s3) == 1 && s4 != s2 && square_is_ok(s4);
-                     s3 = s4, s4 += delta)
-                    ;
-                if (s4 == s2 && square_distance(s4, s3) == 1) {
-                    SignedDirectionTable[s1][s2] = uint8_t(d);
-                    DirectionTable[s1][s2] = uint8_t(d / 2);
+            }
+            Square s3{s1};
+            Square s4{s1 + delta};
+            while ((square_distance(s4, s3) == 1) && (s4 != s2) && square_is_ok(s4)) {
+                if (!IsSquareWithDeltaValid(s4, delta)) {
                     break;
                 }
+                s3 = s4;
+                s4 += delta;
+            }
+            if ((s4 == s2) && (square_distance(s4, s3) == 1)) {
+                SignedDirectionTable[s1][s2] = std::uint8_t(d);
+                DirectionTable[s1][s2] = std::uint8_t(d / 2);
+                break;
             }
         }
+    }
 }
 
 } // namespace Glaurung

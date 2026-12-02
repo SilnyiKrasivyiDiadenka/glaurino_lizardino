@@ -44,7 +44,8 @@ namespace Glaurung {
 struct EvalInfo
 {
     // Middle game and endgame evaluations:
-    Value mgValue, egValue;
+    Value mgValue{VALUE_NONE};
+    Value egValue{VALUE_NONE};
 
     // Pointers to material and pawn hash table entries:
     MaterialInfo *mi;
@@ -83,7 +84,7 @@ struct EvalInfo
     int attacked[2];
 
     // mateThreat[color] is a move for the given side which gives a direct mate.
-    Move mateThreat[2];
+    std::array<Move, 2> mateThreat;
 
     // Middle game and endgame mobility scores.
     Value mgMobility, egMobility;

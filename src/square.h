@@ -16,6 +16,8 @@
   along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <cassert>
+#include <ranges>
 #if !defined(SQUARE_H_INCLUDED)
 #define SQUARE_H_INCLUDED
 
@@ -32,8 +34,10 @@ namespace Glaurung {
 ////
 //// Types
 ////
+typedef std::uint8_t squareBaseType;
+typedef std::int8_t squareDeltaType;
 
-enum Square : std::uint8_t {
+enum Square : squareBaseType {
     SQ_A1,
     SQ_B1,
     SQ_C1,
@@ -101,225 +105,240 @@ enum Square : std::uint8_t {
     SQ_NONE
 };
 
-enum File { FILE_A, FILE_B, FILE_C, FILE_D, FILE_E, FILE_F, FILE_G, FILE_H, FILE_NONE };
+enum File : squareBaseType {
+    FILE_A,
+    FILE_B,
+    FILE_C,
+    FILE_D,
+    FILE_E,
+    FILE_F,
+    FILE_G,
+    FILE_H,
+    FILE_NONE
+};
 
-enum Rank { RANK_1, RANK_2, RANK_3, RANK_4, RANK_5, RANK_6, RANK_7, RANK_8, RANK_NONE };
+enum Rank : squareBaseType {
+    RANK_1,
+    RANK_2,
+    RANK_3,
+    RANK_4,
+    RANK_5,
+    RANK_6,
+    RANK_7,
+    RANK_8,
+    RANK_NONE
+};
 
-enum SquareDelta {
-    DELTA_SSW = -021,
-    DELTA_SS = -020,
-    DELTA_SSE = -017,
-    DELTA_SWW = -012,
-    DELTA_SW = -011,
-    DELTA_S = -010,
-    DELTA_SE = -07,
-    DELTA_SEE = -06,
-    DELTA_W = -01,
-    DELTA_ZERO = 0,
-    DELTA_E = 01,
-    DELTA_NWW = 06,
-    DELTA_NW = 07,
-    DELTA_N = 010,
-    DELTA_NE = 011,
-    DELTA_NEE = 012,
-    DELTA_NNW = 017,
-    DELTA_NN = 020,
-    DELTA_NNE = 021
+consteval squareDeltaType SquareDeltaInitCalc(squareDeltaType df, squareDeltaType dr)
+{
+    return df + 8 * dr;
+}
+
+struct SquareDelta
+{
+    static constexpr squareDeltaType SSW = SquareDeltaInitCalc(-1, -2);
+    static constexpr squareDeltaType SS = SquareDeltaInitCalc(0, -2);
+    static constexpr squareDeltaType SSE = SquareDeltaInitCalc(1, -2);
+    static constexpr squareDeltaType SWW = SquareDeltaInitCalc(-2, -1);
+    static constexpr squareDeltaType SW = SquareDeltaInitCalc(-1, -1);
+    static constexpr squareDeltaType S = SquareDeltaInitCalc(0, -1);
+    static constexpr squareDeltaType SE = SquareDeltaInitCalc(1, -1);
+    static constexpr squareDeltaType SEE = SquareDeltaInitCalc(2, -1);
+    static constexpr squareDeltaType W = SquareDeltaInitCalc(-1, 0);
+    static constexpr squareDeltaType ZERO = SquareDeltaInitCalc(0, 0);
+    static constexpr squareDeltaType E = SquareDeltaInitCalc(1, 0);
+    static constexpr squareDeltaType NWW = SquareDeltaInitCalc(-2, 1);
+    static constexpr squareDeltaType NW = SquareDeltaInitCalc(-1, 1);
+    static constexpr squareDeltaType N = SquareDeltaInitCalc(0, 1);
+    static constexpr squareDeltaType NE = SquareDeltaInitCalc(1, 1);
+    static constexpr squareDeltaType NEE = SquareDeltaInitCalc(2, 1);
+    static constexpr squareDeltaType NNW = SquareDeltaInitCalc(-1, 2);
+    static constexpr squareDeltaType NN = SquareDeltaInitCalc(0, 2);
+    static constexpr squareDeltaType NNE = SquareDeltaInitCalc(1, 2);
 };
 
 ////
 //// Constants
 ////
 
-const int FlipMask = 070;
-const int FlopMask = 07;
+inline static constexpr squareBaseType FlipMask = 0b0011'1000;
+inline static constexpr squareBaseType FlopMask = 0b0000'0111;
 
 ////
 //// Inline functions
 ////
 
-inline File operator+(File x, int i)
+inline File operator+(const File x, const int i)
 {
-    return File(int(x) + i);
+    const auto result{static_cast<int>(x) + i};
+    assert((result >= FILE_A) && (result <= FILE_H));
+    return static_cast<File>(result);
 }
-inline File operator+(File x, File y)
+inline File operator-(const File x, const int i)
 {
-    return x + int(y);
-}
-inline void operator++(File &x, int)
-{
-    x = File(int(x) + 1);
-}
-inline void operator+=(File &x, int i)
-{
-    x = File(int(x) + i);
-}
-inline File operator-(File x, int i)
-{
-    return File(int(x) - i);
-}
-inline void operator--(File &x, int)
-{
-    x = File(int(x) - 1);
-}
-inline void operator-=(File &x, int i)
-{
-    x = File(int(x) - i);
+    const auto result{static_cast<int>(x) - i};
+    assert((result >= FILE_A) && (result <= FILE_H));
+    return static_cast<File>(result);
 }
 
-inline Rank operator+(Rank x, int i)
+inline Rank operator+(const Rank x, const int i)
 {
-    return Rank(int(x) + i);
+    const auto result{static_cast<int>(x) + i};
+    assert((result >= RANK_1) && (result <= RANK_8));
+    return static_cast<Rank>(result);
 }
-inline Rank operator+(Rank x, Rank y)
+inline Rank operator-(const Rank x, const int i)
 {
-    return x + int(y);
-}
-inline void operator++(Rank &x, int)
-{
-    x = Rank(int(x) + 1);
-}
-inline void operator+=(Rank &x, int i)
-{
-    x = Rank(int(x) + i);
-}
-inline Rank operator-(Rank x, int i)
-{
-    return Rank(int(x) - i);
-}
-inline void operator--(Rank &x, int)
-{
-    x = Rank(int(x) - 1);
-}
-inline void operator-=(Rank &x, int i)
-{
-    x = Rank(int(x) - i);
+    const auto result{static_cast<int>(x) - i};
+    assert((result >= RANK_1) && (result <= RANK_8));
+    return static_cast<Rank>(result);
 }
 
-inline Square operator+(Square x, int i)
+inline Square operator+(const Square x, const int i)
 {
-    return Square(int(x) + i);
+    const auto result{static_cast<int>(x) + i};
+    assert((result >= SQ_A1) && (result <= SQ_H8));
+    return static_cast<Square>(result);
 }
-inline void operator++(Square &x, int)
+inline void operator+=(Square &x, const int i)
 {
-    x = Square(int(x) + 1);
+    x = x + i;
 }
-inline void operator+=(Square &x, int i)
+inline Square operator-(const Square x, const int i)
 {
-    x = Square(int(x) + i);
+    const auto result{static_cast<int>(x) - i};
+    assert((result >= SQ_A1) && (result <= SQ_H8));
+    return static_cast<Square>(result);
 }
-inline Square operator-(Square x, int i)
+inline void operator--(Square &x, const int)
 {
-    return Square(int(x) - i);
+    x = x - 1;
 }
-inline void operator--(Square &x, int)
+inline void operator-=(Square &x, const int i)
 {
-    x = Square(int(x) - 1);
-}
-inline void operator-=(Square &x, int i)
-{
-    x = Square(int(x) - i);
-}
-inline Square operator+(Square x, SquareDelta i)
-{
-    return Square(int(x) + i);
-}
-inline void operator+=(Square &x, SquareDelta i)
-{
-    x = Square(int(x) + i);
-}
-inline Square operator-(Square x, SquareDelta i)
-{
-    return Square(int(x) - i);
-}
-inline void operator-=(Square &x, SquareDelta i)
-{
-    x = Square(int(x) - i);
-}
-inline SquareDelta operator-(Square x, Square y)
-{
-    return SquareDelta(int(x) - int(y));
+    x = x - i;
 }
 
-inline Square make_square(File f, Rank r)
+inline squareDeltaType CalcSquareDelta(const Square x, const Square y)
 {
-    return Square(int(f) | (int(r) << 3));
+    return static_cast<squareDeltaType>(static_cast<int>(x) - static_cast<int>(y));
 }
 
-inline File square_file(Square s)
+inline Square make_square(const File f, const Rank r)
 {
-    return File(int(s) & 7);
+    return static_cast<Square>(f | (r << 3));
 }
 
-inline Rank square_rank(Square s)
+inline File square_file(const Square s)
 {
-    return Rank(int(s) >> 3);
+    return static_cast<File>(s & 0b111);
 }
 
-inline Square flip_square(Square s)
+inline Rank square_rank(const Square s)
 {
-    return Square(int(s) ^ FlipMask);
+    return static_cast<Rank>(s >> 3);
 }
 
-inline Square flop_square(Square s)
+inline Square flip_square(const Square s)
 {
-    return Square(int(s) ^ FlopMask);
+    return static_cast<Square>(s ^ FlipMask);
 }
 
-inline Square relative_square(Color c, Square s)
+inline Square flop_square(const Square s)
 {
-    return Square(int(s) ^ (int(c) * FlipMask));
+    return static_cast<Square>(s ^ FlopMask);
 }
 
-inline Rank pawn_rank(Color c, Square s)
+inline Square relative_square(const Color c, const Square s)
+{
+    return static_cast<Square>(s ^ (c * FlipMask));
+}
+
+inline Rank pawn_rank(const Color c, const Square s)
 {
     return square_rank(relative_square(c, s));
 }
 
-inline Color square_color(Square s)
+inline Color square_color(const Square s)
 {
-    return Color((int(square_file(s)) + int(square_rank(s))) & 1);
+    return static_cast<Color>((static_cast<int>(square_file(s)) + static_cast<int>(square_rank(s)))
+                              & 1);
 }
 
-inline int file_distance(File f1, File f2)
+inline squareDeltaType file_distance(const File f1, const File f2)
 {
-    return abs(int(f1) - int(f2));
+    return (f1 >= f2) ? (f1 - f2) : (f2 - f1);
 }
 
-inline int file_distance(Square s1, Square s2)
+inline squareDeltaType file_distance(const Square s1, const Square s2)
 {
     return file_distance(square_file(s1), square_file(s2));
 }
 
-inline int rank_distance(Rank r1, Rank r2)
+inline squareDeltaType rank_distance(const Rank r1, const Rank r2)
 {
-    return abs(int(r1) - int(r2));
+    return (r1 >= r2) ? (r1 - r2) : (r2 - r1);
 }
 
-inline int rank_distance(Square s1, Square s2)
+inline squareDeltaType rank_distance(const Square s1, const Square s2)
 {
     return rank_distance(square_rank(s1), square_rank(s2));
 }
 
-inline int square_distance(Square s1, Square s2)
+inline squareDeltaType square_distance(const Square s1, const Square s2)
 {
     return std::max(file_distance(s1, s2), rank_distance(s1, s2));
+}
+
+inline bool IsSquareWithDeltaValid(const Square x, const squareDeltaType delta)
+{
+    const auto sumResult{static_cast<int>(x) + static_cast<int>(delta)};
+    return ((sumResult >= SQ_A1) && (sumResult <= SQ_H8));
+}
+
+inline bool IsFileWithDeltaValid(const File x, const int delta)
+{
+    const auto sumResult{static_cast<int>(x) + static_cast<int>(delta)};
+    return ((sumResult >= FILE_A) && (sumResult <= FILE_H));
+}
+
+inline auto GetAllSquaresRange()
+{
+    return std::views::iota(std::to_underlying(SQ_A1), std::to_underlying(SQ_NONE))
+           | std::views::transform([](const auto &it) -> Square { return static_cast<Square>(it); });
+}
+
+inline auto GetAllSquaresCrossRange()
+{
+    return std::views::cartesian_product(GetAllSquaresRange(), GetAllSquaresRange());
+}
+
+inline auto GetAllFilesRange()
+{
+    return std::views::iota(std::to_underlying(FILE_A), std::to_underlying(FILE_NONE))
+           | std::views::transform([](const auto &it) -> File { return static_cast<File>(it); });
+}
+
+inline auto GetAllRanksRange()
+{
+    return std::views::iota(std::to_underlying(RANK_1), std::to_underlying(RANK_NONE))
+           | std::views::transform([](const auto &it) -> Rank { return static_cast<Rank>(it); });
 }
 
 ////
 //// Prototypes
 ////
 
-extern File file_from_char(char c);
-extern char file_to_char(File f);
-extern Rank rank_from_char(char c);
-extern char rank_to_char(Rank r);
+extern File file_from_char(const char c);
+extern char file_to_char(const File f);
+extern Rank rank_from_char(const char c);
+extern char rank_to_char(const Rank r);
 extern Square square_from_string(const std::string &str);
-extern const std::string square_to_string(Square s);
+extern const std::string square_to_string(const Square s);
 
-extern bool file_is_ok(File f);
-extern bool rank_is_ok(Rank r);
-extern bool square_is_ok(Square s);
+extern bool file_is_ok(const File f);
+extern bool rank_is_ok(const Rank r);
+extern bool square_is_ok(const Square s);
 
 } // namespace Glaurung
 

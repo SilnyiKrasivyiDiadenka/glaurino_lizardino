@@ -334,12 +334,12 @@ MaterialInfo *MaterialInfoTable::get_material_info(const Position &pos)
 
     // Evaluate the material balance.
 
-    Color c;
-    int sign;
-    Value egValue = Value(0), mgValue = Value(0);
+    Value egValue{Value(0)};
+    Value mgValue{Value(0)};
 
-    for (c = WHITE, sign = 1; c <= BLACK; c++, sign = -sign) {
+    for (const auto c : GetAllColorsRange()) {
         // No pawns makes it difficult to win, even with a material advantage:
+        const int sign{(c == Color::WHITE) ? 1 : -1};
         if (pos.pawn_count(c) == 0
             && pos.non_pawn_material(c) - pos.non_pawn_material(opposite_color(c))
                    <= BishopValueMidgame) {

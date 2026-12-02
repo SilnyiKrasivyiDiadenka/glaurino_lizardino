@@ -24,7 +24,6 @@
 ////
 
 #include "square.h"
-#include "types.h"
 
 namespace Glaurung {
 
@@ -50,8 +49,8 @@ enum SignedDirection {
 //// Variables
 ////
 
-extern uint8_t DirectionTable[64][64];
-extern uint8_t SignedDirectionTable[64][64];
+extern std::array<std::array<std::uint8_t, 64>, 64> DirectionTable;
+extern std::array<std::array<std::uint8_t, 64>, 64> SignedDirectionTable;
 
 ////
 //// Inline functions
@@ -75,6 +74,14 @@ inline Direction direction_between_squares(Square s1, Square s2)
 inline SignedDirection signed_direction_between_squares(Square s1, Square s2)
 {
     return SignedDirection(SignedDirectionTable[s1][s2]);
+}
+
+inline auto GetAllSignedDirectionsRange()
+{
+    return std::views::iota(std::to_underlying(SignedDirection::SIGNED_DIR_E),
+                            std::to_underlying(SignedDirection::SIGNED_DIR_NONE))
+           | std::views::transform(
+               [](const auto &it) -> SignedDirection { return static_cast<SignedDirection>(it); });
 }
 
 ////

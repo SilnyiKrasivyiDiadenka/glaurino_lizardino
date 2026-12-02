@@ -42,7 +42,7 @@ namespace {
 auto bitCounter = PopCountFactory::Create();
 auto genRand = GenRandFactory::Create();
 auto popBit = PopBitFactory::Create();
-}
+} // namespace
 
 int Position::castleRightsMask[64];
 
@@ -79,73 +79,123 @@ Position::Position(const std::string &fen)
 
 void Position::from_fen(const std::string &fen)
 {
-    File file;
-    Rank rank;
     int i;
 
     this->clear();
 
     // Board
-    rank = RANK_8;
-    file = FILE_A;
+    Rank rank{Rank::RANK_8};
+    File file{File::FILE_A};
     for (i = 0; fen[i] != ' '; i++) {
-        if (isdigit(fen[i]))
+        if (isdigit(fen[i])) {
             // Skip the given number of files
-            file += (fen[i] - '1' + 1);
-        else {
+            if (IsFileWithDeltaValid(file, fen[i] - '1' + 1)) {
+                file = file + (fen[i] - '1' + 1);
+            } else {
+                file = File::FILE_NONE;
+            }
+        } else {
             Square square = make_square(file, rank);
             switch (fen[i]) {
             case 'K':
                 this->put_piece(WK, square);
-                file++;
+                if (IsFileWithDeltaValid(file, 1)) {
+                    file = file + 1;
+                } else {
+                    file = File::FILE_NONE;
+                }
                 break;
             case 'Q':
                 this->put_piece(WQ, square);
-                file++;
+                if (IsFileWithDeltaValid(file, 1)) {
+                    file = file + 1;
+                } else {
+                    file = File::FILE_NONE;
+                }
                 break;
             case 'R':
                 this->put_piece(WR, square);
-                file++;
+                if (IsFileWithDeltaValid(file, 1)) {
+                    file = file + 1;
+                } else {
+                    file = File::FILE_NONE;
+                }
                 break;
             case 'B':
                 this->put_piece(WB, square);
-                file++;
+                if (IsFileWithDeltaValid(file, 1)) {
+                    file = file + 1;
+                } else {
+                    file = File::FILE_NONE;
+                }
                 break;
             case 'N':
                 this->put_piece(WN, square);
-                file++;
+                if (IsFileWithDeltaValid(file, 1)) {
+                    file = file + 1;
+                } else {
+                    file = File::FILE_NONE;
+                }
                 break;
             case 'P':
                 this->put_piece(WP, square);
-                file++;
+                if (IsFileWithDeltaValid(file, 1)) {
+                    file = file + 1;
+                } else {
+                    file = File::FILE_NONE;
+                }
                 break;
             case 'k':
                 this->put_piece(BK, square);
-                file++;
+                if (IsFileWithDeltaValid(file, 1)) {
+                    file = file + 1;
+                } else {
+                    file = File::FILE_NONE;
+                }
                 break;
             case 'q':
                 this->put_piece(BQ, square);
-                file++;
+                if (IsFileWithDeltaValid(file, 1)) {
+                    file = file + 1;
+                } else {
+                    file = File::FILE_NONE;
+                }
                 break;
             case 'r':
                 this->put_piece(BR, square);
-                file++;
+                if (IsFileWithDeltaValid(file, 1)) {
+                    file = file + 1;
+                } else {
+                    file = File::FILE_NONE;
+                }
                 break;
             case 'b':
                 this->put_piece(BB, square);
-                file++;
+                if (IsFileWithDeltaValid(file, 1)) {
+                    file = file + 1;
+                } else {
+                    file = File::FILE_NONE;
+                }
                 break;
             case 'n':
                 this->put_piece(BN, square);
-                file++;
+                if (IsFileWithDeltaValid(file, 1)) {
+                    file = file + 1;
+                } else {
+                    file = File::FILE_NONE;
+                }
                 break;
             case 'p':
                 this->put_piece(BP, square);
-                file++;
+                if (IsFileWithDeltaValid(file, 1)) {
+                    file = file + 1;
+                } else {
+                    file = File::FILE_NONE;
+                }
                 break;
             case '/':
                 file = FILE_A;
-                rank--;
+                rank = rank - 1;
                 break;
             case ' ':
                 break;
@@ -158,11 +208,11 @@ void Position::from_fen(const std::string &fen)
 
     // Side to move
     i++;
-    if (fen[i] == 'w')
+    if (fen[i] == 'w') {
         sideToMove = WHITE;
-    else if (fen[i] == 'b')
+    } else if (fen[i] == 'b') {
         sideToMove = BLACK;
-    else {
+    } else {
         std::cout << "Error in FEN at character " << i << std::endl;
         return;
     }
@@ -188,16 +238,20 @@ void Position::from_fen(const std::string &fen)
         else if (fen[i] == 'q')
             this->allow_ooo(BLACK);
         else if (fen[i] >= 'A' && fen[i] <= 'H') {
-            File rookFile, kingFile = FILE_NONE;
-            for (Square square = SQ_B1; square <= SQ_G1; square++)
-                if (this->piece_on(square) == WK)
+            File kingFile{FILE_NONE};
+            for (const auto square : GetAllSquaresRange() | std::views::filter([](const auto &it) {
+                                         return (it >= SQ_B1) && (it <= SQ_G1);
+                                     })) {
+                if (this->piece_on(square) == WK) {
                     kingFile = square_file(square);
+                }
+            }
             if (kingFile == FILE_NONE) {
                 std::cout << "Error in FEN at character " << i << std::endl;
                 return;
             }
             initialKFile = kingFile;
-            rookFile = File(fen[i] - 'A') + FILE_A;
+            File rookFile{File(fen[i] - 'A') + FILE_A};
             if (rookFile < initialKFile) {
                 this->allow_ooo(WHITE);
                 initialQRFile = rookFile;
@@ -206,16 +260,20 @@ void Position::from_fen(const std::string &fen)
                 initialKRFile = rookFile;
             }
         } else if (fen[i] >= 'a' && fen[i] <= 'h') {
-            File rookFile, kingFile = FILE_NONE;
-            for (Square square = SQ_B8; square <= SQ_G8; square++)
-                if (this->piece_on(square) == BK)
+            File kingFile{FILE_NONE};
+            for (const auto square : GetAllSquaresRange() | std::views::filter([](const auto &it) {
+                                         return (it >= SQ_B8) && (it <= SQ_G8);
+                                     })) {
+                if (this->piece_on(square) == BK) {
                     kingFile = square_file(square);
+                }
+            }
             if (kingFile == FILE_NONE) {
                 std::cout << "Error in FEN at character " << i << std::endl;
                 return;
             }
             initialKFile = kingFile;
-            rookFile = File(fen[i] - 'a') + FILE_A;
+            File rookFile{File(fen[i] - 'a') + FILE_A};
             if (rookFile < initialKFile) {
                 this->allow_ooo(BLACK);
                 initialQRFile = rookFile;
@@ -230,18 +288,22 @@ void Position::from_fen(const std::string &fen)
         i++;
     }
 
-    while (fen[i] == ' ')
+    while (fen[i] == ' ') {
         i++;
+    }
 
     // En passant square
-    if (i < int(fen.length()) - 2)
-        if (fen[i] >= 'a' && fen[i] <= 'h' && (fen[i + 1] == '3' || fen[i + 1] == '6'))
+    if (i < static_cast<int>(fen.length()) - 2) {
+        if ((fen[i] >= 'a') && (fen[i] <= 'h') && ((fen[i + 1] == '3') || (fen[i + 1] == '6'))) {
             epSquare = square_from_string(fen.substr(i, 2));
+        }
+    }
 
     // Various initialisation
 
-    for (Square sq = SQ_A1; sq <= SQ_H8; sq++)
+    for (const auto sq : GetAllSquaresRange()) {
         castleRightsMask[sq] = ALL_CASTLES;
+    }
     castleRightsMask[make_square(initialKFile, RANK_1)] ^= (WHITE_OO | WHITE_OOO);
     castleRightsMask[make_square(initialKFile, RANK_8)] ^= (BLACK_OO | BLACK_OOO);
     castleRightsMask[make_square(initialKRFile, RANK_1)] ^= WHITE_OO;
@@ -267,22 +329,24 @@ const std::string Position::to_fen() const
 {
     char pieceLetters[] = " PNBRQK  pnbrqk";
     std::string result;
-    int skip;
 
-    for (Rank rank = RANK_8; rank >= RANK_1; rank--) {
-        skip = 0;
-        for (File file = FILE_A; file <= FILE_H; file++) {
+    for (const auto rank : GetAllRanksRange() | std::views::reverse) {
+        int skip{0};
+        for (const auto file : GetAllFilesRange()) {
             Square square = make_square(file, rank);
             if (this->square_is_occupied(square)) {
-                if (skip > 0)
+                if (skip > 0) {
                     result += (char) skip + '0';
+                }
                 result += pieceLetters[this->piece_on(square)];
                 skip = 0;
-            } else
+            } else {
                 skip++;
+            }
         }
-        if (skip > 0)
+        if (skip > 0) {
             result += (char) skip + '0';
+        }
         result += (rank > RANK_1) ? '/' : ' ';
     }
 
@@ -331,9 +395,9 @@ void Position::print() const
                               "|=Q=",
                               "|=K="};
 
-    for (Rank rank = RANK_8; rank >= RANK_1; rank--) {
+    for (const auto rank : GetAllRanksRange() | std::views::reverse) {
         std::cout << "+---+---+---+---+---+---+---+---+\n";
-        for (File file = FILE_A; file <= FILE_H; file++) {
+        for (const auto file : GetAllFilesRange()) {
             Square sq = make_square(file, rank);
             Piece piece = this->piece_on(sq);
             if (piece == EMPTY)
@@ -935,9 +999,10 @@ void Position::do_move(Move m, UndoInfo &u, Bitboard dcCandidates)
         }
         if (piece == PAWN) {
             if (abs(int(to) - int(from)) == 16) {
-                if ((us == WHITE && (this->white_pawn_attacks(from + DELTA_N) & this->pawns(BLACK)))
+                if ((us == WHITE
+                     && (this->white_pawn_attacks(from + SquareDelta::N) & this->pawns(BLACK)))
                     || (us == BLACK
-                        && (this->black_pawn_attacks(from + DELTA_S) & this->pawns(WHITE)))) {
+                        && (this->black_pawn_attacks(from + SquareDelta::S) & this->pawns(WHITE)))) {
                     epSquare = Square((int(from) + int(to)) / 2);
                     key ^= zobEp[epSquare];
                 }
@@ -1259,7 +1324,7 @@ void Position::do_ep_move(Move m)
     // Find from, to and capture squares:
     from = move_from(m);
     to = move_to(m);
-    capsq = (us == WHITE) ? (to - DELTA_N) : (to - DELTA_S);
+    capsq = (us == WHITE) ? (to - SquareDelta::N) : (to - SquareDelta::S);
 
     assert(to == epSquare);
     assert(pawn_rank(us, to) == RANK_6);
@@ -1575,7 +1640,7 @@ void Position::undo_ep_move(Move m)
     // Find from, to and captures squares:
     from = move_from(m);
     to = move_to(m);
-    capsq = (us == WHITE) ? (to - DELTA_N) : (to - DELTA_S);
+    capsq = (us == WHITE) ? (to - SquareDelta::N) : (to - SquareDelta::S);
 
     assert(to == this->ep_square());
     assert(pawn_rank(us, to) == RANK_6);
@@ -1864,15 +1929,19 @@ Key Position::compute_key() const
 {
     Key result = Key(0ULL);
 
-    for (Square s = SQ_A1; s <= SQ_H8; s++)
-        if (this->square_is_occupied(s))
+    for (const auto s : GetAllSquaresRange()) {
+        if (this->square_is_occupied(s)) {
             result ^= zobrist[this->color_of_piece_on(s)][this->type_of_piece_on(s)][s];
+        }
+    }
 
-    if (this->ep_square() != SQ_NONE)
+    if (this->ep_square() != Square::SQ_NONE) {
         result ^= zobEp[this->ep_square()];
+    }
     result ^= zobCastle[castleRights];
-    if (this->side_to_move() == BLACK)
+    if (this->side_to_move() == Color::BLACK) {
         result ^= zobSideToMove;
+    }
 
     return result;
 }
@@ -1889,7 +1958,7 @@ Key Position::compute_pawn_key() const
     Bitboard b;
     Square s;
 
-    for (Color c = WHITE; c <= BLACK; c++) {
+    for (const auto c : GetAllColorsRange()) {
         b = this->pawns(c);
         while (b) {
             s = popBit->pop_1st_bit(b);
@@ -1908,12 +1977,13 @@ Key Position::compute_pawn_key() const
 Key Position::compute_material_key() const
 {
     Key result = Key(0ULL);
-    for (Color c = WHITE; c <= BLACK; c++)
+    for (const auto c : GetAllColorsRange()) {
         for (PieceType pt = PAWN; pt <= QUEEN; pt++) {
             int count = this->piece_count(c, pt);
             for (int i = 0; i <= count; i++)
                 result ^= zobMaterial[c][pt][i];
         }
+    }
     return result;
 }
 
@@ -1929,7 +1999,7 @@ Value Position::compute_mg_value() const
     Bitboard b;
     Square s;
 
-    for (Color c = WHITE; c <= BLACK; c++)
+    for (const auto c : GetAllColorsRange()) {
         for (PieceType pt = PAWN; pt <= KING; pt++) {
             b = this->pieces_of_color_and_type(c, pt);
             while (b) {
@@ -1938,6 +2008,7 @@ Value Position::compute_mg_value() const
                 result += this->mg_pst(c, pt, s);
             }
         }
+    }
     result += (this->side_to_move() == WHITE) ? (TempoValueMidgame / 2) : -(TempoValueMidgame / 2);
     return result;
 }
@@ -1948,7 +2019,7 @@ Value Position::compute_eg_value() const
     Bitboard b;
     Square s;
 
-    for (Color c = WHITE; c <= BLACK; c++)
+    for (const auto c : GetAllColorsRange()) {
         for (PieceType pt = PAWN; pt <= KING; pt++) {
             b = this->pieces_of_color_and_type(c, pt);
             while (b) {
@@ -1957,7 +2028,9 @@ Value Position::compute_eg_value() const
                 result += this->eg_pst(c, pt, s);
             }
         }
-    result += (this->side_to_move() == WHITE) ? (TempoValueEndgame / 2) : -(TempoValueEndgame / 2);
+    }
+    result += (this->side_to_move() == Color::WHITE) ? (TempoValueEndgame / 2)
+                                                     : -(TempoValueEndgame / 2);
     return result;
 }
 
@@ -2095,18 +2168,19 @@ void Position::init_zobrist()
 void Position::init_piece_square_tables()
 {
     int r = get_option_value_int("Randomness"), i;
-    for (Square s = SQ_A1; s <= SQ_H8; s++) {
+    for (const auto s : GetAllSquaresRange()) {
         for (Piece p = WP; p <= WK; p++) {
             i = (r == 0) ? 0 : (genRand->genrand_uint32() % (r * 2) - r);
             MgPieceSquareTable[p][s] = Value(MgPST[p][s] + i);
             EgPieceSquareTable[p][s] = Value(EgPST[p][s] + i);
         }
     }
-    for (Square s = SQ_A1; s <= SQ_H8; s++)
+    for (const auto s : GetAllSquaresRange()) {
         for (Piece p = BP; p <= BK; p++) {
             MgPieceSquareTable[p][s] = -MgPieceSquareTable[p - 8][flip_square(s)];
             EgPieceSquareTable[p][s] = -EgPieceSquareTable[p - 8][flip_square(s)];
         }
+    }
 }
 
 /// Position::flipped_copy() makes a copy of the input position, but with
@@ -2120,9 +2194,11 @@ void Position::flipped_copy(const Position &pos)
     this->clear();
 
     // Board
-    for (Square s = SQ_A1; s <= SQ_H8; s++)
-        if (!pos.square_is_empty(s))
+    for (const auto s : GetAllSquaresRange()) {
+        if (!pos.square_is_empty(s)) {
             this->put_piece(Piece(int(pos.piece_on(s)) ^ 8), flip_square(s));
+        }
+    }
 
     // Side to move
     sideToMove = opposite_color(pos.side_to_move());
@@ -2141,8 +2217,9 @@ void Position::flipped_copy(const Position &pos)
     initialKRFile = pos.initialKRFile;
     initialQRFile = pos.initialQRFile;
 
-    for (Square sq = SQ_A1; sq <= SQ_H8; sq++)
+    for (const auto sq : GetAllSquaresRange()) {
         castleRightsMask[sq] = ALL_CASTLES;
+    }
     castleRightsMask[make_square(initialKFile, RANK_1)] ^= (WHITE_OO | WHITE_OOO);
     castleRightsMask[make_square(initialKFile, RANK_8)] ^= (BLACK_OO | BLACK_OOO);
     castleRightsMask[make_square(initialKRFile, RANK_1)] ^= WHITE_OO;
@@ -2192,29 +2269,37 @@ bool Position::is_ok() const
     static const bool debugPieceList = false;
 
     // Side to move OK?
-    if (!color_is_ok(this->side_to_move()))
+    if (!color_is_ok(this->side_to_move())) {
         return false;
+    }
 
     // Are the king squares in the position correct?
-    if (this->piece_on(this->king_square(WHITE)) != WK)
+    if (this->piece_on(this->king_square(WHITE)) != WK) {
         return false;
-    if (this->piece_on(this->king_square(BLACK)) != BK)
+    }
+    if (this->piece_on(this->king_square(BLACK)) != BK) {
         return false;
+    }
 
     // Castle files OK?
-    if (!file_is_ok(initialKRFile))
+    if (!file_is_ok(initialKRFile)) {
         return false;
-    if (!file_is_ok(initialQRFile))
+    }
+    if (!file_is_ok(initialQRFile)) {
         return false;
+    }
 
     // Do both sides have exactly one king?
     if (debugKingCount) {
         int kingCount[2] = {0, 0};
-        for (Square s = SQ_A1; s <= SQ_H8; s++)
-            if (this->type_of_piece_on(s) == KING)
+        for (const auto s : GetAllSquaresRange()) {
+            if (this->type_of_piece_on(s) == KING) {
                 kingCount[this->color_of_piece_on(s)]++;
-        if (kingCount[0] != 1 || kingCount[1] != 1)
+            }
+        }
+        if (kingCount[0] != 1 || kingCount[1] != 1) {
             return false;
+        }
     }
 
     // Can the side to move capture the opponent's king?
@@ -2222,85 +2307,110 @@ bool Position::is_ok() const
         Color us = this->side_to_move();
         Color them = opposite_color(us);
         Square ksq = this->king_square(them);
-        if (this->square_is_attacked(ksq, us))
+        if (this->square_is_attacked(ksq, us)) {
             return false;
+        }
     }
 
     // Is there more than 2 checkers?
-    if (debugCheckerCount && bitCounter->count_1s(checkersBB) > 2)
+    if (debugCheckerCount && bitCounter->count_1s(checkersBB) > 2) {
         return false;
+    }
 
     // Bitboards OK?
     if (debugBitboards) {
         // The intersection of the white and black pieces must be empty:
-        if ((this->pieces_of_color(WHITE) & this->pieces_of_color(BLACK)) != EmptyBoardBB)
+        if ((this->pieces_of_color(WHITE) & this->pieces_of_color(BLACK)) != EmptyBoardBB) {
             return false;
+        }
 
         // The union of the white and black pieces must be equal to all
         // occupied squares:
         if ((this->pieces_of_color(WHITE) | this->pieces_of_color(BLACK))
-            != this->occupied_squares())
+            != this->occupied_squares()) {
             return false;
+        }
 
         // Separate piece type bitboards must have empty intersections:
-        for (PieceType p1 = PAWN; p1 <= KING; p1++)
-            for (PieceType p2 = PAWN; p2 <= KING; p2++)
-                if (p1 != p2 && (this->pieces_of_type(p1) & this->pieces_of_type(p2)))
+        for (PieceType p1 = PAWN; p1 <= KING; p1++) {
+            for (PieceType p2 = PAWN; p2 <= KING; p2++) {
+                if (p1 != p2 && (this->pieces_of_type(p1) & this->pieces_of_type(p2))) {
                     return false;
+                }
+            }
+        }
     }
 
     // En passant square OK?
     if (this->ep_square() != SQ_NONE) {
         // The en passant square must be on rank 6, from the point of view of the
         // side to move.
-        if (pawn_rank(this->side_to_move(), this->ep_square()) != RANK_6)
+        if (pawn_rank(this->side_to_move(), this->ep_square()) != RANK_6) {
             return false;
+        }
     }
 
     // Hash key OK?
-    if (debugKey && key != this->compute_key())
+    if (debugKey && key != this->compute_key()) {
         return false;
+    }
 
     // Pawn hash key OK?
-    if (debugPawnKey && pawnKey != this->compute_pawn_key())
+    if (debugPawnKey && pawnKey != this->compute_pawn_key()) {
         return false;
+    }
 
     // Material hash key OK?
-    if (debugMaterialKey && materialKey != this->compute_material_key())
+    if (debugMaterialKey && materialKey != this->compute_material_key()) {
         return false;
+    }
 
     // Incremental eval OK?
     if (debugIncrementalEval) {
-        if (mgValue != this->compute_mg_value())
+        if (mgValue != this->compute_mg_value()) {
             return false;
-        if (egValue != this->compute_eg_value())
+        }
+        if (egValue != this->compute_eg_value()) {
             return false;
+        }
     }
 
     // Non-pawn material OK?
     if (debugNonPawnMaterial) {
-        if (npMaterial[WHITE] != compute_non_pawn_material(WHITE))
+        if (npMaterial[WHITE] != compute_non_pawn_material(WHITE)) {
             return false;
-        if (npMaterial[BLACK] != compute_non_pawn_material(BLACK))
+        }
+        if (npMaterial[BLACK] != compute_non_pawn_material(BLACK)) {
             return false;
+        }
     }
 
     // Piece counts OK?
-    if (debugPieceCounts)
-        for (Color c = WHITE; c <= BLACK; c++)
-            for (PieceType pt = PAWN; pt <= KING; pt++)
-                if (pieceCount[c][pt] != bitCounter->count_1s(this->pieces_of_color_and_type(c, pt)))
+    if (debugPieceCounts) {
+        for (const auto c : GetAllColorsRange()) {
+            for (PieceType pt = PAWN; pt <= KING; pt++) {
+                if (pieceCount[c][pt]
+                    != bitCounter->count_1s(this->pieces_of_color_and_type(c, pt))) {
                     return false;
+                }
+            }
+        }
+    }
 
     if (debugPieceList) {
-        for (Color c = WHITE; c <= BLACK; c++)
-            for (PieceType pt = PAWN; pt <= KING; pt++)
+        for (const auto c : GetAllColorsRange()) {
+            for (PieceType pt = PAWN; pt <= KING; pt++) {
                 for (int i = 0; i < pieceCount[c][pt]; i++) {
-                    if (this->piece_on(this->piece_list(c, pt, i)) != piece_of_color_and_type(c, pt))
+                    if (this->piece_on(this->piece_list(c, pt, i))
+                        != piece_of_color_and_type(c, pt)) {
                         return false;
-                    if (index[this->piece_list(c, pt, i)] != i)
+                    }
+                    if (index[this->piece_list(c, pt, i)] != i) {
                         return false;
+                    }
                 }
+            }
+        }
     }
 
     return true;

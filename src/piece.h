@@ -64,12 +64,12 @@ enum Piece {
 //// Constants and variables
 ////
 
-const PieceType PieceTypeMin = PAWN;
-const PieceType PieceTypeMax = KING;
+inline constexpr PieceType PieceTypeMin = PAWN;
+inline constexpr PieceType PieceTypeMax = KING;
 
-extern const int SlidingArray[18];
-extern const SquareDelta Directions[16][16];
-extern const SquareDelta PawnPush[2];
+extern const std::array<int, 18> SlidingArray;
+extern const std::array<std::array<squareDeltaType, 16>, 16> Directions;
+extern const std::array<squareDeltaType, 2> PawnPush;
 
 ////
 //// Inline functions
@@ -163,7 +163,7 @@ inline int piece_type_is_slider(PieceType pt)
     return SlidingArray[int(pt)];
 }
 
-inline SquareDelta pawn_push(Color c)
+inline squareDeltaType pawn_push(Color c)
 {
     return PawnPush[c];
 }

@@ -83,7 +83,7 @@ Move move_from_string(const Position &pos, const std::string &str)
         else if (square_distance(from, to) > 1) {
             // This is a castling move, but we have to translate it to the
             // internal "king captures rook" representation.
-            SquareDelta delta = (to > from) ? DELTA_E : DELTA_W;
+            squareDeltaType delta = (to > from) ? SquareDelta::E : SquareDelta::W;
             Square s;
             for (s = from + delta;
                  pawn_rank(us, s) == RANK_1 && pos.piece_on(s) != rook_of_color(us);
