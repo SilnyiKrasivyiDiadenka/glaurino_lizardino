@@ -21,11 +21,9 @@
 ////
 
 #include "misc.h"
-#include <array>
-#include <cstdlib>
+#include <cstdint>
 #include <iomanip>
 #include <iostream>
-#include <ranges>
 #include <sstream>
 #include <string>
 

@@ -31,7 +31,6 @@
 #include "search.h"
 #include "uci.h"
 #include "ucioption.h"
-#include <cstdlib>
 #include <iostream>
 
 ////

@@ -25,7 +25,6 @@
 #include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "glaurino_lizardino/popcount/popcountfactory.h"
 #include "piece.h"
-#include <cstdlib>
 #include <iostream>
 
 namespace Glaurung {
