@@ -22,7 +22,6 @@
 
 #include "benchmark.h"
 #include "bitboard.h"
-#include "direction.h"
 #include "endgame.h"
 #include "evaluate.h"
 #include "material.h"
@@ -47,7 +46,6 @@ int main(int argc, char *argv[])
 
     using namespace Glaurung;
 
-    init_direction_table();
     init_bitboards();
     init_uci_options();
     Position::init_zobrist();

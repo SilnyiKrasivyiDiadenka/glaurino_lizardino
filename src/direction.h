@@ -24,6 +24,7 @@
 ////
 
 #include "square.h"
+#include <algorithm>
 
 namespace Glaurung {
 
@@ -66,33 +67,16 @@ inline static constexpr std::array<std::pair<squareDeltaType, squareDeltaType>, 
 enum queenAttackRayUndirected : std::uint8_t {
     QUEEN_ATTACK_RAY_UNDIRECTED_E_W = 0,
     QUEEN_ATTACK_RAY_UNDIRECTED_N_S = 1,
-    QUEEN_ATTACK_RAY_UNDIRECTED_SW = 2,
-    QUEEN_ATTACK_RAY_UNDIRECTED_SE = 3,
+    QUEEN_ATTACK_RAY_UNDIRECTED_NE_SW = 2,
+    QUEEN_ATTACK_RAY_UNDIRECTED_NW_SE = 3,
     QUEEN_ATTACK_RAY_UNDIRECTED_NONE = 4
 };
 
 ////
-//// Variables
+//// Helper functions
 ////
 
-extern std::array<std::array<queenAttackRay, 64>, 64> queenAttackRaysLookupTable;
-extern std::array<std::array<queenAttackRayUndirected, 64>, 64> queenAttackRaysUndirectedLookupTable;
-
-////
-//// Inline functions
-////
-
-inline queenAttackRayUndirected direction_between_squares(Square s1, Square s2)
-{
-    return queenAttackRayUndirected(queenAttackRaysUndirectedLookupTable[s1][s2]);
-}
-
-inline queenAttackRay signed_direction_between_squares(Square s1, Square s2)
-{
-    return queenAttackRay(queenAttackRaysLookupTable[s1][s2]);
-}
-
-inline auto GetAllQueenAttackRaysRange()
+inline constexpr auto GetAllQueenAttackRaysRange()
 {
     return std::views::iota(std::to_underlying(queenAttackRay::QUEEN_ATTACK_RAY_E),
                             std::to_underlying(queenAttackRay::QUEEN_ATTACK_RAY_NONE))
@@ -100,7 +84,7 @@ inline auto GetAllQueenAttackRaysRange()
                [](const auto &it) -> queenAttackRay { return static_cast<queenAttackRay>(it); });
 }
 
-inline queenAttackRayUndirected QueenAttackRayUndirect(const queenAttackRay qar)
+inline constexpr queenAttackRayUndirected QueenAttackRayUndirect(const queenAttackRay qar)
 {
     switch (qar) {
     case QUEEN_ATTACK_RAY_E:
@@ -112,25 +96,75 @@ inline queenAttackRayUndirected QueenAttackRayUndirect(const queenAttackRay qar)
     case QUEEN_ATTACK_RAY_S:
         return QUEEN_ATTACK_RAY_UNDIRECTED_N_S;
     case QUEEN_ATTACK_RAY_NE:
-        return QUEEN_ATTACK_RAY_UNDIRECTED_SW;
+        return QUEEN_ATTACK_RAY_UNDIRECTED_NE_SW;
     case QUEEN_ATTACK_RAY_SW:
-        return QUEEN_ATTACK_RAY_UNDIRECTED_SW;
+        return QUEEN_ATTACK_RAY_UNDIRECTED_NE_SW;
     case QUEEN_ATTACK_RAY_NW:
-        return QUEEN_ATTACK_RAY_UNDIRECTED_SE;
+        return QUEEN_ATTACK_RAY_UNDIRECTED_NW_SE;
     case QUEEN_ATTACK_RAY_SE:
-        return QUEEN_ATTACK_RAY_UNDIRECTED_SE;
+        return QUEEN_ATTACK_RAY_UNDIRECTED_NW_SE;
     case QUEEN_ATTACK_RAY_NONE:
         return QUEEN_ATTACK_RAY_UNDIRECTED_NONE;
     }
     assert(false);
-    return queenAttackRayUndirected{0};
+    return queenAttackRayUndirected{QUEEN_ATTACK_RAY_UNDIRECTED_NONE};
 }
 
 ////
-//// Prototypes
+//// Variables
 ////
 
-extern void init_direction_table();
+inline static constexpr std::array<std::array<queenAttackRay, 64>, 64> queenAttackRaysLookupTable{
+    []() {
+        std::array<std::array<queenAttackRay, 64>, 64> result;
+        std::ranges::for_each(result, [](auto &it) { it.fill(QUEEN_ATTACK_RAY_NONE); });
+
+        for (const auto [squareFrom, ray] :
+             std::views::cartesian_product(GetAllSquaresRange(), GetAllQueenAttackRaysRange())) {
+            const auto fileFrom{square_file(squareFrom)};
+            const auto rankFrom{square_rank(squareFrom)};
+            const auto rayNeighborSquareCoordinate = queenAttackRayNeighborSquareCoordinates[ray];
+            auto fileTo{fileFrom};
+            auto rankTo{rankFrom};
+            while (true) {
+                if (IsFileWithDeltaValid(fileTo, rayNeighborSquareCoordinate.first)
+                    && IsRankWithDeltaValid(rankTo, rayNeighborSquareCoordinate.second)) {
+                    fileTo = fileTo + rayNeighborSquareCoordinate.first;
+                    rankTo = rankTo + rayNeighborSquareCoordinate.second;
+                    const auto squareTo = make_square(fileTo, rankTo);
+                    result[squareFrom][squareTo] = ray;
+                } else {
+                    break;
+                }
+            }
+        }
+
+        return result;
+    }()};
+
+inline static constexpr std::array<std::array<queenAttackRayUndirected, 64>, 64>
+    queenAttackRaysUndirectedLookupTable{[]() {
+        std::array<std::array<queenAttackRayUndirected, 64>, 64> result;
+        for (const auto [i, j] :
+             std::views::cartesian_product(std::views::iota(0, 64), std::views::iota(0, 64))) {
+            result[i][j] = QueenAttackRayUndirect(queenAttackRaysLookupTable[i][j]);
+        }
+        return result;
+    }()};
+
+////
+//// Inline functions
+////
+
+inline queenAttackRayUndirected direction_between_squares(const Square s1, const Square s2)
+{
+    return queenAttackRayUndirected(queenAttackRaysUndirectedLookupTable[s1][s2]);
+}
+
+inline queenAttackRay signed_direction_between_squares(const Square s1, const Square s2)
+{
+    return queenAttackRay(queenAttackRaysLookupTable[s1][s2]);
+}
 
 } // namespace Glaurung
 

@@ -27,7 +27,6 @@ add_executable(
   src/color.cpp
   src/depth.h
   src/direction.h
-  src/direction.cpp
   src/endgame.h
   src/endgame.cpp
   src/evaluate.h

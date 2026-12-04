@@ -168,7 +168,7 @@ inline static constexpr squareBaseType FlopMask = 0b0000'0111;
 //// Inline functions
 ////
 
-inline File operator+(const File x, const int i)
+inline constexpr File operator+(const File x, const int i)
 {
     const auto result{static_cast<int>(x) + i};
     assert((result >= FILE_A) && (result <= FILE_H));
@@ -181,7 +181,7 @@ inline File operator-(const File x, const int i)
     return static_cast<File>(result);
 }
 
-inline Rank operator+(const Rank x, const int i)
+inline constexpr Rank operator+(const Rank x, const int i)
 {
     const auto result{static_cast<int>(x) + i};
     assert((result >= RANK_1) && (result <= RANK_8));
@@ -224,17 +224,17 @@ inline squareDeltaType CalcSquareDelta(const Square x, const Square y)
     return static_cast<squareDeltaType>(static_cast<int>(x) - static_cast<int>(y));
 }
 
-inline Square make_square(const File f, const Rank r)
+inline constexpr Square make_square(const File f, const Rank r)
 {
     return static_cast<Square>(f | (r << 3));
 }
 
-inline File square_file(const Square s)
+inline constexpr File square_file(const Square s)
 {
     return static_cast<File>(s & 0b111);
 }
 
-inline Rank square_rank(const Square s)
+inline constexpr Rank square_rank(const Square s)
 {
     return static_cast<Rank>(s >> 3);
 }
@@ -296,19 +296,19 @@ inline bool IsSquareWithDeltaValid(const Square x, const squareDeltaType delta)
     return ((sumResult >= SQ_A1) && (sumResult <= SQ_H8));
 }
 
-inline bool IsFileWithDeltaValid(const File x, const int delta)
+inline constexpr bool IsFileWithDeltaValid(const File x, const int delta)
 {
     const auto sumResult{static_cast<int>(x) + static_cast<int>(delta)};
     return ((sumResult >= FILE_A) && (sumResult <= FILE_H));
 }
 
-inline bool IsRankWithDeltaValid(const Rank x, const int delta)
+inline constexpr bool IsRankWithDeltaValid(const Rank x, const int delta)
 {
     const auto sumResult{static_cast<int>(x) + static_cast<int>(delta)};
     return ((sumResult >= RANK_1) && (sumResult <= RANK_8));
 }
 
-inline auto GetAllSquaresRange()
+inline constexpr auto GetAllSquaresRange()
 {
     return std::views::iota(std::to_underlying(SQ_A1), std::to_underlying(SQ_NONE))
            | std::views::transform([](const auto &it) -> Square { return static_cast<Square>(it); });
