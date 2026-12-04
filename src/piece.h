@@ -87,6 +87,20 @@ inline auto GetAllBlackPiecesRange()
            | std::views::transform([](const auto &it) -> Piece { return static_cast<Piece>(it); });
 }
 
+inline auto GetAllPieceTypesRange()
+{
+    return std::views::iota(std::to_underlying(PAWN), std::to_underlying(KING) + 1)
+           | std::views::transform(
+               [](const auto &it) -> PieceType { return static_cast<PieceType>(it); });
+}
+
+inline auto GetAllPieceTypesWithoutKingRange()
+{
+    return std::views::iota(std::to_underlying(PAWN), std::to_underlying(QUEEN) + 1)
+           | std::views::transform(
+               [](const auto &it) -> PieceType { return static_cast<PieceType>(it); });
+}
+
 inline Piece operator+(Piece p, int i)
 {
     return Piece(int(p) + i);

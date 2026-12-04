@@ -65,24 +65,6 @@ enum CastleRights {
     ALL_CASTLES = 15
 };
 
-/// The UndoInfo struct stores information we need to restore a Position
-/// object to its previous state when we retract a move.  Whenever a move
-/// is made on the board (by calling Position::do_move), an UndoInfo object
-/// must be passed as a parameter.  When the move is unmade (by calling
-/// Position::undo_move), the same UndoInfo object must be passed again.
-
-struct UndoInfo
-{
-    int castleRights;
-    Square epSquare;
-    Bitboard checkersBB;
-    Key key, pawnKey, materialKey;
-    int rule50;
-    Move lastMove;
-    PieceType capture;
-    Value mgValue, egValue;
-};
-
 /// The position data structure.  A position consists of the following data:
 ///
 ///    * For each piece type, a bitboard representing the squares occupied
@@ -245,14 +227,10 @@ public:
     // Weak squares
     bool square_is_weak(const Square s, const Color c) const;
 
-    // Doing and undoing moves
-    void backup(UndoInfo &u) const;
-    void restore(const UndoInfo &u);
-    void do_move(const Move m, UndoInfo &u);
-    void do_move(Move m, UndoInfo &u, Bitboard dcCandidates);
-    void undo_move(const Move m, const UndoInfo &u);
-    void do_null_move(UndoInfo &u);
-    void undo_null_move(const UndoInfo &u);
+    // Doing moves
+    void do_move(const Move m);
+    void do_move(const Move m, const Bitboard dcCandidates);
+    void do_null_move();
 
     // Static exchange evaluation
     int see(const Square from, const Square to) const;
@@ -274,7 +252,7 @@ public:
     bool is_draw() const;
 
     // Check if one side threatens a mate in one
-    bool has_mate_threat(const Color c);
+    bool has_mate_threat(const Color c) const;
 
     // Number of plies since the last non-reversible move
     int rule_50_counter() const;
@@ -302,11 +280,8 @@ private:
 
     // Helper functions for doing and undoing moves
     void do_castle_move(const Move m);
-    void do_promotion_move(const Move m, UndoInfo &u);
+    void do_promotion_move(const Move m);
     void do_ep_move(const Move m);
-    void undo_castle_move(const Move m);
-    void undo_promotion_move(const Move m, const UndoInfo &u);
-    void undo_ep_move(const Move m);
     void find_checkers();
 
     // Computing hash keys from scratch (for initialization and debugging)

@@ -62,7 +62,7 @@ Value Position::EgPieceSquareTable[16][64];
 
 Position::Position(const std::string &fen)
 {
-    this->from_fen(fen);
+    from_fen(fen);
 }
 
 /// Position::from_fen() initializes the position object with the given FEN
@@ -901,45 +901,6 @@ bool Position::move_attacks_square(const Move m, const Square s) const
     return false;
 }
 
-/// Position::backup() is called when making a move.  All information
-/// necessary to restore the position when the move is later unmade
-/// is saved to an UndoInfo object.  The function Position::restore
-/// does the reverse operation:  When one does a backup followed by
-/// a restore with the same UndoInfo object, the position is restored
-/// to the state before backup was called.
-
-void Position::backup(UndoInfo &u) const
-{
-    u.castleRights = castleRights;
-    u.epSquare = epSquare;
-    u.checkersBB = checkersBB;
-    u.key = key;
-    u.pawnKey = pawnKey;
-    u.materialKey = materialKey;
-    u.rule50 = rule50;
-    u.lastMove = lastMove;
-    u.capture = NO_PIECE_TYPE;
-    u.mgValue = mgValue;
-    u.egValue = egValue;
-}
-
-/// Position::restore() is called when unmaking a move.  It copies back
-/// the information backed up during a previous call to Position::backup.
-
-void Position::restore(const UndoInfo &u)
-{
-    castleRights = u.castleRights;
-    epSquare = u.epSquare;
-    checkersBB = u.checkersBB;
-    key = u.key;
-    pawnKey = u.pawnKey;
-    materialKey = u.materialKey;
-    rule50 = u.rule50;
-    lastMove = u.lastMove;
-    mgValue = u.mgValue;
-    egValue = u.egValue;
-}
-
 /// Position::do_move() makes a move, and backs up all information necessary
 /// to undo the move to an UndoInfo object.  The move is assumed to be legal.
 /// Pseudo-legal moves should be filtered out before this function is called.
@@ -949,19 +910,15 @@ void Position::restore(const UndoInfo &u)
 /// the discovered check candidates makes it easier to update the checkersBB
 /// member variable in the position object.
 
-void Position::do_move(const Move m, UndoInfo &u)
+void Position::do_move(const Move m)
 {
-    this->do_move(m, u, this->discovered_check_candidates(this->side_to_move()));
+    do_move(m, discovered_check_candidates(side_to_move()));
 }
 
-void Position::do_move(Move m, UndoInfo &u, Bitboard dcCandidates)
+void Position::do_move(const Move m, const Bitboard dcCandidates)
 {
-    assert(this->is_ok());
+    assert(is_ok());
     assert(move_is_ok(m));
-
-    // Back up the necessary information to our UndoInfo object (except the
-    // captured piece, which is taken care of later:
-    this->backup(u);
 
     // Save the current key to the history[] array, in order to be able to
     // detect repetition draws:
@@ -971,28 +928,24 @@ void Position::do_move(Move m, UndoInfo &u, Bitboard dcCandidates)
     // case of non-reversible moves is taken care of later.
     rule50++;
 
-    if (move_is_castle(m))
-        this->do_castle_move(m);
-    else if (move_promotion(m))
-        this->do_promotion_move(m, u);
-    else if (move_is_ep(m))
-        this->do_ep_move(m);
-    else {
-        Color us, them;
-        Square from, to;
-        PieceType piece, capture;
+    if (move_is_castle(m)) {
+        do_castle_move(m);
+    } else if (move_promotion(m)) {
+        do_promotion_move(m);
+    } else if (move_is_ep(m)) {
+        do_ep_move(m);
+    } else {
+        const Color us{side_to_move()};
+        const Color them{opposite_color(us)};
 
-        us = this->side_to_move();
-        them = opposite_color(us);
+        const Square from{move_from(m)};
+        const Square to{move_to(m)};
 
-        from = move_from(m);
-        to = move_to(m);
+        assert(color_of_piece_on(from) == us);
+        assert((color_of_piece_on(to) == them) || (piece_on(to) == EMPTY));
 
-        assert(this->color_of_piece_on(from) == us);
-        assert(this->color_of_piece_on(to) == them || this->piece_on(to) == EMPTY);
-
-        piece = this->type_of_piece_on(from);
-        capture = this->type_of_piece_on(to);
+        const PieceType piece{type_of_piece_on(from)};
+        const PieceType capture{type_of_piece_on(to)};
 
         if (capture) {
             assert(capture != KING);
@@ -1005,16 +958,18 @@ void Position::do_move(Move m, UndoInfo &u, Bitboard dcCandidates)
             key ^= zobrist[them][capture][to];
 
             // If the captured piece was a pawn, update pawn hash key:
-            if (capture == PAWN)
+            if (capture == PAWN) {
                 pawnKey ^= zobrist[them][PAWN][to];
+            }
 
             // Update incremental scores:
             mgValue -= this->mg_pst(them, capture, to);
             egValue -= this->eg_pst(them, capture, to);
 
             // Update material:
-            if (capture != PAWN)
+            if (capture != PAWN) {
                 npMaterial[them] -= piece_value_midgame(capture);
+            }
 
             // Update material hash key:
             materialKey ^= zobMaterial[them][capture][pieceCount[them][capture]];
@@ -1025,10 +980,6 @@ void Position::do_move(Move m, UndoInfo &u, Bitboard dcCandidates)
             // Update piece list:
             pieceList[them][capture][index[to]] = pieceList[them][capture][pieceCount[them][capture]];
             index[pieceList[them][capture][index[to]]] = index[to];
-
-            // Remember the captured piece, in order to be able to undo the move
-            // correctly:
-            u.capture = capture;
 
             // Reset rule 50 counter:
             rule50 = 0;
@@ -1096,44 +1047,54 @@ void Position::do_move(Move m, UndoInfo &u, Bitboard dcCandidates)
 
         switch (piece) {
         case PAWN:
-            if (bit_is_set(this->pawn_attacks(them, ksq), to))
+            if (bit_is_set(this->pawn_attacks(them, ksq), to)) {
                 set_bit(&checkersBB, to);
-            if (bit_is_set(dcCandidates, from))
+            }
+            if (bit_is_set(dcCandidates, from)) {
                 checkersBB |= ((this->rook_attacks(ksq) & this->rooks_and_queens(us))
                                | (this->bishop_attacks(ksq) & this->bishops_and_queens(us)));
+            }
             break;
 
         case KNIGHT:
-            if (bit_is_set(this->knight_attacks(ksq), to))
+            if (bit_is_set(this->knight_attacks(ksq), to)) {
                 set_bit(&checkersBB, to);
-            if (bit_is_set(dcCandidates, from))
+            }
+            if (bit_is_set(dcCandidates, from)) {
                 checkersBB |= ((this->rook_attacks(ksq) & this->rooks_and_queens(us))
                                | (this->bishop_attacks(ksq) & this->bishops_and_queens(us)));
+            }
             break;
 
         case BISHOP:
-            if (bit_is_set(this->bishop_attacks(ksq), to))
+            if (bit_is_set(this->bishop_attacks(ksq), to)) {
                 set_bit(&checkersBB, to);
-            if (bit_is_set(dcCandidates, from))
+            }
+            if (bit_is_set(dcCandidates, from)) {
                 checkersBB |= (this->rook_attacks(ksq) & this->rooks_and_queens(us));
+            }
             break;
 
         case ROOK:
-            if (bit_is_set(this->rook_attacks(ksq), to))
+            if (bit_is_set(this->rook_attacks(ksq), to)) {
                 set_bit(&checkersBB, to);
-            if (bit_is_set(dcCandidates, from))
+            }
+            if (bit_is_set(dcCandidates, from)) {
                 checkersBB |= (this->bishop_attacks(ksq) & this->bishops_and_queens(us));
+            }
             break;
 
         case QUEEN:
-            if (bit_is_set(this->queen_attacks(ksq), to))
+            if (bit_is_set(this->queen_attacks(ksq), to)) {
                 set_bit(&checkersBB, to);
+            }
             break;
 
         case KING:
-            if (bit_is_set(dcCandidates, from))
+            if (bit_is_set(dcCandidates, from)) {
                 checkersBB |= ((this->rook_attacks(ksq) & this->rooks_and_queens(us))
                                | (this->bishop_attacks(ksq) & this->bishops_and_queens(us)));
+            }
             break;
 
         default:
@@ -1254,7 +1215,7 @@ void Position::do_castle_move(const Move m)
 /// UndoInfo object, which has been initialized in Position::do_move, is
 /// used to store the captured piece (if any).
 
-void Position::do_promotion_move(const Move m, UndoInfo &u)
+void Position::do_promotion_move(const Move m)
 {
     Color us, them;
     Square from, to;
@@ -1304,10 +1265,6 @@ void Position::do_promotion_move(const Move m, UndoInfo &u)
         // Update piece list:
         pieceList[them][capture][index[to]] = pieceList[them][capture][pieceCount[them][capture]];
         index[pieceList[them][capture][index[to]]] = index[to];
-
-        // Remember the captured piece, in order to be able to undo the move
-        // correctly:
-        u.capture = capture;
     }
 
     // Remove pawn:
@@ -1456,306 +1413,13 @@ void Position::do_ep_move(const Move m)
     checkersBB = attacks_to(this->king_square(them), us);
 }
 
-/// Position::undo_move() unmakes a move.  When it returns, the position should
-/// be restored to exactly the same state as before the move was made.  It is
-/// important that Position::undo_move is called with the same move and UndoInfo
-/// object as the earlier call to Position::do_move.
-
-void Position::undo_move(const Move m, const UndoInfo &u)
-{
-    assert(this->is_ok());
-    assert(move_is_ok(m));
-
-    gamePly--;
-    sideToMove = opposite_color(sideToMove);
-
-    // Restore information from our UndoInfo object (except the captured piece,
-    // which is taken care of later):
-    this->restore(u);
-
-    if (move_is_castle(m))
-        this->undo_castle_move(m);
-    else if (move_promotion(m))
-        this->undo_promotion_move(m, u);
-    else if (move_is_ep(m))
-        this->undo_ep_move(m);
-    else {
-        Color us, them;
-        Square from, to;
-        PieceType piece, capture;
-
-        us = this->side_to_move();
-        them = opposite_color(us);
-
-        from = move_from(m);
-        to = move_to(m);
-
-        assert(this->piece_on(from) == EMPTY);
-        assert(color_of_piece_on(to) == us);
-
-        // Put the piece back at the source square:
-        piece = this->type_of_piece_on(to);
-        set_bit(&(byColorBB[us]), from);
-        set_bit(&(byTypeBB[piece]), from);
-        set_bit(&(byTypeBB[0]), from); // HACK: byTypeBB[0] == occupied squares
-        board[from] = piece_of_color_and_type(us, piece);
-
-        // Clear the destination square
-        clear_bit(&(byColorBB[us]), to);
-        clear_bit(&(byTypeBB[piece]), to);
-        clear_bit(&(byTypeBB[0]), to); // HACK: byTypeBB[0] == occupied squares
-
-        // If the moving piece was a king, update the king square:
-        if (piece == KING)
-            kingSquare[us] = from;
-
-        // Update piece list:
-        pieceList[us][piece][index[to]] = from;
-        index[from] = index[to];
-
-        capture = u.capture;
-
-        if (capture) {
-            assert(capture != KING);
-            // Replace the captured piece:
-            set_bit(&(byColorBB[them]), to);
-            set_bit(&(byTypeBB[capture]), to);
-            set_bit(&(byTypeBB[0]), to);
-            board[to] = piece_of_color_and_type(them, capture);
-
-            // Update material:
-            if (capture != PAWN)
-                npMaterial[them] += piece_value_midgame(capture);
-
-            // Update piece list:
-            pieceList[them][capture][pieceCount[them][capture]] = to;
-            index[to] = pieceCount[them][capture];
-
-            // Update piece count:
-            pieceCount[them][capture]++;
-        } else
-            board[to] = EMPTY;
-    }
-
-    assert(this->is_ok());
-}
-
-/// Position::undo_castle_move() is a private method used to unmake a castling
-/// move.  It is called from the main Position::undo_move function.  Note that
-/// castling moves are encoded as "king captures friendly rook" moves, for
-/// instance white short castling in a non-Chess960 game is encoded as e1h1.
-
-void Position::undo_castle_move(const Move m)
-{
-    Color us, them;
-    Square kfrom, kto, rfrom, rto;
-
-    assert(move_is_ok(m));
-    assert(move_is_castle(m));
-
-    // When we have arrived here, some work has already been done by
-    // Position::undo_move.  In particular, the side to move has been switched,
-    // so the code below is correct.
-    us = this->side_to_move();
-    them = opposite_color(us);
-
-    // Find source squares for king and rook:
-    kfrom = move_from(m);
-    rfrom = move_to(m); // HACK: See comment at beginning of function.
-
-    // Find destination squares for king and rook:
-    if (rfrom > kfrom) { // O-O
-        kto = relative_square(us, SQ_G1);
-        rto = relative_square(us, SQ_F1);
-    } else { // O-O-O
-        kto = relative_square(us, SQ_C1);
-        rto = relative_square(us, SQ_D1);
-    }
-
-    assert(this->piece_on(kto) == king_of_color(us));
-    assert(this->piece_on(rto) == rook_of_color(us));
-
-    // Remove pieces from destination squares:
-    clear_bit(&(byColorBB[us]), kto);
-    clear_bit(&(byTypeBB[KING]), kto);
-    clear_bit(&(byTypeBB[0]), kto); // HACK: byTypeBB[0] == occupied squares
-    clear_bit(&(byColorBB[us]), rto);
-    clear_bit(&(byTypeBB[ROOK]), rto);
-    clear_bit(&(byTypeBB[0]), rto); // HACK: byTypeBB[0] == occupied squares
-
-    // Put pieces on source squares:
-    set_bit(&(byColorBB[us]), kfrom);
-    set_bit(&(byTypeBB[KING]), kfrom);
-    set_bit(&(byTypeBB[0]), kfrom); // HACK: byTypeBB[0] == occupied squares
-    set_bit(&(byColorBB[us]), rfrom);
-    set_bit(&(byTypeBB[ROOK]), rfrom);
-    set_bit(&(byTypeBB[0]), rfrom); // HACK: byTypeBB[0] == occupied squares
-
-    // Update board:
-    board[rto] = board[kto] = EMPTY;
-    board[rfrom] = rook_of_color(us);
-    board[kfrom] = king_of_color(us);
-
-    // Update king square:
-    kingSquare[us] = kfrom;
-
-    // Update piece lists:
-    pieceList[us][KING][index[kto]] = kfrom;
-    pieceList[us][ROOK][index[rto]] = rfrom;
-    int tmp = index[rto]; // Necessary because we may have rto == kfrom in FRC.
-    index[kfrom] = index[kto];
-    index[rfrom] = tmp;
-}
-
-/// Position::undo_promotion_move() is a private method used to unmake a
-/// promotion move.  It is called from the main Position::do_move
-/// function.  The UndoInfo object, which has been initialized in
-/// Position::do_move, is used to put back the captured piece (if any).
-
-void Position::undo_promotion_move(const Move m, const UndoInfo &u)
-{
-    Color us, them;
-    Square from, to;
-    PieceType capture, promotion;
-
-    assert(move_is_ok(m));
-    assert(move_promotion(m));
-
-    // When we have arrived here, some work has already been done by
-    // Position::undo_move.  In particular, the side to move has been switched,
-    // so the code below is correct.
-    us = this->side_to_move();
-    them = opposite_color(us);
-
-    from = move_from(m);
-    to = move_to(m);
-
-    assert(pawn_rank(us, to) == RANK_8);
-    assert(this->piece_on(from) == EMPTY);
-
-    // Remove promoted piece:
-    promotion = move_promotion(m);
-    assert(this->piece_on(to) == piece_of_color_and_type(us, promotion));
-    assert(promotion >= KNIGHT && promotion <= QUEEN);
-    clear_bit(&(byColorBB[us]), to);
-    clear_bit(&(byTypeBB[promotion]), to);
-    clear_bit(&(byTypeBB[0]), to); // HACK: byTypeBB[0] == occupied squares
-
-    // Insert pawn at source square:
-    set_bit(&(byColorBB[us]), from);
-    set_bit(&(byTypeBB[PAWN]), from);
-    set_bit(&(byTypeBB[0]), from); // HACK: byTypeBB[0] == occupied squares
-    board[from] = pawn_of_color(us);
-
-    // Update material:
-    npMaterial[us] -= piece_value_midgame(promotion);
-
-    // Update piece list:
-    pieceList[us][PAWN][pieceCount[us][PAWN]] = from;
-    index[from] = pieceCount[us][PAWN];
-    pieceList[us][promotion][index[to]] = pieceList[us][promotion][pieceCount[us][promotion] - 1];
-    index[pieceList[us][promotion][index[to]]] = index[to];
-
-    // Update piece counts:
-    pieceCount[us][promotion]--;
-    pieceCount[us][PAWN]++;
-
-    capture = u.capture;
-    if (capture) {
-        assert(capture != KING);
-
-        // Insert captured piece:
-        set_bit(&(byColorBB[them]), to);
-        set_bit(&(byTypeBB[capture]), to);
-        set_bit(&(byTypeBB[0]), to); // HACK: byTypeBB[0] == occupied squares
-        board[to] = piece_of_color_and_type(them, capture);
-
-        // Update material.  Because the move is a promotion move, we know
-        // that the captured piece cannot be a pawn.
-        assert(capture != PAWN);
-        npMaterial[them] += piece_value_midgame(capture);
-
-        // Update piece list:
-        pieceList[them][capture][pieceCount[them][capture]] = to;
-        index[to] = pieceCount[them][capture];
-
-        // Update piece count:
-        pieceCount[them][capture]++;
-    } else
-        board[to] = EMPTY;
-}
-
-/// Position::undo_ep_move() is a private method used to unmake an en passant
-/// capture.  It is called from the main Position::undo_move function.  Because
-/// the captured piece is always a pawn, we don't need to pass an UndoInfo
-/// object from which to retrieve the captured piece.
-
-void Position::undo_ep_move(const Move m)
-{
-    Color us, them;
-    Square from, to, capsq;
-
-    assert(move_is_ok(m));
-    assert(move_is_ep(m));
-
-    // When we have arrived here, some work has already been done by
-    // Position::undo_move.  In particular, the side to move has been switched,
-    // so the code below is correct.
-    us = this->side_to_move();
-    them = opposite_color(us);
-
-    // Find from, to and captures squares:
-    from = move_from(m);
-    to = move_to(m);
-    capsq = (us == WHITE) ? (to - SquareDelta::N) : (to - SquareDelta::S);
-
-    assert(to == this->ep_square());
-    assert(pawn_rank(us, to) == RANK_6);
-    assert(this->piece_on(to) == pawn_of_color(us));
-    assert(this->piece_on(from) == EMPTY);
-    assert(this->piece_on(capsq) == EMPTY);
-
-    // Replace captured piece:
-    set_bit(&(byColorBB[them]), capsq);
-    set_bit(&(byTypeBB[PAWN]), capsq);
-    set_bit(&(byTypeBB[0]), capsq);
-    board[capsq] = pawn_of_color(them);
-
-    // Remove moving piece from destination square:
-    clear_bit(&(byColorBB[us]), to);
-    clear_bit(&(byTypeBB[PAWN]), to);
-    clear_bit(&(byTypeBB[0]), to);
-    board[to] = EMPTY;
-
-    // Replace moving piece at source square:
-    set_bit(&(byColorBB[us]), from);
-    set_bit(&(byTypeBB[PAWN]), from);
-    set_bit(&(byTypeBB[0]), from);
-    board[from] = pawn_of_color(us);
-
-    // Update piece list:
-    pieceList[us][PAWN][index[to]] = from;
-    index[from] = index[to];
-    pieceList[them][PAWN][pieceCount[them][PAWN]] = capsq;
-    index[capsq] = pieceCount[them][PAWN];
-
-    // Update piece count:
-    pieceCount[them][PAWN]++;
-}
-
 /// Position::do_null_move makes() a "null move": It switches the side to move
 /// and updates the hash key without executing any move on the board.
 
-void Position::do_null_move(UndoInfo &u)
+void Position::do_null_move()
 {
     assert(this->is_ok());
     assert(!this->is_check());
-
-    // Back up the information necessary to undo the null move to the supplied
-    // UndoInfo object.  In the case of a null move, the only thing we need to
-    // remember is the last move made and the en passant square.
-    u.lastMove = lastMove;
-    u.epSquare = epSquare;
 
     // Save the current key to the history[] array, in order to be able to
     // detect repetition draws:
@@ -1763,36 +1427,12 @@ void Position::do_null_move(UndoInfo &u)
 
     // Update the necessary information.
     sideToMove = opposite_color(sideToMove);
-    if (epSquare != SQ_NONE)
+    if (epSquare != SQ_NONE) {
         key ^= zobEp[epSquare];
+    }
     epSquare = SQ_NONE;
     rule50++;
     gamePly++;
-    key ^= zobSideToMove;
-
-    mgValue += (sideToMove == WHITE) ? TempoValueMidgame : -TempoValueMidgame;
-    egValue += (sideToMove == WHITE) ? TempoValueEndgame : -TempoValueEndgame;
-
-    assert(this->is_ok());
-}
-
-/// Position::undo_null_move() unmakes a "null move".
-
-void Position::undo_null_move(const UndoInfo &u)
-{
-    assert(this->is_ok());
-    assert(!this->is_check());
-
-    // Restore information from the supplied UndoInfo object:
-    lastMove = u.lastMove;
-    epSquare = u.epSquare;
-    if (epSquare != SQ_NONE)
-        key ^= zobEp[epSquare];
-
-    // Update the necessary information.
-    sideToMove = opposite_color(sideToMove);
-    rule50--;
-    gamePly--;
     key ^= zobSideToMove;
 
     mgValue += (sideToMove == WHITE) ? TempoValueMidgame : -TempoValueMidgame;
@@ -2163,7 +1803,7 @@ bool Position::is_draw() const
 /// from the current position.  This function is quite slow, but it doesn't
 /// matter, because it is currently only called from PV nodes, which are rare.
 
-bool Position::has_mate_threat(const Color c)
+bool Position::has_mate_threat(const Color c) const
 {
     const Color stm = this->side_to_move();
 
@@ -2172,27 +1812,22 @@ bool Position::has_mate_threat(const Color c)
     }
 
     // If the input color is not equal to the side to move, do a null move
-    UndoInfo u1{};
+    Position testPos(*this);
     if (c != stm) {
-        this->do_null_move(u1);
+        testPos.do_null_move();
     }
 
-    bool result = false;
+    bool result{false};
 
     // Generate legal moves
     // Loop through the moves, and see if one of them is mate.
     for (const auto &move : generate_legal_moves(*this)) {
-        UndoInfo u2{};
-        this->do_move(move, u2);
-        if (this->is_mate()) {
+        Position testPos2(testPos);
+        testPos2.do_move(move);
+        if (testPos2.is_mate()) {
             result = true;
+            break;
         }
-        this->undo_move(move, u2);
-    }
-
-    // Undo null move, if necessary
-    if (c != stm) {
-        this->undo_null_move(u1);
     }
 
     return result;

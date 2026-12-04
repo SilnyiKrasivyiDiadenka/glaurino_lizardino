@@ -263,17 +263,17 @@ void set_position(UCIInputParser &uip)
     }
 
     if (!uip.at_end_of_line()) {
-        if (token != "moves")
+        if (token != "moves") {
             token = uip.get_next_token();
+        }
         if (token == "moves") {
-            Move move;
-            UndoInfo u;
             while (!uip.at_end_of_line()) {
                 token = uip.get_next_token();
-                move = move_from_string(RootPosition, token);
-                RootPosition.do_move(move, u);
-                if (RootPosition.rule_50_counter() == 0)
+                Move move = move_from_string(RootPosition, token);
+                RootPosition.do_move(move);
+                if (RootPosition.rule_50_counter() == 0) {
                     RootPosition.reset_game_ply();
+                }
             }
         }
     }

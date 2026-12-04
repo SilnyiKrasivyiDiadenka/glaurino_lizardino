@@ -165,12 +165,10 @@ void TranspositionTable::new_search()
 
 void TranspositionTable::insert_pv(const Position &pos, Move pv[])
 {
-    UndoInfo u;
-    Position p(pos);
-
+    auto p = pos.clone();
     for (int i = 0; pv[i] != MOVE_NONE; i++) {
-        this->store(p, VALUE_NONE, Depth(0), pv[i], VALUE_TYPE_NONE);
-        p.do_move(pv[i], u);
+        store(*p.get(), VALUE_NONE, Depth(0), pv[i], VALUE_TYPE_NONE);
+        p->do_move(pv[i]);
     }
 }
 

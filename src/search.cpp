@@ -216,18 +216,28 @@ std::mutex WaitLock;
 /// Functions
 
 void id_loop(const Position &pos, Move searchMoves[]);
-Value root_search(Position &pos, SearchStack ss[], RootMoveList &rml);
-Value search_pv(
-    Position &pos, SearchStack ss[], Value alpha, Value beta, Depth depth, int ply, int threadID);
-Value search(Position &pos,
+Value root_search(const Position &pos, SearchStack ss[], RootMoveList &rml);
+Value search_pv(const Position &pos,
+                SearchStack ss[],
+                Value alpha,
+                Value beta,
+                Depth depth,
+                int ply,
+                int threadID);
+Value search(const Position &pos,
              SearchStack ss[],
              Value beta,
              Depth depth,
              int ply,
              bool allowNullmove,
              int threadID);
-Value qsearch(
-    Position &pos, SearchStack ss[], Value alpha, Value beta, Depth depth, int ply, int threadID);
+Value qsearch(const Position &pos,
+              SearchStack ss[],
+              Value alpha,
+              Value beta,
+              Depth depth,
+              int ply,
+              int threadID);
 void sp_search(SplitPoint *sp, int threadID);
 void sp_search_pv(SplitPoint *sp, int threadID);
 void init_search_stack(SearchStack ss[]);
@@ -519,8 +529,8 @@ namespace {
 
 void id_loop(const Position &pos, Move searchMoves[])
 {
-    Position p(pos);
-    RootMoveList rml(p, searchMoves);
+    auto p = pos.clone();
+    RootMoveList rml(*p.get(), searchMoves);
     SearchStack ss[PLY_MAX_PLUS_2];
 
     // Initialize
@@ -540,17 +550,19 @@ void id_loop(const Position &pos, Move searchMoves[])
         rml.sort();
         Iteration++;
         BestMoveChangesByIteration[Iteration] = 0;
-        if (Iteration <= 5)
+        if (Iteration <= 5) {
             ExtraSearchTime = 0;
+        }
 
         std::cout << "info depth " << Iteration << std::endl;
 
         // Search to the current depth
-        ValueByIteration[Iteration] = root_search(p, ss, rml);
+        ValueByIteration[Iteration] = root_search(*p.get(), ss, rml);
 
         // Erase the easy move if it differs from the new best move
-        if (ss[0].pv[0] != EasyMove)
+        if (ss[0].pv[0] != EasyMove) {
             EasyMove = MOVE_NONE;
+        }
 
         Problem = false;
 
@@ -559,77 +571,86 @@ void id_loop(const Position &pos, Move searchMoves[])
             bool stopSearch = false;
 
             // Stop search early if there is only a single legal move:
-            if (Iteration >= 6 && rml.move_count() == 1)
+            if ((Iteration >= 6) && (rml.move_count() == 1)) {
                 stopSearch = true;
+            }
 
             // Stop search early when the last two iterations returned a mate
             // score:
-            if (Iteration >= 6 && abs(ValueByIteration[Iteration]) >= abs(VALUE_MATE) - 100
-                && abs(ValueByIteration[Iteration - 1]) >= abs(VALUE_MATE) - 100)
+            if ((Iteration >= 6)
+                && (std::abs(ValueByIteration[Iteration]) >= std::abs(VALUE_MATE) - 100)
+                && (std::abs(ValueByIteration[Iteration - 1]) >= std::abs(VALUE_MATE) - 100)) {
                 stopSearch = true;
+            }
 
             // Stop search early if one move seems to be much better than the
             // rest:
             int64_t nodes = nodes_searched();
-            if (Iteration >= 8 && EasyMove == ss[0].pv[0]
-                && ((rml.get_move_cumulative_nodes(0) > (nodes * 85) / 100
-                     && current_search_time() > MaxSearchTime / 16)
-                    || (rml.get_move_cumulative_nodes(0) > (nodes * 98) / 100
-                        && current_search_time() > MaxSearchTime / 32)))
+            if ((Iteration >= 8) && (EasyMove == ss[0].pv[0])
+                && (((rml.get_move_cumulative_nodes(0) > (nodes * 85) / 100)
+                     && (current_search_time() > MaxSearchTime / 16))
+                    || ((rml.get_move_cumulative_nodes(0) > (nodes * 98) / 100)
+                        && (current_search_time() > MaxSearchTime / 32)))) {
                 stopSearch = true;
+            }
 
             // Add some extra time if the best move has changed during the last
             // two iterations:
-            if (Iteration > 5 && Iteration <= 50)
+            if ((Iteration > 5) && (Iteration <= 50)) {
                 ExtraSearchTime = BestMoveChangesByIteration[Iteration] * (MaxSearchTime / 2)
                                   + BestMoveChangesByIteration[Iteration - 1] * (MaxSearchTime / 3);
+            }
 
             // Stop search if most of MaxSearchTime is consumed at the end of the
             // iteration.  We probably don't have enough time to search the first
             // move at the next iteration anyway.
-            if (current_search_time() > ((MaxSearchTime + ExtraSearchTime) * 80) / 128)
+            if (current_search_time() > ((MaxSearchTime + ExtraSearchTime) * 80) / 128) {
                 stopSearch = true;
+            }
 
             if (stopSearch) {
-                if (!PonderSearch)
+                if (!PonderSearch) {
                     break;
-                else
+                } else {
                     StopOnPonderhit = true;
+                }
             }
         }
 
         // Write PV to transposition table, in case the relevant entries have
         // been overwritten during the search:
-        TT.insert_pv(p, ss[0].pv);
+        TT.insert_pv(*p.get(), ss[0].pv);
 
-        if (MaxDepth && Iteration >= MaxDepth)
+        if (MaxDepth && (Iteration >= MaxDepth)) {
             break;
+        }
     }
 
     rml.sort();
 
     // If we are pondering, we shouldn't print the best move before we
     // are told to do so
-    if (PonderSearch)
+    if (PonderSearch) {
         wait_for_stop_or_ponderhit();
-    else
+    } else {
         // Print final search statistics
         std::cout << "info nodes " << nodes_searched() << " nps " << nps() << " time "
                   << current_search_time() << " hashfull " << TT.full() << std::endl;
+    }
 
     // Print the best move and the ponder move to the standard output:
     std::cout << "bestmove " << ss[0].pv[0];
-    if (ss[0].pv[1] != MOVE_NONE)
+    if (ss[0].pv[1] != MOVE_NONE) {
         std::cout << " ponder " << ss[0].pv[1];
+    }
     std::cout << std::endl;
 
     if (UseLogFile) {
-        UndoInfo u;
         LogFile << "Nodes: " << nodes_searched() << '\n';
         LogFile << "Nodes/second: " << nps() << '\n';
-        LogFile << "Best move: " << move_to_san(p, ss[0].pv[0]) << '\n';
-        p.do_move(ss[0].pv[0], u);
-        LogFile << "Ponder move: " << move_to_san(p, ss[0].pv[1]) << '\n';
+        LogFile << "Best move: " << move_to_san(*p.get(), ss[0].pv[0]) << '\n';
+        p->do_move(ss[0].pv[0]);
+        LogFile << "Ponder move: " << move_to_san(*p.get(), ss[0].pv[1]) << '\n';
         LogFile << std::endl;
     }
 }
@@ -639,7 +660,7 @@ void id_loop(const Position &pos, Move searchMoves[])
 // scheme (perhaps we should try to use this at internal PV nodes, too?)
 // and prints some information to the standard output.
 
-Value root_search(Position &pos, SearchStack ss[], RootMoveList &rml)
+Value root_search(const Position &pos, SearchStack ss[], RootMoveList &rml)
 {
     Value alpha = -VALUE_INFINITE, beta = VALUE_INFINITE, value;
     Bitboard dcCandidates = pos.discovered_check_candidates(pos.side_to_move());
@@ -648,7 +669,6 @@ Value root_search(Position &pos, SearchStack ss[], RootMoveList &rml)
     for (int i = 0; i < rml.move_count() && !AbortSearch; i++) {
         int64_t nodes;
         Move move;
-        UndoInfo u;
         Depth ext, newDepth;
 
         RootMoveNumber = i + 1;
@@ -669,30 +689,33 @@ Value root_search(Position &pos, SearchStack ss[], RootMoveList &rml)
         newDepth = (Iteration - 2) * OnePly + ext + InitialDepth;
 
         // Make the move, and search it.
-        pos.do_move(move, u, dcCandidates);
+        {
+            auto testPos = pos.clone();
+            testPos->do_move(move, dcCandidates);
 
-        if (i < MultiPV) {
-            value = -search_pv(pos, ss, -beta, VALUE_INFINITE, newDepth, 1, 0);
-            // If the value has dropped a lot compared to the last iteration,
-            // set the boolean variable Problem to true.  This variable is used
-            // for time managment:  When Problem is true, we try to complete the
-            // current iteration before playing a move.
-            Problem = (Iteration >= 2 && value <= ValueByIteration[Iteration - 1] - ProblemMargin);
-            if (Problem && StopOnPonderhit)
-                StopOnPonderhit = false;
-        } else {
-            value = -search(pos, ss, -alpha, newDepth, 1, true, 0);
-            if (value > alpha) {
-                // Fail high!  Set the boolean variable FailHigh to true, and
-                // re-search the move with a big window.  The variable FailHigh is
-                // used for time managment:  We try to avoid aborting the search
-                // prematurely during a fail high research.
-                FailHigh = true;
-                value = -search_pv(pos, ss, -beta, -alpha, newDepth, 1, 0);
+            if (i < MultiPV) {
+                value = -search_pv(*testPos.get(), ss, -beta, VALUE_INFINITE, newDepth, 1, 0);
+                // If the value has dropped a lot compared to the last iteration,
+                // set the boolean variable Problem to true.  This variable is used
+                // for time managment:  When Problem is true, we try to complete the
+                // current iteration before playing a move.
+                Problem = (Iteration >= 2
+                           && value <= ValueByIteration[Iteration - 1] - ProblemMargin);
+                if (Problem && StopOnPonderhit) {
+                    StopOnPonderhit = false;
+                }
+            } else {
+                value = -search(*testPos.get(), ss, -alpha, newDepth, 1, true, 0);
+                if (value > alpha) {
+                    // Fail high!  Set the boolean variable FailHigh to true, and
+                    // re-search the move with a big window.  The variable FailHigh is
+                    // used for time managment:  We try to avoid aborting the search
+                    // prematurely during a fail high research.
+                    FailHigh = true;
+                    value = -search_pv(*testPos.get(), ss, -beta, -alpha, newDepth, 1, 0);
+                }
             }
         }
-
-        pos.undo_move(move, u);
 
         // Finished searching the move.  If AbortSearch is true, the search
         // was aborted because the user interrupted the search or because we
@@ -770,8 +793,13 @@ Value root_search(Position &pos, SearchStack ss[], RootMoveList &rml)
 
 // search_pv() is the main search function for PV nodes.
 
-Value search_pv(
-    Position &pos, SearchStack ss[], Value alpha, Value beta, Depth depth, int ply, int threadID)
+Value search_pv(const Position &pos,
+                SearchStack ss[],
+                Value alpha,
+                Value beta,
+                Depth depth,
+                int ply,
+                int threadID)
 {
     assert(alpha >= -VALUE_INFINITE && alpha <= VALUE_INFINITE);
     assert(beta > alpha && beta <= VALUE_INFINITE);
@@ -784,25 +812,30 @@ Value search_pv(
     // an instant draw, maximum ply reached, etc.
     Value oldAlpha = alpha;
 
-    if (AbortSearch || thread_should_stop(threadID))
+    if (AbortSearch || thread_should_stop(threadID)) {
         return Value(0);
+    }
 
-    if (depth < OnePly)
+    if (depth < OnePly) {
         return qsearch(pos, ss, alpha, beta, Depth(0), ply, threadID);
+    }
 
     init_node(pos, ss, ply, threadID);
 
-    if (pos.is_draw())
+    if (pos.is_draw()) {
         return VALUE_DRAW;
+    }
 
-    if (ply >= PLY_MAX - 1)
+    if (ply >= PLY_MAX - 1) {
         return evaluate(pos, ei, threadID);
+    }
 
     // Mate distance pruning
     alpha = std::max(value_mated_in(ply), alpha);
     beta = std::min(value_mate_in(ply + 1), beta);
-    if (alpha >= beta)
+    if (alpha >= beta) {
         return alpha;
+    }
 
     // Transposition table lookup.  At PV nodes, we don't use the TT for
     // pruning, but only for move ordering.
@@ -832,9 +865,8 @@ Value search_pv(
 
     // Loop through all legal moves until no moves remain or a beta cutoff
     // occurs.
-    while (alpha < beta && !thread_should_stop(threadID)
-           && (move = mp.get_next_move()) != MOVE_NONE) {
-        UndoInfo u;
+    while ((alpha < beta) && !thread_should_stop(threadID)
+           && ((move = mp.get_next_move()) != MOVE_NONE)) {
         Depth ext, newDepth;
         bool singleReply = (pos.is_check() && mp.number_of_moves() == 1);
         bool moveIsCheck = pos.move_is_check(move, dcCandidates);
@@ -853,35 +885,51 @@ Value search_pv(
         newDepth = depth - OnePly + ext;
 
         // Make and search the move.
-        pos.do_move(move, u, dcCandidates);
+        {
+            auto testPos = pos.clone();
+            testPos->do_move(move, dcCandidates);
 
-        if (moveCount == 1)
-            value = -search_pv(pos, ss, -beta, -alpha, newDepth, ply + 1, threadID);
-        else {
-            if (depth >= 2 * OnePly && ext == Depth(0) && moveCount >= LMRPVMoves && !moveIsCapture
-                && !move_promotion(move) && !moveIsPassedPawnPush && !move_is_castle(move)
-                && move != ss[ply].killer1 && move != ss[ply].killer2) {
-                ss[ply].reduction = OnePly;
-                value = -search(pos, ss, -alpha, newDepth - OnePly, ply + 1, true, threadID);
-            } else
-                value = alpha + 1;
-            if (value > alpha) {
-                ss[ply].reduction = Depth(0);
-                value = -search(pos, ss, -alpha, newDepth, ply + 1, true, threadID);
-                if (value > alpha && value < beta) {
-                    if (ply == 1 && RootMoveNumber == 1)
-                        // When the search fails high at ply 1 while searching the first
-                        // move at the root, set the flag failHighPly1.  This is used for
-                        // time managment:  We don't want to stop the search early in
-                        // such cases, because resolving the fail high at ply 1 could
-                        // result in a big drop in score at the root.
-                        Threads[threadID].failHighPly1 = true;
-                    value = -search_pv(pos, ss, -beta, -alpha, newDepth, ply + 1, threadID);
-                    Threads[threadID].failHighPly1 = false;
+            if (moveCount == 1)
+                value = -search_pv(*testPos.get(), ss, -beta, -alpha, newDepth, ply + 1, threadID);
+            else {
+                if ((depth >= 2 * OnePly) && (ext == Depth(0)) && (moveCount >= LMRPVMoves)
+                    && !moveIsCapture && !move_promotion(move) && !moveIsPassedPawnPush
+                    && !move_is_castle(move) && (move != ss[ply].killer1)
+                    && (move != ss[ply].killer2)) {
+                    ss[ply].reduction = OnePly;
+                    value = -search(*testPos.get(),
+                                    ss,
+                                    -alpha,
+                                    newDepth - OnePly,
+                                    ply + 1,
+                                    true,
+                                    threadID);
+                } else {
+                    value = alpha + 1;
+                }
+                if (value > alpha) {
+                    ss[ply].reduction = Depth(0);
+                    value = -search(*testPos.get(), ss, -alpha, newDepth, ply + 1, true, threadID);
+                    if (value > alpha && value < beta) {
+                        if (ply == 1 && RootMoveNumber == 1)
+                            // When the search fails high at ply 1 while searching the first
+                            // move at the root, set the flag failHighPly1.  This is used for
+                            // time managment:  We don't want to stop the search early in
+                            // such cases, because resolving the fail high at ply 1 could
+                            // result in a big drop in score at the root.
+                            Threads[threadID].failHighPly1 = true;
+                        value = -search_pv(*testPos.get(),
+                                           ss,
+                                           -beta,
+                                           -alpha,
+                                           newDepth,
+                                           ply + 1,
+                                           threadID);
+                        Threads[threadID].failHighPly1 = false;
+                    }
                 }
             }
         }
-        pos.undo_move(move, u);
 
         assert(value > -VALUE_INFINITE && value < VALUE_INFINITE);
 
@@ -897,14 +945,16 @@ Value search_pv(
             // If we are at ply 1, and we are searching the first root move at
             // ply 0, set the 'Problem' variable if the score has dropped a lot
             // (from the computer's point of view) since the previous iteration:
-            if (ply == 1 && Iteration >= 2
-                && -value <= ValueByIteration[Iteration - 1] - ProblemMargin)
+            if ((ply == 1) && (Iteration >= 2)
+                && (-value <= ValueByIteration[Iteration - 1] - ProblemMargin)) {
                 Problem = true;
+            }
         }
 
         // Split?
-        if (ActiveThreads > 1 && bestValue < beta && depth >= MinimumSplitDepth && Iteration <= 99
-            && idle_thread_exists(threadID) && !AbortSearch && !thread_should_stop(threadID)
+        if ((ActiveThreads > 1) && (bestValue < beta) && (depth >= MinimumSplitDepth)
+            && (Iteration <= 99) && idle_thread_exists(threadID) && !AbortSearch
+            && !thread_should_stop(threadID)
             && split(pos,
                      ss,
                      ply,
@@ -960,7 +1010,7 @@ Value search_pv(
 
 // search() is the search function for zero-width nodes.
 
-Value search(Position &pos,
+Value search(const Position &pos,
              SearchStack ss[],
              Value beta,
              Depth depth,
@@ -976,25 +1026,31 @@ Value search(Position &pos,
 
     // Initialize, and make an early exit in case of an aborted search,
     // an instant draw, maximum ply reached, etc.
-    if (AbortSearch || thread_should_stop(threadID))
+    if (AbortSearch || thread_should_stop(threadID)) {
         return Value(0);
+    }
 
-    if (depth < OnePly)
+    if (depth < OnePly) {
         return qsearch(pos, ss, beta - 1, beta, Depth(0), ply, threadID);
+    }
 
     init_node(pos, ss, ply, threadID);
 
-    if (pos.is_draw())
+    if (pos.is_draw()) {
         return VALUE_DRAW;
+    }
 
-    if (ply >= PLY_MAX - 1)
+    if (ply >= PLY_MAX - 1) {
         return evaluate(pos, ei, threadID);
+    }
 
     // Mate distance pruning
-    if (value_mated_in(ply) >= beta)
+    if (value_mated_in(ply) >= beta) {
         return beta;
-    if (value_mate_in(ply + 1) < beta)
+    }
+    if (value_mate_in(ply + 1) < beta) {
         return beta - 1;
+    }
 
     // Transposition table lookup
     bool ttFound;
@@ -1021,14 +1077,22 @@ Value search(Position &pos,
 
     // Null move search
     if (!pos.is_check() && allowNullmove && ok_to_do_nullmove(pos)
-        && approximateEval >= beta - NullMoveMargin) {
-        UndoInfo u;
+        && (approximateEval >= beta - NullMoveMargin)) {
         Value nullValue;
 
         ss[ply].currentMove = MOVE_NULL;
-        pos.do_null_move(u);
-        nullValue = -search(pos, ss, -(beta - 1), depth - 4 * OnePly, ply + 1, false, threadID);
-        pos.undo_null_move(u);
+
+        {
+            auto testPos = pos.clone();
+            testPos->do_null_move();
+            nullValue = -search(*testPos.get(),
+                                ss,
+                                -(beta - 1),
+                                depth - 4 * OnePly,
+                                ply + 1,
+                                false,
+                                threadID);
+        }
 
         if (nullValue >= beta) {
             if (depth >= 6 * OnePly) { // Do zugzwang verification search
@@ -1053,16 +1117,17 @@ Value search(Position &pos,
         }
     }
     // Razoring:
-    else if ((depth < RazorDepth && approximateEval < beta - RazorMargin2)
-             || (depth < 2 * OnePly && approximateEval < beta - RazorMargin1)) {
+    else if (((depth < RazorDepth) && (approximateEval < beta - RazorMargin2))
+             || ((depth < 2 * OnePly) && (approximateEval < beta - RazorMargin1))) {
         Value v = qsearch(pos, ss, beta - 1, beta, Depth(0), ply, threadID);
-        if (v < beta)
+        if (v < beta) {
             return v;
+        }
     }
 
     // Internal iterative deepening
-    if (UseIIDAtNonPVNodes && ttMove == MOVE_NONE && depth >= 8 * OnePly
-        && evaluate(pos, ei, threadID) >= beta - IIDMargin) {
+    if (UseIIDAtNonPVNodes && (ttMove == MOVE_NONE) && (depth >= 8 * OnePly)
+        && (evaluate(pos, ei, threadID) >= beta - IIDMargin)) {
         search(pos, ss, beta, std::min(depth / 2, depth - 2 * OnePly), ply, false, threadID);
         ttMove = ss[ply].pv[ply];
     }
@@ -1087,7 +1152,6 @@ Value search(Position &pos,
     // occurs.
     while (bestValue < beta && !thread_should_stop(threadID)
            && (move = mp.get_next_move()) != MOVE_NONE) {
-        UndoInfo u;
         Depth ext, newDepth;
         bool singleReply = (isCheck && mp.number_of_moves() == 1);
         bool moveIsCheck = pos.move_is_check(move, dcCandidates);
@@ -1122,20 +1186,30 @@ Value search(Position &pos,
         }
 
         // Make and search the move.
-        pos.do_move(move, u, dcCandidates);
+        {
+            auto testPos = pos.clone();
+            testPos->do_move(move, dcCandidates);
 
-        if (depth >= 2 * OnePly && ext == Depth(0) && moveCount >= LMRNonPVMoves && !moveIsCapture
-            && !move_promotion(move) && !moveIsPassedPawnPush && !move_is_castle(move)
-            && move != ss[ply].killer1 && move != ss[ply].killer2) {
-            ss[ply].reduction = OnePly;
-            value = -search(pos, ss, -(beta - 1), newDepth - OnePly, ply + 1, true, threadID);
-        } else
-            value = beta;
-        if (value >= beta) {
-            ss[ply].reduction = Depth(0);
-            value = -search(pos, ss, -(beta - 1), newDepth, ply + 1, true, threadID);
+            if ((depth >= 2 * OnePly) && (ext == Depth(0)) && (moveCount >= LMRNonPVMoves)
+                && !moveIsCapture && !move_promotion(move) && !moveIsPassedPawnPush
+                && !move_is_castle(move) && (move != ss[ply].killer1)
+                && (move != ss[ply].killer2)) {
+                ss[ply].reduction = OnePly;
+                value = -search(*testPos.get(),
+                                ss,
+                                -(beta - 1),
+                                newDepth - OnePly,
+                                ply + 1,
+                                true,
+                                threadID);
+            } else {
+                value = beta;
+            }
+            if (value >= beta) {
+                ss[ply].reduction = Depth(0);
+                value = -search(*testPos.get(), ss, -(beta - 1), newDepth, ply + 1, true, threadID);
+            }
         }
-        pos.undo_move(move, u);
 
         assert(value > -VALUE_INFINITE && value < VALUE_INFINITE);
 
@@ -1169,10 +1243,11 @@ Value search(Position &pos,
     // All legal moves have been searched.  A special case: If there were
     // no legal moves, it must be mate or stalemate:
     if (moveCount == 0) {
-        if (pos.is_check())
+        if (pos.is_check()) {
             return value_mated_in(ply);
-        else
+        } else {
             return VALUE_DRAW;
+        }
     }
 
     // If the search is not aborted, update the transposition table,
@@ -1207,8 +1282,13 @@ Value search(Position &pos,
 // search function when the remaining depth is zero (or, to be more precise,
 // less than OnePly).
 
-Value qsearch(
-    Position &pos, SearchStack ss[], Value alpha, Value beta, Depth depth, int ply, int threadID)
+Value qsearch(const Position &pos,
+              SearchStack ss[],
+              Value alpha,
+              Value beta,
+              Depth depth,
+              int ply,
+              int threadID)
 {
     Value staticValue, bestValue, value;
     EvalInfo ei;
@@ -1244,10 +1324,12 @@ Value qsearch(
         bestValue = -VALUE_INFINITE;
     } else {
         bestValue = staticValue;
-        if (bestValue >= beta)
+        if (bestValue >= beta) {
             return bestValue;
-        if (bestValue > alpha)
+        }
+        if (bestValue > alpha) {
             alpha = bestValue;
+        }
     }
 
     // Initialize a MovePicker object for the current position, and prepare
@@ -1262,7 +1344,6 @@ Value qsearch(
     // Loop through the moves until no moves remain or a beta cutoff
     // occurs.
     while (alpha < beta && ((move = mp.get_next_move()) != MOVE_NONE)) {
-        UndoInfo u;
         bool moveIsCheck = pos.move_is_check(move, dcCandidates);
         bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(move);
 
@@ -1288,17 +1369,20 @@ Value qsearch(
 
         // Don't search captures and checks with negative SEE values.
         if (!isCheck && !move_promotion(move)
-            && pos.midgame_value_of_piece_on(move_from(move))
-                   > pos.midgame_value_of_piece_on(move_to(move))
-            && pos.see(move) < 0)
+            && (pos.midgame_value_of_piece_on(move_from(move))
+                > pos.midgame_value_of_piece_on(move_to(move)))
+            && (pos.see(move) < 0)) {
             continue;
+        }
 
         // Make and search the move.
-        pos.do_move(move, u, dcCandidates);
-        value = -qsearch(pos, ss, -beta, -alpha, depth - OnePly, ply + 1, threadID);
-        pos.undo_move(move, u);
+        {
+            auto testPos = pos.clone();
+            testPos->do_move(move, dcCandidates);
+            value = -qsearch(*testPos.get(), ss, -beta, -alpha, depth - OnePly, ply + 1, threadID);
+        }
 
-        assert(value > -VALUE_INFINITE && value < VALUE_INFINITE);
+        assert((value > -VALUE_INFINITE) && (value < VALUE_INFINITE));
 
         // New best move?
         if (value > bestValue) {
@@ -1312,10 +1396,11 @@ Value qsearch(
 
     // All legal moves have been searched.  A special case: If we're in check
     // and no legal moves were found, it is checkmate:
-    if (pos.is_check() && moveCount == 0) // Mate!
+    if (pos.is_check() && (moveCount == 0)) { // Mate!
         return value_mated_in(ply);
+    }
 
-    assert(bestValue > -VALUE_INFINITE && bestValue < VALUE_INFINITE);
+    assert((bestValue > -VALUE_INFINITE) && (bestValue < VALUE_INFINITE));
 
     return bestValue;
 }
@@ -1330,7 +1415,7 @@ Value qsearch(
 
 void sp_search(SplitPoint *sp, int threadID)
 {
-    assert(threadID >= 0 && threadID < ActiveThreads);
+    assert((threadID >= 0) && (threadID < ActiveThreads));
     assert(ActiveThreads > 1);
 
     Position pos = Position(sp->pos);
@@ -1342,7 +1427,6 @@ void sp_search(SplitPoint *sp, int threadID)
 
     while (sp->bestValue < sp->beta && !thread_should_stop(threadID)
            && (move = sp->mp->get_next_move(sp->mtx)) != MOVE_NONE) {
-        UndoInfo u;
         Depth ext, newDepth;
         bool moveIsCheck = pos.move_is_check(move, sp->dcCandidates);
         bool moveIsCapture = pos.move_is_capture(move);
@@ -1368,24 +1452,40 @@ void sp_search(SplitPoint *sp, int threadID)
             continue;
 
         // Make and search the move.
-        pos.do_move(move, u, sp->dcCandidates);
-        if (ext == Depth(0) && moveCount >= LMRNonPVMoves && !moveIsCapture && !move_promotion(move)
-            && !moveIsPassedPawnPush && !move_is_castle(move) && move != ss[sp->ply].killer1
-            && move != ss[sp->ply].killer2) {
-            ss[sp->ply].reduction = OnePly;
-            value = -search(pos, ss, -(sp->beta - 1), newDepth - OnePly, sp->ply + 1, true, threadID);
-        } else
-            value = sp->beta;
-        if (value >= sp->beta) {
-            ss[sp->ply].reduction = Depth(0);
-            value = -search(pos, ss, -(sp->beta - 1), newDepth, sp->ply + 1, true, threadID);
+        {
+            auto testPos = pos.clone();
+            testPos->do_move(move, sp->dcCandidates);
+            if ((ext == Depth(0)) && (moveCount >= LMRNonPVMoves) && !moveIsCapture
+                && !move_promotion(move) && !moveIsPassedPawnPush && !move_is_castle(move)
+                && (move != ss[sp->ply].killer1) && (move != ss[sp->ply].killer2)) {
+                ss[sp->ply].reduction = OnePly;
+                value = -search(*testPos.get(),
+                                ss,
+                                -(sp->beta - 1),
+                                newDepth - OnePly,
+                                sp->ply + 1,
+                                true,
+                                threadID);
+            } else {
+                value = sp->beta;
+            }
+            if (value >= sp->beta) {
+                ss[sp->ply].reduction = Depth(0);
+                value = -search(*testPos.get(),
+                                ss,
+                                -(sp->beta - 1),
+                                newDepth,
+                                sp->ply + 1,
+                                true,
+                                threadID);
+            }
         }
-        pos.undo_move(move, u);
 
         assert(value > -VALUE_INFINITE && value < VALUE_INFINITE);
 
-        if (thread_should_stop(threadID))
+        if (thread_should_stop(threadID)) {
             break;
+        }
 
         // New best move?
         sp->mtx.lock();
@@ -1393,9 +1493,11 @@ void sp_search(SplitPoint *sp, int threadID)
             sp->bestValue = value;
             if (sp->bestValue >= sp->beta) {
                 sp_update_pv(sp->parentSstack, ss, sp->ply);
-                for (int i = 0; i < ActiveThreads; i++)
-                    if (i != threadID && (i == sp->master || sp->slaves[i]))
+                for (int i = 0; i < ActiveThreads; i++) {
+                    if ((i != threadID) && ((i == sp->master) || sp->slaves[i])) {
                         Threads[i].stop = true;
+                    }
+                }
                 sp->finished = true;
             }
         }
@@ -1406,10 +1508,13 @@ void sp_search(SplitPoint *sp, int threadID)
 
     // If this is the master thread and we have been asked to stop because of
     // a beta cutoff higher up in the tree, stop all slave threads:
-    if (sp->master == threadID && thread_should_stop(threadID))
-        for (int i = 0; i < ActiveThreads; i++)
-            if (sp->slaves[i])
+    if ((sp->master == threadID) && thread_should_stop(threadID)) {
+        for (int i = 0; i < ActiveThreads; i++) {
+            if (sp->slaves[i]) {
                 Threads[i].stop = true;
+            }
+        }
+    }
 
     sp->cpus--;
     sp->slaves[threadID] = 0;
@@ -1437,7 +1542,6 @@ void sp_search_pv(SplitPoint *sp, int threadID)
 
     while (sp->alpha < sp->beta && !thread_should_stop(threadID)
            && (move = sp->mp->get_next_move(sp->mtx)) != MOVE_NONE) {
-        UndoInfo u;
         Depth ext, newDepth;
         bool moveIsCheck = pos.move_is_check(move, sp->dcCandidates);
         bool moveIsCapture = pos.move_is_capture(move);
@@ -1461,39 +1565,56 @@ void sp_search_pv(SplitPoint *sp, int threadID)
         newDepth = sp->depth - OnePly + ext;
 
         // Make and search the move.
-        pos.do_move(move, u, sp->dcCandidates);
-        if (ext == Depth(0) && moveCount >= LMRPVMoves && !moveIsCapture && !move_promotion(move)
-            && !moveIsPassedPawnPush && !move_is_castle(move) && move != ss[sp->ply].killer1
-            && move != ss[sp->ply].killer2) {
-            ss[sp->ply].reduction = OnePly;
-            value = -search(pos, ss, -sp->alpha, newDepth - OnePly, sp->ply + 1, true, threadID);
-        } else
-            value = sp->alpha + 1;
-        if (value > sp->alpha) {
-            ss[sp->ply].reduction = Depth(0);
-            value = -search(pos, ss, -sp->alpha, newDepth, sp->ply + 1, true, threadID);
-            if (value > sp->alpha && value < sp->beta) {
-                if (sp->ply == 1 && RootMoveNumber == 1)
-                    // When the search fails high at ply 1 while searching the first
-                    // move at the root, set the flag failHighPly1.  This is used for
-                    // time managment:  We don't want to stop the search early in
-                    // such cases, because resolving the fail high at ply 1 could
-                    // result in a big drop in score at the root.
-                    Threads[threadID].failHighPly1 = true;
-                value = -search_pv(pos, ss, -sp->beta, -sp->alpha, newDepth, sp->ply + 1, threadID);
-                Threads[threadID].failHighPly1 = false;
+        {
+            auto testPos = pos.clone();
+            testPos->do_move(move, sp->dcCandidates);
+            if ((ext == Depth(0)) && (moveCount >= LMRPVMoves) && !moveIsCapture
+                && !move_promotion(move) && !moveIsPassedPawnPush && !move_is_castle(move)
+                && (move != ss[sp->ply].killer1) && (move != ss[sp->ply].killer2)) {
+                ss[sp->ply].reduction = OnePly;
+                value = -search(*testPos.get(),
+                                ss,
+                                -sp->alpha,
+                                newDepth - OnePly,
+                                sp->ply + 1,
+                                true,
+                                threadID);
+            } else {
+                value = sp->alpha + 1;
+            }
+            if (value > sp->alpha) {
+                ss[sp->ply].reduction = Depth(0);
+                value
+                    = -search(*testPos.get(), ss, -sp->alpha, newDepth, sp->ply + 1, true, threadID);
+                if ((value > sp->alpha) && (value < sp->beta)) {
+                    if (sp->ply == 1 && RootMoveNumber == 1)
+                        // When the search fails high at ply 1 while searching the first
+                        // move at the root, set the flag failHighPly1.  This is used for
+                        // time managment:  We don't want to stop the search early in
+                        // such cases, because resolving the fail high at ply 1 could
+                        // result in a big drop in score at the root.
+                        Threads[threadID].failHighPly1 = true;
+                    value = -search_pv(*testPos.get(),
+                                       ss,
+                                       -sp->beta,
+                                       -sp->alpha,
+                                       newDepth,
+                                       sp->ply + 1,
+                                       threadID);
+                    Threads[threadID].failHighPly1 = false;
+                }
             }
         }
-        pos.undo_move(move, u);
 
-        assert(value > -VALUE_INFINITE && value < VALUE_INFINITE);
+        assert((value > -VALUE_INFINITE) && (value < VALUE_INFINITE));
 
-        if (thread_should_stop(threadID))
+        if (thread_should_stop(threadID)) {
             break;
+        }
 
         // New best move?
         sp->mtx.lock();
-        if (value > sp->bestValue && !thread_should_stop(threadID)) {
+        if ((value > sp->bestValue) && !thread_should_stop(threadID)) {
             sp->bestValue = value;
             if (value > sp->alpha) {
                 sp->alpha = value;
@@ -1501,17 +1622,20 @@ void sp_search_pv(SplitPoint *sp, int threadID)
                 if (value == value_mate_in(sp->ply + 1))
                     ss[sp->ply].mateKiller = move;
                 if (value >= sp->beta) {
-                    for (int i = 0; i < ActiveThreads; i++)
-                        if (i != threadID && (i == sp->master || sp->slaves[i]))
+                    for (int i = 0; i < ActiveThreads; i++) {
+                        if (i != threadID && (i == sp->master || sp->slaves[i])) {
                             Threads[i].stop = true;
+                        }
+                    }
                     sp->finished = true;
                 }
             }
             // If we are at ply 1, and we are searching the first root move at
             // ply 0, set the 'Problem' variable if the score has dropped a lot
             // (from the computer's point of view) since the previous iteration:
-            if (Iteration >= 2 && -value <= ValueByIteration[Iteration - 1] - ProblemMargin)
+            if ((Iteration >= 2) && (-value <= ValueByIteration[Iteration - 1] - ProblemMargin)) {
                 Problem = true;
+            }
         }
         sp->mtx.unlock();
     }
@@ -1520,10 +1644,13 @@ void sp_search_pv(SplitPoint *sp, int threadID)
 
     // If this is the master thread and we have been asked to stop because of
     // a beta cutoff higher up in the tree, stop all slave threads:
-    if (sp->master == threadID && thread_should_stop(threadID))
-        for (int i = 0; i < ActiveThreads; i++)
-            if (sp->slaves[i])
+    if ((sp->master == threadID) && thread_should_stop(threadID)) {
+        for (int i = 0; i < ActiveThreads; i++) {
+            if (sp->slaves[i]) {
                 Threads[i].stop = true;
+            }
+        }
+    }
 
     sp->cpus--;
     sp->slaves[threadID] = 0;
@@ -1554,7 +1681,6 @@ RootMoveList::RootMoveList(Position &pos, Move searchMoves[])
     for (auto &&it : generate_legal_moves(pos) | std::views::enumerate) {
         auto &[moveIndex, move] = it;
 
-        UndoInfo u{};
         SearchStack ss[PLY_MAX_PLUS_2]{};
         bool includeMove{[&includeAllMoves, &searchMoves, &move]() {
             if (includeAllMoves) {
@@ -1572,9 +1698,14 @@ RootMoveList::RootMoveList(Position &pos, Move searchMoves[])
         if (includeMove) {
             moves[j].move = move;
             moves[j].nodes = 0ULL;
-            pos.do_move(moves[j].move, u);
-            moves[j].score = -qsearch(pos, ss, -VALUE_INFINITE, VALUE_INFINITE, Depth(0), 1, 0);
-            pos.undo_move(moves[j].move, u);
+
+            {
+                auto testPos = pos.clone();
+                testPos->do_move(moves[j].move);
+                moves[j].score
+                    = -qsearch(*testPos.get(), ss, -VALUE_INFINITE, VALUE_INFINITE, Depth(0), 1, 0);
+            }
+
             moves[j].pv[0] = moves[moveIndex].move;
             moves[j].pv[1] = MOVE_NONE; // FIXME
             j++;
@@ -1641,9 +1772,11 @@ int RootMoveList::move_count() const
 Move RootMoveList::scan_for_easy_move() const
 {
     Value bestMoveValue = this->get_move_score(0);
-    for (int i = 1; i < this->move_count(); i++)
-        if (this->get_move_score(i) >= bestMoveValue - EasyMoveMargin)
+    for (int i = 1; i < this->move_count(); i++) {
+        if (this->get_move_score(i) >= bestMoveValue - EasyMoveMargin) {
             return MOVE_NONE;
+        }
+    }
     return this->get_move(0);
 }
 
@@ -1671,8 +1804,9 @@ void RootMoveList::sort_multipv(int n)
     for (int i = 1; i <= n; i++) {
         RootMove rm = moves[i];
         int j;
-        for (j = i; j > 0 && moves[j - 1].score < rm.score; j--)
+        for (j = i; j > 0 && moves[j - 1].score < rm.score; j--) {
             moves[j] = moves[j - 1];
+        }
         moves[j] = rm;
     }
 }
@@ -1684,16 +1818,17 @@ void RootMoveList::sort_multipv(int n)
 
 int RootMoveList::compare_root_moves(const RootMove &rm1, const RootMove &rm2)
 {
-    if (rm1.score < rm2.score)
+    if (rm1.score < rm2.score) {
         return 1;
-    else if (rm1.score > rm2.score)
+    } else if (rm1.score > rm2.score) {
         return 0;
-    else if (rm1.nodes < rm2.nodes)
+    } else if (rm1.nodes < rm2.nodes) {
         return 1;
-    else if (rm1.nodes > rm2.nodes)
+    } else if (rm1.nodes > rm2.nodes) {
         return 0;
-    else
+    } else {
         return 1;
+    }
 }
 
 // init_search_stack() initializes a search stack at the beginning of a

@@ -42,7 +42,7 @@ enum Ambiguity { AMBIGUITY_NONE, AMBIGUITY_FILE, AMBIGUITY_RANK, AMBIGUITY_BOTH 
 
 /// Functions
 
-Ambiguity move_ambiguity(Position &pos, Move m);
+Ambiguity move_ambiguity(const Position &pos, const Move m);
 const std::string time_string(int milliseconds);
 const std::string score_string(Value v);
 } // namespace
@@ -55,7 +55,7 @@ const std::string score_string(Value v);
 /// that the move is a legal move from the position.  The return value is
 /// a string containing the move in short algebraic notation.
 
-const std::string move_to_san(Position &pos, Move m)
+const std::string move_to_san(const Position &pos, const Move m)
 {
     std::string str;
 
@@ -73,12 +73,9 @@ const std::string move_to_san(Position &pos, Move m)
     else if (move_is_short_castle(m))
         str = "O-O";
     else {
-        Square from, to;
-        Piece pc;
-
-        from = move_from(m);
-        to = move_to(m);
-        pc = pos.piece_on(move_from(m));
+        const Square from{move_from(m)};
+        const Square to{move_to(m)};
+        const Piece pc{pos.piece_on(move_from(m))};
 
         str = "";
 
@@ -110,8 +107,9 @@ const std::string move_to_san(Position &pos, Move m)
             }
         }
 
-        if (pos.move_is_capture(m))
+        if (pos.move_is_capture(m)) {
             str += "x";
+        }
 
         str += square_to_string(move_to(m));
 
@@ -124,11 +122,11 @@ const std::string move_to_san(Position &pos, Move m)
     // Is the move check?  We don't use pos.move_is_check(m) here, because
     // Position::move_is_check doesn't detect all checks (not castling moves,
     // promotions and en passant captures).
-    UndoInfo u;
-    pos.do_move(m, u);
-    if (pos.is_check())
-        str += pos.is_mate() ? "#" : "+";
-    pos.undo_move(m, u);
+    auto testPos = pos.clone();
+    testPos->do_move(m);
+    if (testPos->is_check()) {
+        str += testPos->is_mate() ? "#" : "+";
+    }
 
     return str;
 }
@@ -252,10 +250,12 @@ Move move_from_san(Position &pos, const std::string &movestr)
 /// length of 80 characters.  After a line break, 'startColumn' spaces are
 /// inserted at the beginning of the new line.
 
-const std::string line_to_san(const Position &pos, Move line[], int startColumn, bool breakLines)
+const std::string line_to_san(const Position &pos,
+                              Move line[],
+                              const int startColumn,
+                              const bool breakLines)
 {
-    Position p = Position(pos);
-    UndoInfo u;
+    auto p = pos.clone();
     std::stringstream s;
     std::string moveStr;
     int length, maxLength;
@@ -264,7 +264,7 @@ const std::string line_to_san(const Position &pos, Move line[], int startColumn,
     maxLength = 80 - startColumn;
 
     for (int i = 0; line[i] != MOVE_NONE; i++) {
-        moveStr = move_to_san(p, line[i]);
+        moveStr = move_to_san(*p.get(), line[i]);
         length += moveStr.length() + 1;
         if (breakLines && length > maxLength) {
             s << "\n";
@@ -274,10 +274,11 @@ const std::string line_to_san(const Position &pos, Move line[], int startColumn,
         }
         s << moveStr << " ";
 
-        if (line[i] == MOVE_NULL)
-            p.do_null_move(u);
-        else
-            p.do_move(line[i], u);
+        if (line[i] == MOVE_NULL) {
+            p->do_null_move();
+        } else {
+            p->do_move(line[i]);
+        }
     }
 
     return s.str();
@@ -317,7 +318,7 @@ const std::string pretty_pv(
 
 namespace {
 
-Ambiguity move_ambiguity(Position &pos, Move m)
+Ambiguity move_ambiguity(const Position &pos, const Move m)
 {
     Square from, to;
     Piece pc;
