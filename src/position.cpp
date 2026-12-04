@@ -29,7 +29,6 @@
 #include "psqtab.h"
 #include "ucioption.h"
 #include <cassert>
-#include <cstring>
 #include <iostream>
 
 namespace Glaurung {
@@ -60,13 +59,6 @@ Value Position::EgPieceSquareTable[16][64];
 ////
 
 /// Constructors
-
-Position::Position() {} // Do we really need this one?
-
-Position::Position(const Position &pos)
-{
-    this->copy(pos);
-}
 
 Position::Position(const std::string &fen)
 {
@@ -225,7 +217,8 @@ void Position::from_fen(const std::string &fen)
     }
 
     i++;
-    while (strchr("KQkqabcdefghABCDEFGH-", fen[i])) {
+    const std::string searchChars{"KQkqabcdefghABCDEFGH-"};
+    while ((i < fen.size()) && (searchChars.find(fen[i]) != std::string::npos)) {
         if (fen[i] == '-') {
             i++;
             break;
@@ -412,42 +405,117 @@ void Position::print() const
     std::cout << key << std::endl;
 }
 
-/// Position::copy() creates a copy of the input position.
+/// Position::clone() creates a copy of the position.
 
-void Position::copy(const Position &pos)
+std::unique_ptr<Position> Position::clone() const
 {
-    memcpy(this, &pos, sizeof(Position));
+    return std::unique_ptr<Position>(new Position(*this));
+}
+
+/// Position::clone_flipped() makes a copy of the position, but with
+/// the white and black sides reversed.  This is only useful for debugging,
+/// especially for finding evaluation symmetry bugs.
+
+std::unique_ptr<Position> Position::clone_flipped() const
+{
+    assert(is_ok());
+
+    auto result = clone();
+    result->clear();
+
+    // Board
+    for (const auto s : GetAllSquaresRange()) {
+        if (!square_is_empty(s)) {
+            result->put_piece(Piece(int(piece_on(s)) ^ 8), flip_square(s));
+        }
+    }
+
+    // Side to move
+    result->sideToMove = opposite_color(side_to_move());
+
+    // Castling rights
+    if (can_castle_kingside(WHITE)) {
+        result->allow_oo(BLACK);
+    }
+    if (can_castle_queenside(WHITE)) {
+        result->allow_ooo(BLACK);
+    }
+    if (can_castle_kingside(BLACK)) {
+        result->allow_oo(WHITE);
+    }
+    if (can_castle_queenside(BLACK)) {
+        result->allow_ooo(WHITE);
+    }
+
+    result->initialKFile = initialKFile;
+    result->initialKRFile = initialKRFile;
+    result->initialQRFile = initialQRFile;
+
+    for (const auto sq : GetAllSquaresRange()) {
+        result->castleRightsMask[sq] = ALL_CASTLES;
+    }
+    result->castleRightsMask[make_square(initialKFile, RANK_1)] ^= (WHITE_OO | WHITE_OOO);
+    result->castleRightsMask[make_square(initialKFile, RANK_8)] ^= (BLACK_OO | BLACK_OOO);
+    result->castleRightsMask[make_square(initialKRFile, RANK_1)] ^= WHITE_OO;
+    result->castleRightsMask[make_square(initialKRFile, RANK_8)] ^= BLACK_OO;
+    result->castleRightsMask[make_square(initialQRFile, RANK_1)] ^= WHITE_OOO;
+    result->castleRightsMask[make_square(initialQRFile, RANK_8)] ^= BLACK_OOO;
+
+    // En passant square
+    if (epSquare != SQ_NONE) {
+        result->epSquare = flip_square(epSquare);
+    }
+
+    // Checkers
+    result->find_checkers();
+
+    // Hash keys
+    result->key = result->compute_key();
+    result->pawnKey = result->compute_pawn_key();
+    result->materialKey = result->compute_material_key();
+
+    // Incremental scores
+    result->mgValue = result->compute_mg_value();
+    result->egValue = result->compute_eg_value();
+
+    // Material
+    result->npMaterial[WHITE] = result->compute_non_pawn_material(WHITE);
+    result->npMaterial[BLACK] = result->compute_non_pawn_material(BLACK);
+
+    assert(result->is_ok());
+
+    return result;
 }
 
 /// Position:pinned_pieces() returns a bitboard of all pinned (against the
 /// king) pieces for the given color.
 
-Bitboard Position::pinned_pieces(Color c) const
+Bitboard Position::pinned_pieces(const Color c) const
 {
-    Bitboard b1, b2, pinned, pinners, sliders;
     Square ksq = this->king_square(c), s;
     Color them = opposite_color(c);
 
-    pinned = EmptyBoardBB;
-    b1 = this->occupied_squares();
+    Bitboard pinned = EmptyBoardBB;
 
-    sliders = this->rooks_and_queens(them) & ~this->checkers();
-    if (sliders & RookPseudoAttacks[ksq]) {
-        b2 = this->rook_attacks(ksq) & this->pieces_of_color(c);
-        pinners = rook_attacks_bb(ksq, b1 ^ b2) & sliders;
-        while (pinners) {
-            s = popBit->pop_1st_bit(pinners);
-            pinned |= (squares_between(s, ksq) & b2);
+    const Bitboard b1 = this->occupied_squares();
+    {
+        const Bitboard sliders = this->rooks_and_queens(them) & ~this->checkers();
+        if (sliders & RookPseudoAttacks[ksq]) {
+            const Bitboard b2 = this->rook_attacks(ksq) & this->pieces_of_color(c);
+            const Bitboard pinners = rook_attacks_bb(ksq, b1 ^ b2) & sliders;
+            for (const auto s : GetAllFlaggedSquares(pinners)) {
+                pinned |= (squares_between(s, ksq) & b2);
+            }
         }
     }
-
-    sliders = this->bishops_and_queens(them) & ~this->checkers();
-    if (sliders & BishopPseudoAttacks[ksq]) {
-        b2 = this->bishop_attacks(ksq) & this->pieces_of_color(c);
-        pinners = bishop_attacks_bb(ksq, b1 ^ b2) & sliders;
-        while (pinners) {
-            s = popBit->pop_1st_bit(pinners);
-            pinned |= (squares_between(s, ksq) & b2);
+    {
+        const Bitboard sliders = this->bishops_and_queens(them) & ~this->checkers();
+        if (sliders & BishopPseudoAttacks[ksq]) {
+            const Bitboard b2 = this->bishop_attacks(ksq) & this->pieces_of_color(c);
+            const Bitboard pinners = bishop_attacks_bb(ksq, b1 ^ b2) & sliders;
+            for (const auto s : GetAllFlaggedSquares(pinners)) {
+                pinned |= (squares_between(s, ksq) & b2);
+            }
         }
     }
 
@@ -459,31 +527,30 @@ Bitboard Position::pinned_pieces(Color c) const
 /// check.  The code is almost the same as the function for finding pinned
 /// pieces.
 
-Bitboard Position::discovered_check_candidates(Color c) const
+Bitboard Position::discovered_check_candidates(const Color c) const
 {
-    Bitboard b1, b2, dc, checkers, sliders;
-    Square ksq = this->king_square(opposite_color(c)), s;
+    Bitboard dc = EmptyBoardBB;
 
-    dc = EmptyBoardBB;
-    b1 = this->occupied_squares();
-
-    sliders = this->rooks_and_queens(c);
-    if (sliders & RookPseudoAttacks[ksq]) {
-        b2 = this->rook_attacks(ksq) & this->pieces_of_color(c);
-        checkers = rook_attacks_bb(ksq, b1 ^ b2) & sliders;
-        while (checkers) {
-            s = popBit->pop_1st_bit(checkers);
-            dc |= (squares_between(s, ksq) & b2);
+    const Square ksq = this->king_square(opposite_color(c));
+    const Bitboard b1 = this->occupied_squares();
+    {
+        const Bitboard sliders = this->rooks_and_queens(c);
+        if (sliders & RookPseudoAttacks[ksq]) {
+            const Bitboard b2 = this->rook_attacks(ksq) & this->pieces_of_color(c);
+            const Bitboard checkers = rook_attacks_bb(ksq, b1 ^ b2) & sliders;
+            for (const auto s : GetAllFlaggedSquares(checkers)) {
+                dc |= (squares_between(s, ksq) & b2);
+            }
         }
     }
-
-    sliders = this->bishops_and_queens(c);
-    if (sliders & BishopPseudoAttacks[ksq]) {
-        b2 = this->bishop_attacks(ksq) & this->pieces_of_color(c);
-        checkers = bishop_attacks_bb(ksq, b1 ^ b2) & sliders;
-        while (checkers) {
-            s = popBit->pop_1st_bit(checkers);
-            dc |= (squares_between(s, ksq) & b2);
+    {
+        const Bitboard sliders = this->bishops_and_queens(c);
+        if (sliders & BishopPseudoAttacks[ksq]) {
+            const Bitboard b2 = this->bishop_attacks(ksq) & this->pieces_of_color(c);
+            const Bitboard checkers = bishop_attacks_bb(ksq, b1 ^ b2) & sliders;
+            for (const auto s : GetAllFlaggedSquares(checkers)) {
+                dc |= (squares_between(s, ksq) & b2);
+            }
         }
     }
 
@@ -493,7 +560,7 @@ Bitboard Position::discovered_check_candidates(Color c) const
 /// Position::square_is_attacked() checks whether the given side attacks the
 /// given square.
 
-bool Position::square_is_attacked(Square s, Color c) const
+bool Position::square_is_attacked(const Square s, const Color c) const
 {
     return (this->pawn_attacks(opposite_color(c), s) & this->pawns(c))
            || (this->knight_attacks(s) & this->knights(c))
@@ -507,7 +574,7 @@ bool Position::square_is_attacked(Square s, Color c) const
 /// which finds attackers of both colors, and one which only finds the
 /// attackers for one side.
 
-Bitboard Position::attacks_to(Square s) const
+Bitboard Position::attacks_to(const Square s) const
 {
     return (this->black_pawn_attacks(s) & this->pawns(WHITE))
            | (this->white_pawn_attacks(s) & this->pawns(BLACK))
@@ -517,7 +584,7 @@ Bitboard Position::attacks_to(Square s) const
            | (this->king_attacks(s) & this->pieces_of_type(KING));
 }
 
-Bitboard Position::attacks_to(Square s, Color c) const
+Bitboard Position::attacks_to(const Square s, const Color c) const
 {
     return this->attacks_to(s) & this->pieces_of_color(c);
 }
@@ -525,7 +592,7 @@ Bitboard Position::attacks_to(Square s, Color c) const
 /// Position::piece_attacks_square() tests whether the piece on square f
 /// attacks square t.
 
-bool Position::piece_attacks_square(Square f, Square t) const
+bool Position::piece_attacks_square(const Square f, const Square t) const
 {
     assert(square_is_ok(f));
     assert(square_is_ok(t));
@@ -575,12 +642,12 @@ void Position::find_checkers()
 /// pieces.  The latter function is faster, and should always be preferred
 /// when a pinned piece bitboard has already been computed.
 
-bool Position::move_is_legal(Move m) const
+bool Position::move_is_legal(const Move m) const
 {
     return this->move_is_legal(m, this->pinned_pieces(this->side_to_move()));
 }
 
-bool Position::move_is_legal(Move m, Bitboard pinned) const
+bool Position::move_is_legal(const Move m, const Bitboard pinned) const
 {
     Color us, them;
     Square ksq, from;
@@ -648,13 +715,13 @@ bool Position::move_is_legal(Move m, Bitboard pinned) const
 /// candidates.  The latter function is faster, and should always be preferred
 /// when a discovered check candidates bitboard has already been computed.
 
-bool Position::move_is_check(Move m) const
+bool Position::move_is_check(const Move m) const
 {
     Bitboard dc = this->discovered_check_candidates(this->side_to_move());
     return this->move_is_check(m, dc);
 }
 
-bool Position::move_is_check(Move m, Bitboard dcCandidates) const
+bool Position::move_is_check(const Move m, const Bitboard dcCandidates) const
 {
     Color us, them;
     Square ksq, from, to;
@@ -788,7 +855,7 @@ bool Position::move_is_check(Move m, Bitboard dcCandidates) const
 /// Position::move_is_capture() tests whether a move from the current
 /// position is a capture.
 
-bool Position::move_is_capture(Move m) const
+bool Position::move_is_capture(const Move m) const
 {
     return this->color_of_piece_on(move_to(m)) == opposite_color(this->side_to_move())
            || move_is_ep(m);
@@ -798,7 +865,7 @@ bool Position::move_is_capture(Move m) const
 /// position attacks a given square.  Only attacks by the moving piece are
 /// considered; the function does not handle X-ray attacks.
 
-bool Position::move_attacks_square(Move m, Square s) const
+bool Position::move_attacks_square(const Move m, const Square s) const
 {
     assert(move_is_ok(m));
     assert(square_is_ok(s));
@@ -882,7 +949,7 @@ void Position::restore(const UndoInfo &u)
 /// the discovered check candidates makes it easier to update the checkersBB
 /// member variable in the position object.
 
-void Position::do_move(Move m, UndoInfo &u)
+void Position::do_move(const Move m, UndoInfo &u)
 {
     this->do_move(m, u, this->discovered_check_candidates(this->side_to_move()));
 }
@@ -1091,7 +1158,7 @@ void Position::do_move(Move m, UndoInfo &u, Bitboard dcCandidates)
 /// castling moves are encoded as "king captures friendly rook" moves, for
 /// instance white short castling in a non-Chess960 game is encoded as e1h1.
 
-void Position::do_castle_move(Move m)
+void Position::do_castle_move(const Move m)
 {
     Color us, them;
     Square kfrom, kto, rfrom, rto;
@@ -1187,7 +1254,7 @@ void Position::do_castle_move(Move m)
 /// UndoInfo object, which has been initialized in Position::do_move, is
 /// used to store the captured piece (if any).
 
-void Position::do_promotion_move(Move m, UndoInfo &u)
+void Position::do_promotion_move(const Move m, UndoInfo &u)
 {
     Color us, them;
     Square from, to;
@@ -1309,7 +1376,7 @@ void Position::do_promotion_move(Move m, UndoInfo &u)
 /// the captured piece is always a pawn, we don't need to pass an UndoInfo
 /// object in which to store the captured piece.
 
-void Position::do_ep_move(Move m)
+void Position::do_ep_move(const Move m)
 {
     Color us, them;
     Square from, to, capsq;
@@ -1394,7 +1461,7 @@ void Position::do_ep_move(Move m)
 /// important that Position::undo_move is called with the same move and UndoInfo
 /// object as the earlier call to Position::do_move.
 
-void Position::undo_move(Move m, const UndoInfo &u)
+void Position::undo_move(const Move m, const UndoInfo &u)
 {
     assert(this->is_ok());
     assert(move_is_ok(m));
@@ -1478,7 +1545,7 @@ void Position::undo_move(Move m, const UndoInfo &u)
 /// castling moves are encoded as "king captures friendly rook" moves, for
 /// instance white short castling in a non-Chess960 game is encoded as e1h1.
 
-void Position::undo_castle_move(Move m)
+void Position::undo_castle_move(const Move m)
 {
     Color us, them;
     Square kfrom, kto, rfrom, rto;
@@ -1545,7 +1612,7 @@ void Position::undo_castle_move(Move m)
 /// function.  The UndoInfo object, which has been initialized in
 /// Position::do_move, is used to put back the captured piece (if any).
 
-void Position::undo_promotion_move(Move m, const UndoInfo &u)
+void Position::undo_promotion_move(const Move m, const UndoInfo &u)
 {
     Color us, them;
     Square from, to;
@@ -1623,7 +1690,7 @@ void Position::undo_promotion_move(Move m, const UndoInfo &u)
 /// the captured piece is always a pawn, we don't need to pass an UndoInfo
 /// object from which to retrieve the captured piece.
 
-void Position::undo_ep_move(Move m)
+void Position::undo_ep_move(const Move m)
 {
     Color us, them;
     Square from, to, capsq;
@@ -1740,7 +1807,7 @@ void Position::undo_null_move(const UndoInfo &u)
 /// 'from' and a 'to' square.  The function does not yet understand promotions
 /// or en passant captures.
 
-int Position::see(Square from, Square to) const
+int Position::see(const Square from, const Square to) const
 {
     // Approximate material values, with pawn = 1:
     static const int seeValues[18] = {0, 1, 3, 3, 5, 10, 100, 0, 0, 1, 3, 3, 5, 10, 100, 0, 0, 0};
@@ -1829,7 +1896,7 @@ int Position::see(Square from, Square to) const
     return swapList[0];
 }
 
-int Position::see(Move m) const
+int Position::see(const Move m) const
 {
     assert(move_is_ok(m));
     return this->see(move_from(m), move_to(m));
@@ -1885,7 +1952,7 @@ void Position::reset_game_ply()
 /// Position::put_piece() puts a piece on the given square of the board,
 /// updating the board array, bitboards, and piece counts.
 
-void Position::put_piece(Piece p, Square s)
+void Position::put_piece(const Piece p, const Square s)
 {
     Color c = color_of_piece(p);
     PieceType pt = type_of_piece(p);
@@ -1907,7 +1974,7 @@ void Position::put_piece(Piece p, Square s)
 /// Position::allow_oo() gives the given side the right to castle kingside.
 /// Used when setting castling rights during parsing of FEN strings.
 
-void Position::allow_oo(Color c)
+void Position::allow_oo(const Color c)
 {
     castleRights |= (1 + int(c));
 }
@@ -1915,7 +1982,7 @@ void Position::allow_oo(Color c)
 /// Position::allow_ooo() gives the given side the right to castle queenside.
 /// Used when setting castling rights during parsing of FEN strings.
 
-void Position::allow_ooo(Color c)
+void Position::allow_ooo(const Color c)
 {
     castleRights |= (4 + 4 * int(c));
 }
@@ -2039,7 +2106,7 @@ Value Position::compute_eg_value() const
 /// incrementally during the search, this function is only used while
 /// initializing a new Position object.
 
-Value Position::compute_non_pawn_material(Color c) const
+Value Position::compute_non_pawn_material(const Color c) const
 {
     Value result = Value(0);
     Square s;
@@ -2096,7 +2163,7 @@ bool Position::is_draw() const
 /// from the current position.  This function is quite slow, but it doesn't
 /// matter, because it is currently only called from PV nodes, which are rare.
 
-bool Position::has_mate_threat(Color c)
+bool Position::has_mate_threat(const Color c)
 {
     const Color stm = this->side_to_move();
 
@@ -2167,87 +2234,18 @@ void Position::init_zobrist()
 
 void Position::init_piece_square_tables()
 {
-    int r = get_option_value_int("Randomness"), i;
-    for (const auto s : GetAllSquaresRange()) {
-        for (Piece p = WP; p <= WK; p++) {
-            i = (r == 0) ? 0 : (genRand->genrand_uint32() % (r * 2) - r);
-            MgPieceSquareTable[p][s] = Value(MgPST[p][s] + i);
-            EgPieceSquareTable[p][s] = Value(EgPST[p][s] + i);
-        }
+    const int r = get_option_value_int("Randomness");
+    for (const auto [s, p] :
+         std::views::cartesian_product(GetAllSquaresRange(), GetAllWhitePiecesRange())) {
+        const int i = (r == 0) ? 0 : (genRand->genrand_uint32() % (r * 2) - r);
+        MgPieceSquareTable[p][s] = Value(MgPST[p][s] + i);
+        EgPieceSquareTable[p][s] = Value(EgPST[p][s] + i);
     }
-    for (const auto s : GetAllSquaresRange()) {
-        for (Piece p = BP; p <= BK; p++) {
-            MgPieceSquareTable[p][s] = -MgPieceSquareTable[p - 8][flip_square(s)];
-            EgPieceSquareTable[p][s] = -EgPieceSquareTable[p - 8][flip_square(s)];
-        }
+    for (const auto [s, p] :
+         std::views::cartesian_product(GetAllSquaresRange(), GetAllBlackPiecesRange())) {
+        MgPieceSquareTable[p][s] = -MgPieceSquareTable[p - 8][flip_square(s)];
+        EgPieceSquareTable[p][s] = -EgPieceSquareTable[p - 8][flip_square(s)];
     }
-}
-
-/// Position::flipped_copy() makes a copy of the input position, but with
-/// the white and black sides reversed.  This is only useful for debugging,
-/// especially for finding evaluation symmetry bugs.
-
-void Position::flipped_copy(const Position &pos)
-{
-    assert(pos.is_ok());
-
-    this->clear();
-
-    // Board
-    for (const auto s : GetAllSquaresRange()) {
-        if (!pos.square_is_empty(s)) {
-            this->put_piece(Piece(int(pos.piece_on(s)) ^ 8), flip_square(s));
-        }
-    }
-
-    // Side to move
-    sideToMove = opposite_color(pos.side_to_move());
-
-    // Castling rights
-    if (pos.can_castle_kingside(WHITE))
-        this->allow_oo(BLACK);
-    if (pos.can_castle_queenside(WHITE))
-        this->allow_ooo(BLACK);
-    if (pos.can_castle_kingside(BLACK))
-        this->allow_oo(WHITE);
-    if (pos.can_castle_queenside(BLACK))
-        this->allow_ooo(WHITE);
-
-    initialKFile = pos.initialKFile;
-    initialKRFile = pos.initialKRFile;
-    initialQRFile = pos.initialQRFile;
-
-    for (const auto sq : GetAllSquaresRange()) {
-        castleRightsMask[sq] = ALL_CASTLES;
-    }
-    castleRightsMask[make_square(initialKFile, RANK_1)] ^= (WHITE_OO | WHITE_OOO);
-    castleRightsMask[make_square(initialKFile, RANK_8)] ^= (BLACK_OO | BLACK_OOO);
-    castleRightsMask[make_square(initialKRFile, RANK_1)] ^= WHITE_OO;
-    castleRightsMask[make_square(initialKRFile, RANK_8)] ^= BLACK_OO;
-    castleRightsMask[make_square(initialQRFile, RANK_1)] ^= WHITE_OOO;
-    castleRightsMask[make_square(initialQRFile, RANK_8)] ^= BLACK_OOO;
-
-    // En passant square
-    if (pos.epSquare != SQ_NONE)
-        epSquare = flip_square(pos.epSquare);
-
-    // Checkers
-    this->find_checkers();
-
-    // Hash keys
-    key = this->compute_key();
-    pawnKey = this->compute_pawn_key();
-    materialKey = this->compute_material_key();
-
-    // Incremental scores
-    mgValue = this->compute_mg_value();
-    egValue = this->compute_eg_value();
-
-    // Material
-    npMaterial[WHITE] = this->compute_non_pawn_material(WHITE);
-    npMaterial[BLACK] = this->compute_non_pawn_material(BLACK);
-
-    assert(this->is_ok());
 }
 
 /// Position::is_ok() performs some consitency checks for the position object.

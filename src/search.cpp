@@ -2288,10 +2288,11 @@ bool split(const Position &p,
     splitPoint->mp = mp;
     splitPoint->moves = *moves;
     splitPoint->cpus = 1;
-    splitPoint->pos.copy(p);
+    splitPoint->pos = p;
     splitPoint->parentSstack = sstck;
-    for (i = 0; i < ActiveThreads; i++)
+    for (i = 0; i < ActiveThreads; i++) {
         splitPoint->slaves[i] = 0;
+    }
 
     // Copy the current position and the search stack to the master thread:
     std::memcpy(splitPoint->sstack[master], sstck, (ply + 1) * sizeof(SearchStack));

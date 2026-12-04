@@ -221,7 +221,7 @@ void handle_command(const std::string &command)
         RootPosition.print();
     else if (s == "flip") {
         Position p(RootPosition);
-        RootPosition.flipped_copy(p);
+        RootPosition = *p.clone_flipped().get();
     } else if (s == "eval") {
         EvalInfo ei;
         std::cout << "Incremental mg: " << RootPosition.mg_value() << std::endl;

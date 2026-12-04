@@ -32,6 +32,9 @@
 #include "square.h"
 #include "types.h"
 #include "value.h"
+#include <array>
+#include <memory>
+#include <string>
 
 namespace Glaurung {
 
@@ -109,8 +112,8 @@ class Position
 
 public:
     // Constructors
-    Position();
-    Position(const Position &pos);
+    Position() = default;
+    Position(const Position &pos) = default;
     Position(const std::string &fen);
 
     // Text input/output
@@ -119,8 +122,8 @@ public:
     void print() const;
 
     // Copying
-    void copy(const Position &pos);
-    void flipped_copy(const Position &pos);
+    std::unique_ptr<Position> clone() const;
+    std::unique_ptr<Position> clone_flipped() const;
 
     // The piece on a given square
     Piece piece_on(Square s) const;
@@ -137,9 +140,9 @@ public:
     // Bitboard representation of the position
     Bitboard empty_squares() const;
     Bitboard occupied_squares() const;
-    Bitboard pieces_of_color(Color c) const;
-    Bitboard pieces_of_type(PieceType pt) const;
-    Bitboard pieces_of_color_and_type(Color c, PieceType pt) const;
+    Bitboard pieces_of_color(const Color c) const;
+    Bitboard pieces_of_type(const PieceType pt) const;
+    Bitboard pieces_of_color_and_type(const Color c, const PieceType pt) const;
     Bitboard pawns() const;
     Bitboard knights() const;
     Bitboard bishops() const;
@@ -149,113 +152,111 @@ public:
     Bitboard rooks_and_queens() const;
     Bitboard bishops_and_queens() const;
     Bitboard sliders() const;
-    Bitboard pawns(Color c) const;
-    Bitboard knights(Color c) const;
-    Bitboard bishops(Color c) const;
-    Bitboard rooks(Color c) const;
-    Bitboard queens(Color c) const;
-    Bitboard kings(Color c) const;
-    Bitboard rooks_and_queens(Color c) const;
-    Bitboard bishops_and_queens(Color c) const;
-    Bitboard sliders_of_color(Color c) const;
+    Bitboard pawns(const Color c) const;
+    Bitboard knights(const Color c) const;
+    Bitboard bishops(const Color c) const;
+    Bitboard rooks(const Color c) const;
+    Bitboard queens(const Color c) const;
+    Bitboard kings(const Color c) const;
+    Bitboard rooks_and_queens(const Color c) const;
+    Bitboard bishops_and_queens(const Color c) const;
+    Bitboard sliders_of_color(const Color c) const;
 
     // Number of pieces of each color and type
-    int piece_count(Color c, PieceType pt) const;
-    int pawn_count(Color c) const;
-    int knight_count(Color c) const;
-    int bishop_count(Color c) const;
-    int rook_count(Color c) const;
-    int queen_count(Color c) const;
+    int piece_count(const Color c, const PieceType pt) const;
+    int pawn_count(const Color c) const;
+    int knight_count(const Color c) const;
+    int bishop_count(const Color c) const;
+    int rook_count(const Color c) const;
+    int queen_count(const Color c) const;
 
     // The en passant square:
     Square ep_square() const;
 
     // Current king position for each color
-    Square king_square(Color c) const;
+    Square king_square(const Color c) const;
 
     // Castling rights.
-    bool can_castle_kingside(Color c) const;
-    bool can_castle_queenside(Color c) const;
-    bool can_castle(Color c) const;
-    Square initial_kr_square(Color c) const;
-    Square initial_qr_square(Color c) const;
+    bool can_castle_kingside(const Color c) const;
+    bool can_castle_queenside(const Color c) const;
+    bool can_castle(const Color c) const;
+    Square initial_kr_square(const Color c) const;
+    Square initial_qr_square(const Color c) const;
 
     // Attack bitboards
-    Bitboard sliding_attacks(Square s, queenAttackRayUndirected d) const;
-    Bitboard ray_attacks(Square s, queenAttackRay d) const;
-    Bitboard pawn_attacks(Color c, Square s) const;
-    Bitboard white_pawn_attacks(Square s) const;
-    Bitboard black_pawn_attacks(Square s) const;
-    Bitboard knight_attacks(Square s) const;
-    Bitboard bishop_attacks(Square s) const;
-    Bitboard rook_attacks(Square s) const;
-    Bitboard queen_attacks(Square s) const;
-    Bitboard king_attacks(Square s) const;
+    Bitboard pawn_attacks(const Color c, const Square s) const;
+    Bitboard white_pawn_attacks(const Square s) const;
+    Bitboard black_pawn_attacks(const Square s) const;
+    Bitboard knight_attacks(const Square s) const;
+    Bitboard bishop_attacks(const Square s) const;
+    Bitboard rook_attacks(const Square s) const;
+    Bitboard queen_attacks(const Square s) const;
+    Bitboard king_attacks(const Square s) const;
 
     // Bitboards for pinned pieces and discovered check candidates
-    Bitboard discovered_check_candidates(Color c) const;
-    Bitboard pinned_pieces(Color c) const;
+    Bitboard discovered_check_candidates(const Color c) const;
+    Bitboard pinned_pieces(const Color c) const;
 
     // Checking pieces
     Bitboard checkers() const;
 
     // Piece lists:
-    Square piece_list(Color c, PieceType pt, int index) const;
-    Square pawn_list(Color c, int index) const;
-    Square knight_list(Color c, int index) const;
-    Square bishop_list(Color c, int index) const;
-    Square rook_list(Color c, int index) const;
-    Square queen_list(Color c, int index) const;
+    Square piece_list(const Color c, const PieceType pt, const int index) const;
+    Square pawn_list(const Color c, const int index) const;
+    Square knight_list(const Color c, const int index) const;
+    Square bishop_list(const Color c, const int index) const;
+    Square rook_list(const Color c, const int index) const;
+    Square queen_list(const Color c, const int index) const;
 
     // Attack information for a given square
-    bool square_is_attacked(Square s, Color c) const;
-    Bitboard attacks_to(Square s) const;
-    Bitboard attacks_to(Square s, Color c) const;
+    bool square_is_attacked(const Square s, const Color c) const;
+    Bitboard attacks_to(const Square s) const;
+    Bitboard attacks_to(const Square s, const Color c) const;
     bool is_check() const;
-    bool piece_attacks_square(Square f, Square t) const;
-    bool white_pawn_attacks_square(Square f, Square t) const;
-    bool black_pawn_attacks_square(Square f, Square t) const;
-    bool knight_attacks_square(Square f, Square t) const;
-    bool bishop_attacks_square(Square f, Square t) const;
-    bool rook_attacks_square(Square f, Square t) const;
-    bool queen_attacks_square(Square f, Square t) const;
-    bool king_attacks_square(Square f, Square t) const;
+    bool piece_attacks_square(const Square f, const Square t) const;
+    bool white_pawn_attacks_square(const Square f, const Square t) const;
+    bool black_pawn_attacks_square(const Square f, const Square t) const;
+    bool knight_attacks_square(const Square f, const Square t) const;
+    bool bishop_attacks_square(const Square f, const Square t) const;
+    bool rook_attacks_square(const Square f, const Square t) const;
+    bool queen_attacks_square(const Square f, const Square t) const;
+    bool king_attacks_square(const Square f, const Square t) const;
 
     // Properties of moves
-    bool move_is_legal(Move m) const;
-    bool move_is_legal(Move m, Bitboard pinned) const;
-    bool move_is_check(Move m) const;
-    bool move_is_check(Move m, Bitboard dcCandidates) const;
-    bool move_is_capture(Move m) const;
-    bool move_is_pawn_push_to_7th(Move m) const;
-    bool move_is_passed_pawn_push(Move m) const;
-    bool move_was_passed_pawn_push(Move m) const;
-    bool move_attacks_square(Move m, Square s) const;
+    bool move_is_legal(const Move m) const;
+    bool move_is_legal(const Move m, const Bitboard pinned) const;
+    bool move_is_check(const Move m) const;
+    bool move_is_check(const Move m, const Bitboard dcCandidates) const;
+    bool move_is_capture(const Move m) const;
+    bool move_is_pawn_push_to_7th(const Move m) const;
+    bool move_is_passed_pawn_push(const Move m) const;
+    bool move_was_passed_pawn_push(const Move m) const;
+    bool move_attacks_square(const Move m, const Square s) const;
 
     // Information about pawns
-    bool pawn_is_passed(Color c, Square s) const;
-    bool pawn_is_isolated(Color c, Square s) const;
-    bool pawn_is_doubled(Color c, Square s) const;
+    bool pawn_is_passed(const Color c, const Square s) const;
+    bool pawn_is_isolated(const Color c, const Square s) const;
+    bool pawn_is_doubled(const Color c, const Square s) const;
 
     // Open and half-open files
-    bool file_is_open(File f) const;
-    bool file_is_half_open(Color c, File f) const;
+    bool file_is_open(const File f) const;
+    bool file_is_half_open(const Color c, const File f) const;
 
     // Weak squares
-    bool square_is_weak(Square s, Color c) const;
+    bool square_is_weak(const Square s, const Color c) const;
 
     // Doing and undoing moves
     void backup(UndoInfo &u) const;
     void restore(const UndoInfo &u);
-    void do_move(Move m, UndoInfo &u);
+    void do_move(const Move m, UndoInfo &u);
     void do_move(Move m, UndoInfo &u, Bitboard dcCandidates);
-    void undo_move(Move m, const UndoInfo &u);
+    void undo_move(const Move m, const UndoInfo &u);
     void do_null_move(UndoInfo &u);
     void undo_null_move(const UndoInfo &u);
 
     // Static exchange evaluation
-    int see(Square from, Square to) const;
-    int see(Move m) const;
+    int see(const Square from, const Square to) const;
+    int see(const Move m) const;
 
     // Accessing hash keys
     Key get_key() const;
@@ -265,7 +266,7 @@ public:
     // Incremental evaluation
     Value mg_value() const;
     Value eg_value() const;
-    Value non_pawn_material(Color c) const;
+    Value non_pawn_material(const Color c) const;
     Phase game_phase() const;
 
     // Game termination checks
@@ -273,14 +274,14 @@ public:
     bool is_draw() const;
 
     // Check if one side threatens a mate in one
-    bool has_mate_threat(Color c);
+    bool has_mate_threat(const Color c);
 
     // Number of plies since the last non-reversible move
     int rule_50_counter() const;
 
     // Other properties of the position
     bool opposite_colored_bishops() const;
-    bool has_pawn_on_7th(Color c) const;
+    bool has_pawn_on_7th(const Color c) const;
 
     // Reset the gamePly variable to 0
     void reset_game_ply();
@@ -295,17 +296,17 @@ public:
 private:
     // Initialization helper functions (used while setting up a position)
     void clear();
-    void put_piece(Piece p, Square s);
-    void allow_oo(Color c);
-    void allow_ooo(Color c);
+    void put_piece(const Piece p, const Square s);
+    void allow_oo(const Color c);
+    void allow_ooo(const Color c);
 
     // Helper functions for doing and undoing moves
-    void do_castle_move(Move m);
-    void do_promotion_move(Move m, UndoInfo &u);
-    void do_ep_move(Move m);
-    void undo_castle_move(Move m);
-    void undo_promotion_move(Move m, const UndoInfo &u);
-    void undo_ep_move(Move m);
+    void do_castle_move(const Move m);
+    void do_promotion_move(const Move m, UndoInfo &u);
+    void do_ep_move(const Move m);
+    void undo_castle_move(const Move m);
+    void undo_promotion_move(const Move m, const UndoInfo &u);
+    void undo_ep_move(const Move m);
     void find_checkers();
 
     // Computing hash keys from scratch (for initialization and debugging)
@@ -314,38 +315,45 @@ private:
     Key compute_material_key() const;
 
     // Computing incremental evaluation scores and material counts
-    Value mg_pst(Color c, PieceType pt, Square s) const;
-    Value eg_pst(Color c, PieceType pt, Square s) const;
+    Value mg_pst(const Color c, const PieceType pt, const Square s) const;
+    Value eg_pst(const Color c, const PieceType pt, const Square s) const;
     Value compute_mg_value() const;
     Value compute_eg_value() const;
-    Value compute_non_pawn_material(Color c) const;
+    Value compute_non_pawn_material(const Color c) const;
 
     // Bitboards
-    Bitboard byColorBB[2], byTypeBB[8];
-    Bitboard checkersBB;
+    std::array<Bitboard, 2> byColorBB{};
+    std::array<Bitboard, 8> byTypeBB{};
+    Bitboard checkersBB{};
 
     // Board
-    Piece board[64];
+    std::array<Piece, 64> board{};
 
     // Piece counts
-    int pieceCount[2][8]; // [color][pieceType]
+    std::array<std::array<int, 8>, 2> pieceCount{}; // [color][pieceType]
 
     // Piece lists
-    Square pieceList[2][8][16]; // [color][pieceType][index]
-    int index[64];
+    std::array<std::array<std::array<Square, 16>, 8>, 2> pieceList{}; // [color][pieceType][index]
+    std::array<int, 64> index{};
 
     // Other info
-    Color sideToMove;
-    int castleRights;
-    File initialKFile, initialKRFile, initialQRFile;
-    Square epSquare;
-    Square kingSquare[2];
-    Move lastMove;
-    Key key, pawnKey, materialKey, history[MaxGameLength];
-    int rule50, gamePly;
+    Color sideToMove{};
+    int castleRights{};
+    File initialKFile{};
+    File initialKRFile{};
+    File initialQRFile{};
+    Square epSquare{};
+    std::array<Square, 2> kingSquare{};
+    Move lastMove{};
+    Key key{};
+    Key pawnKey{};
+    Key materialKey{};
+    std::array<Key, MaxGameLength> history{};
+    int rule50{};
+    int gamePly{};
     Value mgValue{VALUE_NONE};
     Value egValue{VALUE_NONE};
-    Value npMaterial[2];
+    std::array<Value, 2> npMaterial{};
 
     // Static variables
     static int castleRightsMask[64];
@@ -412,17 +420,17 @@ inline Bitboard Position::empty_squares() const
     return ~(this->occupied_squares());
 }
 
-inline Bitboard Position::pieces_of_color(Color c) const
+inline Bitboard Position::pieces_of_color(const Color c) const
 {
     return byColorBB[c];
 }
 
-inline Bitboard Position::pieces_of_type(PieceType pt) const
+inline Bitboard Position::pieces_of_type(const PieceType pt) const
 {
     return byTypeBB[pt];
 }
 
-inline Bitboard Position::pieces_of_color_and_type(Color c, PieceType pt) const
+inline Bitboard Position::pieces_of_color_and_type(const Color c, const PieceType pt) const
 {
     return this->pieces_of_color(c) & this->pieces_of_type(pt);
 }
@@ -472,107 +480,107 @@ inline Bitboard Position::sliders() const
     return this->bishops() | this->queens() | this->rooks();
 }
 
-inline Bitboard Position::pawns(Color c) const
+inline Bitboard Position::pawns(const Color c) const
 {
     return this->pieces_of_color_and_type(c, PAWN);
 }
 
-inline Bitboard Position::knights(Color c) const
+inline Bitboard Position::knights(const Color c) const
 {
     return this->pieces_of_color_and_type(c, KNIGHT);
 }
 
-inline Bitboard Position::bishops(Color c) const
+inline Bitboard Position::bishops(const Color c) const
 {
     return this->pieces_of_color_and_type(c, BISHOP);
 }
 
-inline Bitboard Position::rooks(Color c) const
+inline Bitboard Position::rooks(const Color c) const
 {
     return this->pieces_of_color_and_type(c, ROOK);
 }
 
-inline Bitboard Position::queens(Color c) const
+inline Bitboard Position::queens(const Color c) const
 {
     return this->pieces_of_color_and_type(c, QUEEN);
 }
 
-inline Bitboard Position::kings(Color c) const
+inline Bitboard Position::kings(const Color c) const
 {
     return this->pieces_of_color_and_type(c, KING);
 }
 
-inline Bitboard Position::rooks_and_queens(Color c) const
+inline Bitboard Position::rooks_and_queens(const Color c) const
 {
     return this->rooks_and_queens() & this->pieces_of_color(c);
 }
 
-inline Bitboard Position::bishops_and_queens(Color c) const
+inline Bitboard Position::bishops_and_queens(const Color c) const
 {
     return this->bishops_and_queens() & this->pieces_of_color(c);
 }
 
-inline Bitboard Position::sliders_of_color(Color c) const
+inline Bitboard Position::sliders_of_color(const Color c) const
 {
     return this->sliders() & this->pieces_of_color(c);
 }
 
-inline int Position::piece_count(Color c, PieceType pt) const
+inline int Position::piece_count(const Color c, const PieceType pt) const
 {
     return pieceCount[c][pt];
 }
 
-inline int Position::pawn_count(Color c) const
+inline int Position::pawn_count(const Color c) const
 {
     return this->piece_count(c, PAWN);
 }
 
-inline int Position::knight_count(Color c) const
+inline int Position::knight_count(const Color c) const
 {
     return this->piece_count(c, KNIGHT);
 }
 
-inline int Position::bishop_count(Color c) const
+inline int Position::bishop_count(const Color c) const
 {
     return this->piece_count(c, BISHOP);
 }
 
-inline int Position::rook_count(Color c) const
+inline int Position::rook_count(const Color c) const
 {
     return this->piece_count(c, ROOK);
 }
 
-inline int Position::queen_count(Color c) const
+inline int Position::queen_count(const Color c) const
 {
     return this->piece_count(c, QUEEN);
 }
 
-inline Square Position::piece_list(Color c, PieceType pt, int index) const
+inline Square Position::piece_list(const Color c, const PieceType pt, const int index) const
 {
     return pieceList[c][pt][index];
 }
 
-inline Square Position::pawn_list(Color c, int index) const
+inline Square Position::pawn_list(const Color c, const int index) const
 {
     return this->piece_list(c, PAWN, index);
 }
 
-inline Square Position::knight_list(Color c, int index) const
+inline Square Position::knight_list(const Color c, const int index) const
 {
     return this->piece_list(c, KNIGHT, index);
 }
 
-inline Square Position::bishop_list(Color c, int index) const
+inline Square Position::bishop_list(const Color c, const int index) const
 {
     return this->piece_list(c, BISHOP, index);
 }
 
-inline Square Position::rook_list(Color c, int index) const
+inline Square Position::rook_list(const Color c, const int index) const
 {
     return this->piece_list(c, ROOK, index);
 }
 
-inline Square Position::queen_list(Color c, int index) const
+inline Square Position::queen_list(const Color c, const int index) const
 {
     return this->piece_list(c, QUEEN, index);
 }
@@ -582,72 +590,72 @@ inline Square Position::ep_square() const
     return epSquare;
 }
 
-inline Square Position::king_square(Color c) const
+inline Square Position::king_square(const Color c) const
 {
     return kingSquare[c];
 }
 
-inline bool Position::can_castle_kingside(Color side) const
+inline bool Position::can_castle_kingside(const Color side) const
 {
     return castleRights & (1 + int(side));
 }
 
-inline bool Position::can_castle_queenside(Color side) const
+inline bool Position::can_castle_queenside(const Color side) const
 {
     return castleRights & (4 + 4 * int(side));
 }
 
-inline bool Position::can_castle(Color side) const
+inline bool Position::can_castle(const Color side) const
 {
     return can_castle_kingside(side) || can_castle_queenside(side);
 }
 
-inline Square Position::initial_kr_square(Color c) const
+inline Square Position::initial_kr_square(const Color c) const
 {
     return relative_square(c, make_square(initialKRFile, RANK_1));
 }
 
-inline Square Position::initial_qr_square(Color c) const
+inline Square Position::initial_qr_square(const Color c) const
 {
     return relative_square(c, make_square(initialQRFile, RANK_1));
 }
 
-inline Bitboard Position::pawn_attacks(Color c, Square s) const
+inline Bitboard Position::pawn_attacks(const Color c, const Square s) const
 {
     return StepAttackBB[pawn_of_color(c)][s];
 }
 
-inline Bitboard Position::white_pawn_attacks(Square s) const
+inline Bitboard Position::white_pawn_attacks(const Square s) const
 {
     return this->pawn_attacks(WHITE, s);
 }
 
-inline Bitboard Position::black_pawn_attacks(Square s) const
+inline Bitboard Position::black_pawn_attacks(const Square s) const
 {
     return this->pawn_attacks(BLACK, s);
 }
 
-inline Bitboard Position::knight_attacks(Square s) const
+inline Bitboard Position::knight_attacks(const Square s) const
 {
     return StepAttackBB[KNIGHT][s];
 }
 
-inline Bitboard Position::rook_attacks(Square s) const
+inline Bitboard Position::rook_attacks(const Square s) const
 {
     return rook_attacks_bb(s, this->occupied_squares());
 }
 
-inline Bitboard Position::bishop_attacks(Square s) const
+inline Bitboard Position::bishop_attacks(const Square s) const
 {
     return bishop_attacks_bb(s, this->occupied_squares());
 }
 
-inline Bitboard Position::queen_attacks(Square s) const
+inline Bitboard Position::queen_attacks(const Square s) const
 {
     return this->rook_attacks(s) | this->bishop_attacks(s);
 }
 
-inline Bitboard Position::king_attacks(Square s) const
+inline Bitboard Position::king_attacks(const Square s) const
 {
     return StepAttackBB[KING][s];
 }
@@ -662,67 +670,67 @@ inline bool Position::is_check() const
     return this->checkers() != EmptyBoardBB;
 }
 
-inline bool Position::white_pawn_attacks_square(Square f, Square t) const
+inline bool Position::white_pawn_attacks_square(const Square f, const Square t) const
 {
     return bit_is_set(this->white_pawn_attacks(f), t);
 }
 
-inline bool Position::black_pawn_attacks_square(Square f, Square t) const
+inline bool Position::black_pawn_attacks_square(const Square f, const Square t) const
 {
     return bit_is_set(this->black_pawn_attacks(f), t);
 }
 
-inline bool Position::knight_attacks_square(Square f, Square t) const
+inline bool Position::knight_attacks_square(const Square f, const Square t) const
 {
     return bit_is_set(this->knight_attacks(f), t);
 }
 
-inline bool Position::bishop_attacks_square(Square f, Square t) const
+inline bool Position::bishop_attacks_square(const Square f, const Square t) const
 {
     return bit_is_set(this->bishop_attacks(f), t);
 }
 
-inline bool Position::rook_attacks_square(Square f, Square t) const
+inline bool Position::rook_attacks_square(const Square f, const Square t) const
 {
     return bit_is_set(this->rook_attacks(f), t);
 }
 
-inline bool Position::queen_attacks_square(Square f, Square t) const
+inline bool Position::queen_attacks_square(const Square f, const Square t) const
 {
     return bit_is_set(this->queen_attacks(f), t);
 }
 
-inline bool Position::king_attacks_square(Square f, Square t) const
+inline bool Position::king_attacks_square(const Square f, const Square t) const
 {
     return bit_is_set(this->king_attacks(f), t);
 }
 
-inline bool Position::pawn_is_passed(Color c, Square s) const
+inline bool Position::pawn_is_passed(const Color c, const Square s) const
 {
     return !(this->pawns(opposite_color(c)) & passed_pawn_mask(c, s));
 }
 
-inline bool Position::pawn_is_isolated(Color c, Square s) const
+inline bool Position::pawn_is_isolated(const Color c, const Square s) const
 {
     return !(this->pawns(c) & neighboring_files_bb(s));
 }
 
-inline bool Position::pawn_is_doubled(Color c, Square s) const
+inline bool Position::pawn_is_doubled(const Color c, const Square s) const
 {
     return this->pawns(c) & squares_behind(c, s);
 }
 
-inline bool Position::file_is_open(File f) const
+inline bool Position::file_is_open(const File f) const
 {
     return !(this->pawns() & file_bb(f));
 }
 
-inline bool Position::file_is_half_open(Color c, File f) const
+inline bool Position::file_is_half_open(const Color c, const File f) const
 {
     return !(this->pawns(c) & file_bb(f));
 }
 
-inline bool Position::square_is_weak(Square s, Color c) const
+inline bool Position::square_is_weak(const Square s, const Color c) const
 {
     return !(this->pawns(c) & outpost_mask(opposite_color(c), s));
 }
@@ -742,12 +750,12 @@ inline Key Position::get_material_key() const
     return materialKey;
 }
 
-inline Value Position::mg_pst(Color c, PieceType pt, Square s) const
+inline Value Position::mg_pst(const Color c, const PieceType pt, const Square s) const
 {
     return MgPieceSquareTable[piece_of_color_and_type(c, pt)][s];
 }
 
-inline Value Position::eg_pst(Color c, PieceType pt, Square s) const
+inline Value Position::eg_pst(const Color c, const PieceType pt, const Square s) const
 {
     return EgPieceSquareTable[piece_of_color_and_type(c, pt)][s];
 }
@@ -762,7 +770,7 @@ inline Value Position::eg_value() const
     return egValue;
 }
 
-inline Value Position::non_pawn_material(Color c) const
+inline Value Position::non_pawn_material(const Color c) const
 {
     return npMaterial[c];
 }
@@ -786,19 +794,19 @@ inline Phase Position::game_phase() const
         return Phase(((npm - EndgameLimit) * 128) / (MidgameLimit - EndgameLimit));
 }
 
-inline bool Position::move_is_pawn_push_to_7th(Move m) const
+inline bool Position::move_is_pawn_push_to_7th(const Move m) const
 {
     Color c = this->side_to_move();
     return this->piece_on(move_from(m)) == pawn_of_color(c) && pawn_rank(c, move_to(m)) == RANK_7;
 }
 
-inline bool Position::move_is_passed_pawn_push(Move m) const
+inline bool Position::move_is_passed_pawn_push(const Move m) const
 {
     Color c = this->side_to_move();
     return this->piece_on(move_from(m)) == pawn_of_color(c) && this->pawn_is_passed(c, move_to(m));
 }
 
-inline bool Position::move_was_passed_pawn_push(Move m) const
+inline bool Position::move_was_passed_pawn_push(const Move m) const
 {
     Color c = opposite_color(this->side_to_move());
     return this->piece_on(move_to(m)) == pawn_of_color(c) && this->pawn_is_passed(c, move_to(m));
@@ -816,7 +824,7 @@ inline bool Position::opposite_colored_bishops() const
                   != square_color(this->bishop_list(BLACK, 0));
 }
 
-inline bool Position::has_pawn_on_7th(Color c) const
+inline bool Position::has_pawn_on_7th(const Color c) const
 {
     return this->pawns(c) & relative_rank_bb(c, RANK_7);
 }

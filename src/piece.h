@@ -75,6 +75,18 @@ extern const std::array<squareDeltaType, 2> PawnPush;
 //// Inline functions
 ////
 
+inline auto GetAllWhitePiecesRange()
+{
+    return std::views::iota(std::to_underlying(WP), std::to_underlying(WK) + 1)
+           | std::views::transform([](const auto &it) -> Piece { return static_cast<Piece>(it); });
+}
+
+inline auto GetAllBlackPiecesRange()
+{
+    return std::views::iota(std::to_underlying(BP), std::to_underlying(BK) + 1)
+           | std::views::transform([](const auto &it) -> Piece { return static_cast<Piece>(it); });
+}
+
 inline Piece operator+(Piece p, int i)
 {
     return Piece(int(p) + i);
