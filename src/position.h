@@ -181,8 +181,8 @@ public:
     Square initial_qr_square(Color c) const;
 
     // Attack bitboards
-    Bitboard sliding_attacks(Square s, Direction d) const;
-    Bitboard ray_attacks(Square s, SignedDirection d) const;
+    Bitboard sliding_attacks(Square s, queenAttackRayUndirected d) const;
+    Bitboard ray_attacks(Square s, queenAttackRay d) const;
     Bitboard pawn_attacks(Color c, Square s) const;
     Bitboard white_pawn_attacks(Square s) const;
     Bitboard black_pawn_attacks(Square s) const;

@@ -22,6 +22,7 @@
 
 #include "direction.h"
 #include "square.h"
+#include <algorithm>
 
 namespace Glaurung {
 
@@ -29,8 +30,8 @@ namespace Glaurung {
 //// Variables
 ////
 
-std::array<std::array<std::uint8_t, 64>, 64> DirectionTable;
-std::array<std::array<std::uint8_t, 64>, 64> SignedDirectionTable;
+std::array<std::array<queenAttackRay, 64>, 64> queenAttackRaysLookupTable;
+std::array<std::array<queenAttackRayUndirected, 64>, 64> queenAttackRaysUndirectedLookupTable;
 
 ////
 //// Functions
@@ -38,40 +39,36 @@ std::array<std::array<std::uint8_t, 64>, 64> SignedDirectionTable;
 
 void init_direction_table()
 {
-    constexpr std::array<squareDeltaType, 8> deltas = {SquareDelta::E,
-                                                       SquareDelta::W,
-                                                       SquareDelta::N,
-                                                       SquareDelta::S,
-                                                       SquareDelta::NE,
-                                                       SquareDelta::SW,
-                                                       SquareDelta::NW,
-                                                       SquareDelta::SE};
-    for (const auto [s1, s2] : GetAllSquaresCrossRange()) {
-        DirectionTable[s1][s2] = static_cast<std::uint8_t>(DIR_NONE);
-        SignedDirectionTable[s1][s2] = static_cast<std::uint8_t>(SIGNED_DIR_NONE);
-        if (s1 == s2) {
-            continue;
-        }
-        for (const auto d : GetAllSignedDirectionsRange()) {
-            const auto delta = deltas[d];
-            if (!IsSquareWithDeltaValid(s1, delta)) {
-                continue;
-            }
-            Square s3{s1};
-            Square s4{s1 + delta};
-            while ((square_distance(s4, s3) == 1) && (s4 != s2) && square_is_ok(s4)) {
-                if (!IsSquareWithDeltaValid(s4, delta)) {
-                    break;
-                }
-                s3 = s4;
-                s4 += delta;
-            }
-            if ((s4 == s2) && (square_distance(s4, s3) == 1)) {
-                SignedDirectionTable[s1][s2] = std::uint8_t(d);
-                DirectionTable[s1][s2] = std::uint8_t(d / 2);
+    std::ranges::for_each(queenAttackRaysLookupTable,
+                          [](auto &it) { it.fill(QUEEN_ATTACK_RAY_NONE); });
+
+    std::ranges::for_each(queenAttackRaysUndirectedLookupTable,
+                          [](auto &it) { it.fill(QUEEN_ATTACK_RAY_UNDIRECTED_NONE); });
+
+    for (const auto [squareFrom, ray] :
+         std::views::cartesian_product(GetAllSquaresRange(), GetAllQueenAttackRaysRange())) {
+        const auto fileFrom{square_file(squareFrom)};
+        const auto rankFrom{square_rank(squareFrom)};
+        const auto rayNeighborSquareCoordinate = queenAttackRayNeighborSquareCoordinates[ray];
+        auto fileTo{fileFrom};
+        auto rankTo{rankFrom};
+        while (true) {
+            if (IsFileWithDeltaValid(fileTo, rayNeighborSquareCoordinate.first)
+                && IsRankWithDeltaValid(rankTo, rayNeighborSquareCoordinate.second)) {
+                fileTo = fileTo + rayNeighborSquareCoordinate.first;
+                rankTo = rankTo + rayNeighborSquareCoordinate.second;
+                const auto squareTo = make_square(fileTo, rankTo);
+                queenAttackRaysLookupTable[squareFrom][squareTo] = ray;
+            } else {
                 break;
             }
         }
+    }
+
+    for (const auto [i, j] :
+         std::views::cartesian_product(std::views::iota(0, 64), std::views::iota(0, 64))) {
+        queenAttackRaysUndirectedLookupTable[i][j] = QueenAttackRayUndirect(
+            queenAttackRaysLookupTable[i][j]);
     }
 }
 

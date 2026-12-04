@@ -785,7 +785,8 @@ ScaleFactor KBPKBScalingFunction::apply(const Position &pos)
         if (pawn_rank(strongerSide, pawnSq) <= RANK_5)
             return ScaleFactor(0);
         else {
-            Bitboard ray = ray_bb(pawnSq, (strongerSide == WHITE) ? SIGNED_DIR_N : SIGNED_DIR_S);
+            Bitboard ray = ray_bb(pawnSq,
+                                  (strongerSide == WHITE) ? QUEEN_ATTACK_RAY_N : QUEEN_ATTACK_RAY_S);
             if (ray & pos.kings(weakerSide))
                 return ScaleFactor(0);
             if ((pos.bishop_attacks(weakerBishopSq) & ray)

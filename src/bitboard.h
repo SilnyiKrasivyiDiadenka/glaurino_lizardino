@@ -224,7 +224,7 @@ inline Bitboard in_front_bb(Color c, Square s)
 /// ray_bb() gives a bitboard representing all squares along the ray in a
 /// given direction from a given square.
 
-inline Bitboard ray_bb(Square s, SignedDirection d)
+inline Bitboard ray_bb(Square s, queenAttackRay d)
 {
     return RayBB[s][d];
 }

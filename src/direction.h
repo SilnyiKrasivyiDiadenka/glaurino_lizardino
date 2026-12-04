@@ -31,57 +31,99 @@ namespace Glaurung {
 //// Types
 ////
 
-enum Direction { DIR_E = 0, DIR_N = 1, DIR_NE = 2, DIR_NW = 3, DIR_NONE = 4 };
+enum queenAttackRay : std::uint8_t {
+    QUEEN_ATTACK_RAY_E,
+    QUEEN_ATTACK_RAY_W,
+    QUEEN_ATTACK_RAY_N,
+    QUEEN_ATTACK_RAY_S,
+    QUEEN_ATTACK_RAY_NE,
+    QUEEN_ATTACK_RAY_SW,
+    QUEEN_ATTACK_RAY_NW,
+    QUEEN_ATTACK_RAY_SE,
+    QUEEN_ATTACK_RAY_NONE
+};
 
-enum SignedDirection {
-    SIGNED_DIR_E = 0,
-    SIGNED_DIR_W = 1,
-    SIGNED_DIR_N = 2,
-    SIGNED_DIR_S = 3,
-    SIGNED_DIR_NE = 4,
-    SIGNED_DIR_SW = 5,
-    SIGNED_DIR_NW = 6,
-    SIGNED_DIR_SE = 7,
-    SIGNED_DIR_NONE = 8
+inline static constexpr std::array<squareDeltaType, 8>
+    queenAttackRayNeighborSquareDeltas{SquareDelta::E,
+                                       SquareDelta::W,
+                                       SquareDelta::N,
+                                       SquareDelta::S,
+                                       SquareDelta::NE,
+                                       SquareDelta::SW,
+                                       SquareDelta::NW,
+                                       SquareDelta::SE};
+
+inline static constexpr std::array<std::pair<squareDeltaType, squareDeltaType>, 8>
+    queenAttackRayNeighborSquareCoordinates{std::pair<squareDeltaType, squareDeltaType>{1, 0},
+                                            std::pair<squareDeltaType, squareDeltaType>{-1, 0},
+                                            std::pair<squareDeltaType, squareDeltaType>{0, 1},
+                                            std::pair<squareDeltaType, squareDeltaType>{0, -1},
+                                            std::pair<squareDeltaType, squareDeltaType>{1, 1},
+                                            std::pair<squareDeltaType, squareDeltaType>{-1, -1},
+                                            std::pair<squareDeltaType, squareDeltaType>{-1, 1},
+                                            std::pair<squareDeltaType, squareDeltaType>{1, -1}};
+
+enum queenAttackRayUndirected : std::uint8_t {
+    QUEEN_ATTACK_RAY_UNDIRECTED_E_W = 0,
+    QUEEN_ATTACK_RAY_UNDIRECTED_N_S = 1,
+    QUEEN_ATTACK_RAY_UNDIRECTED_SW = 2,
+    QUEEN_ATTACK_RAY_UNDIRECTED_SE = 3,
+    QUEEN_ATTACK_RAY_UNDIRECTED_NONE = 4
 };
 
 ////
 //// Variables
 ////
 
-extern std::array<std::array<std::uint8_t, 64>, 64> DirectionTable;
-extern std::array<std::array<std::uint8_t, 64>, 64> SignedDirectionTable;
+extern std::array<std::array<queenAttackRay, 64>, 64> queenAttackRaysLookupTable;
+extern std::array<std::array<queenAttackRayUndirected, 64>, 64> queenAttackRaysUndirectedLookupTable;
 
 ////
 //// Inline functions
 ////
 
-inline void operator++(Direction &d, int)
+inline queenAttackRayUndirected direction_between_squares(Square s1, Square s2)
 {
-    d = Direction(int(d) + 1);
+    return queenAttackRayUndirected(queenAttackRaysUndirectedLookupTable[s1][s2]);
 }
 
-inline void operator++(SignedDirection &d, int)
+inline queenAttackRay signed_direction_between_squares(Square s1, Square s2)
 {
-    d = SignedDirection(int(d) + 1);
+    return queenAttackRay(queenAttackRaysLookupTable[s1][s2]);
 }
 
-inline Direction direction_between_squares(Square s1, Square s2)
+inline auto GetAllQueenAttackRaysRange()
 {
-    return Direction(DirectionTable[s1][s2]);
-}
-
-inline SignedDirection signed_direction_between_squares(Square s1, Square s2)
-{
-    return SignedDirection(SignedDirectionTable[s1][s2]);
-}
-
-inline auto GetAllSignedDirectionsRange()
-{
-    return std::views::iota(std::to_underlying(SignedDirection::SIGNED_DIR_E),
-                            std::to_underlying(SignedDirection::SIGNED_DIR_NONE))
+    return std::views::iota(std::to_underlying(queenAttackRay::QUEEN_ATTACK_RAY_E),
+                            std::to_underlying(queenAttackRay::QUEEN_ATTACK_RAY_NONE))
            | std::views::transform(
-               [](const auto &it) -> SignedDirection { return static_cast<SignedDirection>(it); });
+               [](const auto &it) -> queenAttackRay { return static_cast<queenAttackRay>(it); });
+}
+
+inline queenAttackRayUndirected QueenAttackRayUndirect(const queenAttackRay qar)
+{
+    switch (qar) {
+    case QUEEN_ATTACK_RAY_E:
+        return QUEEN_ATTACK_RAY_UNDIRECTED_E_W;
+    case QUEEN_ATTACK_RAY_W:
+        return QUEEN_ATTACK_RAY_UNDIRECTED_E_W;
+    case QUEEN_ATTACK_RAY_N:
+        return QUEEN_ATTACK_RAY_UNDIRECTED_N_S;
+    case QUEEN_ATTACK_RAY_S:
+        return QUEEN_ATTACK_RAY_UNDIRECTED_N_S;
+    case QUEEN_ATTACK_RAY_NE:
+        return QUEEN_ATTACK_RAY_UNDIRECTED_SW;
+    case QUEEN_ATTACK_RAY_SW:
+        return QUEEN_ATTACK_RAY_UNDIRECTED_SW;
+    case QUEEN_ATTACK_RAY_NW:
+        return QUEEN_ATTACK_RAY_UNDIRECTED_SE;
+    case QUEEN_ATTACK_RAY_SE:
+        return QUEEN_ATTACK_RAY_UNDIRECTED_SE;
+    case QUEEN_ATTACK_RAY_NONE:
+        return QUEEN_ATTACK_RAY_UNDIRECTED_NONE;
+    }
+    assert(false);
+    return queenAttackRayUndirected{0};
 }
 
 ////

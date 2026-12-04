@@ -372,19 +372,12 @@ Bitboard sliding_attacks(int sq,
 
 void init_between_bitboards()
 {
-    constexpr std::array<squareDeltaType, 8> step = {SquareDelta::E,
-                                                     SquareDelta::W,
-                                                     SquareDelta::N,
-                                                     SquareDelta::S,
-                                                     SquareDelta::NE,
-                                                     SquareDelta::SW,
-                                                     SquareDelta::NW,
-                                                     SquareDelta::SE};
     for (const auto [s1, s2] : GetAllSquaresCrossRange()) {
         BetweenBB[s1][s2] = EmptyBoardBB;
-        const SignedDirection d = signed_direction_between_squares(s1, s2);
-        if (d != SIGNED_DIR_NONE) {
-            for (Square s3 = s1 + step[d]; s3 != s2; s3 += step[d]) {
+        const queenAttackRay d = signed_direction_between_squares(s1, s2);
+        if (d != QUEEN_ATTACK_RAY_NONE) {
+            for (Square s3 = s1 + queenAttackRayNeighborSquareDeltas[d]; s3 != s2;
+                 s3 += queenAttackRayNeighborSquareDeltas[d]) {
                 set_bit(&(BetweenBB[s1][s2]), s3);
             }
         }

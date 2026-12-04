@@ -302,6 +302,12 @@ inline bool IsFileWithDeltaValid(const File x, const int delta)
     return ((sumResult >= FILE_A) && (sumResult <= FILE_H));
 }
 
+inline bool IsRankWithDeltaValid(const Rank x, const int delta)
+{
+    const auto sumResult{static_cast<int>(x) + static_cast<int>(delta)};
+    return ((sumResult >= RANK_1) && (sumResult <= RANK_8));
+}
+
 inline auto GetAllSquaresRange()
 {
     return std::views::iota(std::to_underlying(SQ_A1), std::to_underlying(SQ_NONE))
