@@ -48,15 +48,19 @@ const int PLY_MAX_PLUS_2 = 102;
 /// search thread has its own array of SearchStack objects, indexed by the
 /// current ply.
 
-struct SearchStack
+struct SearchStackEntry
 {
-    Move pv[PLY_MAX];
-    Move currentMove;
-    Value currentMoveCaptureValue;
-    Move mateKiller, killer1, killer2;
-    Move threatMove;
-    Depth reduction;
+    MoveList pv{};
+    Move currentMove{MOVE_NONE};
+    Value currentMoveCaptureValue{VALUE_NONE};
+    Move mateKiller{MOVE_NONE};
+    Move killer1{MOVE_NONE};
+    Move killer2{MOVE_NONE};
+    Move threatMove{MOVE_NONE};
+    Depth reduction{Depth(0)};
 };
+
+typedef std::vector<SearchStackEntry> SearchStack;
 
 ////
 //// Global variables
@@ -86,7 +90,7 @@ extern void think(const Position &pos,
                   int maxDepth,
                   int maxNodes,
                   int maxTime,
-                  Move searchMoves[]);
+                  const MoveList &searchMoves);
 extern int64_t nodes_searched();
 
 } // namespace Glaurung

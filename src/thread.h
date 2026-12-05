@@ -44,21 +44,24 @@ const int THREAD_MAX = 8;
 
 struct SplitPoint
 {
-    SplitPoint *parent;
-    Position pos;
-    SearchStack sstack[THREAD_MAX][PLY_MAX];
-    SearchStack *parentSstack;
-    int ply;
-    Depth depth;
-    std::atomic<Value> alpha, beta, bestValue;
-    bool pvNode;
-    Bitboard dcCandidates;
-    int master, slaves[THREAD_MAX];
-    std::mutex mtx;
-    MovePicker *mp;
-    std::atomic<int> moves;
-    std::atomic<int> cpus;
-    std::atomic<bool> finished;
+    SplitPoint *parent{nullptr};
+    Position pos{};
+    std::array<SearchStack, THREAD_MAX> sstack{};
+    SearchStack *parentSstack{nullptr};
+    int ply{};
+    Depth depth{};
+    std::atomic<Value> alpha{};
+    std::atomic<Value> beta{};
+    std::atomic<Value> bestValue{};
+    bool pvNode{};
+    Bitboard dcCandidates{};
+    int master{};
+    std::array<int, THREAD_MAX> slaves{};
+    std::mutex mtx{};
+    MovePicker *mp{nullptr};
+    std::atomic<int> moves{};
+    std::atomic<int> cpus{};
+    std::atomic<bool> finished{};
 };
 
 struct alignas(64) Thread

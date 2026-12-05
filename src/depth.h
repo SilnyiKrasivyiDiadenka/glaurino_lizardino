@@ -19,13 +19,15 @@
 #if !defined(DEPTH_H_INCLUDED)
 #define DEPTH_H_INCLUDED
 
+#include <cstdint>
+
 namespace Glaurung {
 
 ////
 //// Types
 ////
 
-enum Depth {
+enum Depth : std::int32_t {
     DEPTH_ZERO = 0,
     DEPTH_MAX = 200 // 100 * OnePly;
 };

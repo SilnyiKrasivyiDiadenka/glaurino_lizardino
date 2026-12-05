@@ -107,7 +107,7 @@ Move move_from_string(const Position &pos, const std::string &str)
 /// print in the e1g1 notation in normal chess mode, and in e1h1 notation in
 /// Chess960 mode.
 
-const std::string move_to_string(Move move)
+const std::string move_to_string(const Move move)
 {
     std::string str;
 
@@ -141,14 +141,14 @@ const std::string move_to_string(Move move)
 
 /// Overload the << operator, to make it easier to print moves.
 
-std::ostream &operator<<(std::ostream &os, Move m)
+std::ostream &operator<<(std::ostream &os, const Move m)
 {
     return os << move_to_string(m);
 }
 
 /// move_is_ok(), for debugging.
 
-bool move_is_ok(Move m)
+bool move_is_ok(const Move m)
 {
     return square_is_ok(move_from(m)) && square_is_ok(move_to(m));
 }

@@ -82,12 +82,10 @@ MovePicker::MovePicker(const Position &p,
 
 Move MovePicker::get_next_move()
 {
-    Move move;
-
     while (true) {
         // If we already have a list of generated moves, pick the best move from
         // the list, and return it:
-        move = this->pick_move_from_list();
+        const Move move{this->pick_move_from_list()};
         if (move != MOVE_NONE) {
             assert(move_is_ok(move));
             return move;
@@ -99,7 +97,7 @@ Move MovePicker::get_next_move()
         case MovegenPhase::PH_TT_MOVE:
             if (ttMove_ != MOVE_NONE) {
                 assert(move_is_ok(ttMove_));
-                Move m = generate_move_if_legal(pos_, ttMove_, pinned_);
+                const Move m{generate_move_if_legal(pos_, ttMove_, pinned_)};
                 if (m != MOVE_NONE) {
                     assert(m == ttMove_);
                     return m;
@@ -110,7 +108,7 @@ Move MovePicker::get_next_move()
         case MovegenPhase::PH_MATE_KILLER:
             if (mateKiller_ != MOVE_NONE) {
                 assert(move_is_ok(mateKiller_));
-                Move m = generate_move_if_legal(pos_, mateKiller_, pinned_);
+                const Move m{generate_move_if_legal(pos_, mateKiller_, pinned_)};
                 if (m != MOVE_NONE) {
                     assert(m == mateKiller_);
                     return m;
@@ -174,15 +172,14 @@ Move MovePicker::get_next_move()
 
 Move MovePicker::get_next_move(std::mutex &mtx)
 {
-    Move m;
-
     std::lock_guard<std::mutex> lock(mtx);
     if (finished_) {
         return MOVE_NONE;
     }
-    m = this->get_next_move();
-    if (m == MOVE_NONE)
+    const Move m{this->get_next_move()};
+    if (m == MOVE_NONE) {
         finished_ = true;
+    }
 
     return m;
 }
@@ -232,7 +229,7 @@ void MovePicker::score_captures()
 void MovePicker::score_noncaptures()
 {
     for (auto &it : moves_) {
-        const Move m = it.move;
+        const Move m{it.move};
         if (m == killer1_) {
             it.score = HistoryMax + 2;
         } else if (m == killer2_) {
@@ -246,7 +243,7 @@ void MovePicker::score_noncaptures()
 void MovePicker::score_evasions()
 {
     for (auto &it : moves_) {
-        const Move m = it.move;
+        const Move m{it.move};
         if (m == ttMove_) {
             it.score = 2 * HistoryMax;
         } else if (!pos_.square_is_empty(move_to(m))) {
@@ -262,7 +259,7 @@ void MovePicker::score_qcaptures()
 {
     // Use MVV/LVA ordering.
     for (auto &it : moves_) {
-        const Move m = it.move;
+        const Move m{it.move};
         if (move_promotion(m)) {
             it.score = QueenValueMidgame;
         } else {
@@ -327,7 +324,7 @@ Move MovePicker::pick_move_from_list()
                     }
                     if (bestScoreFound) { // Found a good capture
                         std::swap(moves_[movesPicked_], moves_[bestIndex]);
-                        const Move move = moves_[movesPicked_++].move;
+                        const Move move{moves_[movesPicked_++].move};
                         if ((move != ttMove_) && (move != mateKiller_)
                             && pos_.move_is_legal(move, pinned_)) {
                             return move;
@@ -368,7 +365,7 @@ Move MovePicker::pick_move_from_list()
 
                 if (bestScoreFound) {
                     std::swap(moves_[movesPicked_], moves_[bestIndex]);
-                    const Move move = moves_[movesPicked_++].move;
+                    const Move move{moves_[movesPicked_++].move};
                     if ((move != ttMove_) && (move != mateKiller_)
                         && pos_.move_is_legal(move, pinned_)) {
                         return move;
@@ -397,8 +394,7 @@ Move MovePicker::pick_move_from_list()
 
                 if (bestScoreFound) {
                     std::swap(moves_[movesPicked_], moves_[bestIndex]);
-                    const Move move = moves_[movesPicked_++].move;
-                    return move;
+                    return moves_[movesPicked_++].move;
                 }
             }
             break;
@@ -409,7 +405,7 @@ Move MovePicker::pick_move_from_list()
             // It's probably a good idea to use SEE move ordering here, instead
             // of just picking the first move.  FIXME
             while (badCapturesPicked_ < badCaptures_.size()) {
-                const Move move = badCaptures_[badCapturesPicked_++].move;
+                const Move move{badCaptures_[badCapturesPicked_++].move};
                 if ((move != ttMove_) && (move != mateKiller_)
                     && pos_.move_is_legal(move, pinned_)) {
                     return move;

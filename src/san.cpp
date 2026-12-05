@@ -80,8 +80,9 @@ const std::string move_to_san(const Position &pos, const Move m)
         str = "";
 
         if (type_of_piece(pc) == PAWN) {
-            if (pos.move_is_capture(m))
+            if (pos.move_is_capture(m)) {
                 str += file_to_char(square_file(move_from(m)));
+            }
         } else {
             str += piece_type_to_char(type_of_piece(pc), true);
 
@@ -144,16 +145,20 @@ Move move_from_san(Position &pos, const std::string &movestr)
 
     // Castling moves
     if (movestr == "O-O-O") {
-        Move m;
-        while ((m = mp.get_next_move()) != MOVE_NONE)
-            if (move_is_long_castle(m) && pos.move_is_legal(m))
+        Move m{MOVE_NONE};
+        while ((m = mp.get_next_move()) != MOVE_NONE) {
+            if (move_is_long_castle(m) && pos.move_is_legal(m)) {
                 return m;
+            }
+        }
         return MOVE_NONE;
     } else if (movestr == "O-O") {
-        Move m;
-        while ((m = mp.get_next_move()) != MOVE_NONE)
-            if (move_is_short_castle(m) && pos.move_is_legal(m))
+        Move m{MOVE_NONE};
+        while ((m = mp.get_next_move()) != MOVE_NONE) {
+            if (move_is_short_castle(m) && pos.move_is_legal(m)) {
                 return m;
+            }
+        }
         return MOVE_NONE;
     }
 
@@ -216,8 +221,9 @@ Move move_from_san(Position &pos, const std::string &movestr)
     }
 
     // Look for a matching move:
-    Move m, move = MOVE_NONE;
-    int matches = 0;
+    Move m{MOVE_NONE};
+    Move move{MOVE_NONE};
+    int matches{0};
 
     while ((m = mp.get_next_move()) != MOVE_NONE) {
         bool match = true;
@@ -237,10 +243,11 @@ Move move_from_san(Position &pos, const std::string &movestr)
         }
     }
 
-    if (matches == 1)
+    if (matches == 1) {
         return move;
-    else
+    } else {
         return MOVE_NONE;
+    }
 }
 
 /// line_to_san() takes a position and a line (an array of moves representing
@@ -251,11 +258,10 @@ Move move_from_san(Position &pos, const std::string &movestr)
 /// inserted at the beginning of the new line.
 
 const std::string line_to_san(const Position &pos,
-                              Move line[],
+                              const MoveList &line,
                               const int startColumn,
                               const bool breakLines)
 {
-    auto p = pos.clone();
     std::stringstream s;
     std::string moveStr;
     int length, maxLength;
@@ -263,21 +269,23 @@ const std::string line_to_san(const Position &pos,
     length = 0;
     maxLength = 80 - startColumn;
 
-    for (int i = 0; line[i] != MOVE_NONE; i++) {
-        moveStr = move_to_san(*p.get(), line[i]);
+    auto p = pos.clone();
+    for (const auto &move : line) {
+        moveStr = move_to_san(*p.get(), move);
         length += moveStr.length() + 1;
-        if (breakLines && length > maxLength) {
+        if (breakLines && (length > maxLength)) {
             s << "\n";
-            for (int j = 0; j < startColumn; j++)
+            for (int j = 0; j < startColumn; j++) {
                 s << " ";
+            }
             length = moveStr.length() + 1;
         }
         s << moveStr << " ";
 
-        if (line[i] == MOVE_NULL) {
+        if (move == MOVE_NULL) {
             p->do_null_move();
         } else {
-            p->do_move(line[i]);
+            p->do_move(move);
         }
     }
 
@@ -289,7 +297,7 @@ const std::string line_to_san(const Position &pos,
 /// when the UCI parameter "Use Search Log" is "true").
 
 const std::string pretty_pv(
-    const Position &pos, int time, int depth, uint64_t nodes, Value score, Move pv[])
+    const Position &pos, int time, int depth, uint64_t nodes, Value score, const MoveList &pv)
 {
     std::stringstream s;
 
@@ -303,12 +311,13 @@ const std::string pretty_pv(
     s << std::setw(8) << std::setfill(' ') << time_string(time) << " ";
 
     // Nodes
-    if (nodes < 1000000ULL)
+    if (nodes < 1000000ULL) {
         s << std::setw(8) << std::setfill(' ') << nodes << " ";
-    else if (nodes < 1000000000ULL)
+    } else if (nodes < 1000000000ULL) {
         s << std::setw(7) << std::setfill(' ') << nodes / 1000ULL << 'k' << " ";
-    else
+    } else {
         s << std::setw(7) << std::setfill(' ') << nodes / 1000000ULL << 'M' << " ";
+    }
 
     // PV
     s << line_to_san(pos, pv, 30, true);
@@ -329,33 +338,43 @@ Ambiguity move_ambiguity(const Position &pos, const Move m)
 
     // King moves are never ambiguous, because there is never two kings of
     // the same color.
-    if (type_of_piece(pc) == KING)
+    if (type_of_piece(pc) == KING) {
         return AMBIGUITY_NONE;
+    }
 
     MovePicker mp = MovePicker(pos, false, MOVE_NONE, MOVE_NONE, MOVE_NONE, MOVE_NONE, OnePly);
-    Move mv, moveList[8];
-    int i, j, n;
+    Move mv{MOVE_NONE};
+    MoveList moveList{};
+    int j;
 
-    n = 0;
-    while ((mv = mp.get_next_move()) != MOVE_NONE)
-        if (move_to(mv) == to && pos.piece_on(move_from(mv)) == pc && pos.move_is_legal(mv))
-            moveList[n++] = mv;
-    if (n == 1)
+    while ((mv = mp.get_next_move()) != MOVE_NONE) {
+        if ((move_to(mv) == to) && (pos.piece_on(move_from(mv)) == pc) && pos.move_is_legal(mv)) {
+            moveList.push_back(mv);
+        }
+    }
+    if (moveList.size() == 1) {
         return AMBIGUITY_NONE;
+    }
 
     j = 0;
-    for (i = 0; i < n; i++)
-        if (square_file(move_from(moveList[i])) == square_file(from))
+    for (const auto &move : moveList) {
+        if (square_file(move_from(move)) == square_file(from)) {
             j++;
-    if (j == 1)
+        }
+    }
+    if (j == 1) {
         return AMBIGUITY_FILE;
+    }
 
     j = 0;
-    for (i = 0; i < n; i++)
-        if (square_rank(move_from(moveList[i])) == square_rank(from))
+    for (const auto &move : moveList) {
+        if (square_rank(move_from(move)) == square_rank(from)) {
             j++;
-    if (j == 1)
+        }
+    }
+    if (j == 1) {
         return AMBIGUITY_RANK;
+    }
 
     return AMBIGUITY_BOTH;
 }
@@ -368,8 +387,9 @@ const std::string time_string(int milliseconds)
     int minutes = (milliseconds - hours * 1000 * 60 * 60) / (60 * 1000);
     int seconds = (milliseconds - hours * 1000 * 60 * 60 - minutes * 60 * 1000) / 1000;
 
-    if (hours)
+    if (hours) {
         s << hours << ':';
+    }
     s << std::setw(2) << std::setfill('0') << minutes << ':';
     s << std::setw(2) << std::setfill('0') << seconds;
 
@@ -381,14 +401,16 @@ const std::string score_string(Value v)
     std::stringstream s;
 
     if (abs(v) >= VALUE_MATE - 200) {
-        if (v < 0)
+        if (v < 0) {
             s << "-#" << (VALUE_MATE + v) / 2;
-        else
+        } else {
             s << "#" << (VALUE_MATE - v + 1) / 2;
+        }
     } else {
         float floatScore = float(v) / float(PawnValueMidgame);
-        if (v >= 0)
+        if (v >= 0) {
             s << '+';
+        }
         s << std::setprecision(2) << std::fixed << floatScore;
     }
     return s.str();

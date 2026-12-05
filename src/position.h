@@ -319,7 +319,7 @@ private:
     File initialQRFile{};
     Square epSquare{};
     std::array<Square, 2> kingSquare{};
-    Move lastMove{};
+    Move lastMove{MOVE_NONE};
     Key key{};
     Key pawnKey{};
     Key materialKey{};

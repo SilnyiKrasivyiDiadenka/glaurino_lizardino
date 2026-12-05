@@ -69,10 +69,10 @@ private:
     Move pick_move_from_list();
 
     const Position &pos_;
-    const Move ttMove_;
-    const Move mateKiller_;
-    const Move killer1_;
-    const Move killer2_;
+    const Move ttMove_{MOVE_NONE};
+    const Move mateKiller_{MOVE_NONE};
+    const Move killer1_{MOVE_NONE};
+    const Move killer2_{MOVE_NONE};
     const Bitboard pinned_;
     const Bitboard dc_;
     const bool pvNode_;

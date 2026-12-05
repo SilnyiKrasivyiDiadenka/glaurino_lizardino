@@ -84,7 +84,7 @@ struct EvalInfo
     int attacked[2];
 
     // mateThreat[color] is a move for the given side which gives a direct mate.
-    std::array<Move, 2> mateThreat;
+    std::array<Move, 2> mateThreat{MOVE_NONE, MOVE_NONE};
 
     // Middle game and endgame mobility scores.
     Value mgMobility, egMobility;

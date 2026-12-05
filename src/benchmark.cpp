@@ -32,7 +32,7 @@ namespace Glaurung {
 //// Variables
 ////
 
-const std::string BenchmarkPositions[15]
+const std::array<std::string, 15> BenchmarkPositions
     = {"r4rk1/1b2qppp/p1n1p3/1p6/1b1PN3/3BRN2/PP3PPP/R2Q2K1 b - - 7 16",
        "4r1k1/ppq3pp/3b4/2pP4/2Q1p3/4B1P1/PP5P/R5K1 b - - 0 20",
        "4rrk1/pp1n3p/3q2pQ/2p1pb2/2PP4/2P3N1/P2B2PP/4RRK1 b - - 7 19",
@@ -60,12 +60,10 @@ const std::string BenchmarkPositions[15]
 
 void benchmark(const std::string &ttSize, const std::string &threads)
 {
-    Position pos;
-    Move moves[1] = {MOVE_NONE};
     int i;
 
     i = atoi(ttSize.c_str());
-    if (i < 4 || i > 1024) {
+    if ((i < 4) || (i > 1024)) {
         std::cerr << "The hash table size must be between 4 and 1024" << std::endl;
         exit(EXIT_FAILURE);
     }
@@ -82,8 +80,10 @@ void benchmark(const std::string &ttSize, const std::string &threads)
     set_option_value("Use Search Log", "true");
     set_option_value("Search Log Filename", "bench.txt");
 
-    for (i = 0; i < 15; i++) {
-        pos.from_fen(BenchmarkPositions[i]);
+    for (const auto &fen : BenchmarkPositions) {
+        Position pos;
+        pos.from_fen(fen);
+        MoveList moves{};
         think(pos, true, false, 0, 0, 0, 0, 0, 60000, moves);
     }
 }

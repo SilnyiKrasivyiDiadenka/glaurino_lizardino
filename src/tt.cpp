@@ -95,15 +95,18 @@ void TranspositionTable::clear()
 /// current search and t2 is from a previous search, or if the depth of t1
 /// is bigger than the depth of t2.
 
-void TranspositionTable::store(const Position &pos, Value v, Depth d, Move m, ValueType type)
+void TranspositionTable::store(const Position &pos, Value v, Depth d, const Move m, ValueType type)
 {
     TTEntry *tte, *replace;
+
+    Move mTmp{m};
 
     tte = replace = entries + int(pos.get_key() & (size - 1)) * 4;
     for (int i = 0; i < 4; i++) {
         if ((tte + i)->key() == pos.get_key()) {
-            if (m == MOVE_NONE)
-                m = (tte + i)->move();
+            if (mTmp == MOVE_NONE) {
+                mTmp = (tte + i)->move();
+            }
             *(tte + i) = TTEntry(pos.get_key(), v, type, d, m, generation);
             return;
         }
@@ -113,7 +116,7 @@ void TranspositionTable::store(const Position &pos, Value v, Depth d, Move m, Va
         } else if ((tte + i)->generation() != generation && (tte + i)->depth() < replace->depth())
             replace = tte + i;
     }
-    *replace = TTEntry(pos.get_key(), v, type, d, m, generation);
+    *replace = TTEntry(pos.get_key(), v, type, d, mTmp, generation);
     writes++;
 }
 
@@ -129,11 +132,12 @@ bool TranspositionTable::retrieve(
     bool found = false;
 
     tte = entries + int(pos.get_key() & (size - 1)) * 4;
-    for (int i = 0; i < 4 && !found; i++)
+    for (int i = 0; i < 4 && !found; i++) {
         if ((tte + i)->key() == pos.get_key()) {
             tte = tte + i;
             found = true;
         }
+    }
     if (!found) {
         *move = MOVE_NONE;
         return false;
@@ -163,12 +167,12 @@ void TranspositionTable::new_search()
 /// old PV moves are searched first, even if the old TT entries have been
 /// overwritten.
 
-void TranspositionTable::insert_pv(const Position &pos, Move pv[])
+void TranspositionTable::insert_pv(const Position &pos, const MoveList &pv)
 {
     auto p = pos.clone();
-    for (int i = 0; pv[i] != MOVE_NONE; i++) {
-        store(*p.get(), VALUE_NONE, Depth(0), pv[i], VALUE_TYPE_NONE);
-        p->do_move(pv[i]);
+    for (const auto &move : pv) {
+        store(*p.get(), VALUE_NONE, Depth(0), move, VALUE_TYPE_NONE);
+        p->do_move(move);
     }
 }
 
@@ -186,7 +190,7 @@ int TranspositionTable::full()
 
 TTEntry::TTEntry() {}
 
-TTEntry::TTEntry(Key k, Value v, ValueType t, Depth d, Move m, int generation)
+TTEntry::TTEntry(Key k, Value v, ValueType t, Depth d, const Move m, int generation)
 {
     key_ = k;
     data = (m & 0x7FFFF) | (t << 20) | (generation << 23);

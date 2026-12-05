@@ -1005,8 +1005,9 @@ void Position::do_move(const Move m, const Bitboard dcCandidates)
         egValue += this->eg_pst(us, piece, to);
 
         // If the moving piece was a king, update the king square:
-        if (piece == KING)
+        if (piece == KING) {
             kingSquare[us] = to;
+        }
 
         // If the move was a double pawn push, set the en passant square.
         // This code is a bit ugly right now, and should be cleaned up later.

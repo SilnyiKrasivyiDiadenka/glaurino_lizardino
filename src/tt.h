@@ -39,7 +39,7 @@ class TTEntry
 {
 public:
     TTEntry();
-    TTEntry(Key k, Value v, ValueType t, Depth d, Move m, int generation);
+    TTEntry(Key k, Value v, ValueType t, Depth d, const Move m, int generation);
     Key key() const;
     Depth depth() const;
     Move move() const;
@@ -65,10 +65,10 @@ public:
     ~TranspositionTable();
     void set_size(unsigned mbSize);
     void clear();
-    void store(const Position &pos, Value v, Depth d, Move m, ValueType type);
+    void store(const Position &pos, Value v, Depth d, const Move m, ValueType type);
     bool retrieve(const Position &pos, Value *value, Depth *d, Move *move, ValueType *type) const;
     void new_search();
-    void insert_pv(const Position &pos, Move pv[]);
+    void insert_pv(const Position &pos, const MoveList &pv);
     int full();
 
 private:

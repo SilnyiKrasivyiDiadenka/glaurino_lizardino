@@ -269,7 +269,7 @@ void set_position(UCIInputParser &uip)
         if (token == "moves") {
             while (!uip.at_end_of_line()) {
                 token = uip.get_next_token();
-                Move move = move_from_string(RootPosition, token);
+                const Move move{move_from_string(RootPosition, token)};
                 RootPosition.do_move(move);
                 if (RootPosition.rule_50_counter() == 0) {
                     RootPosition.reset_game_ply();
@@ -317,9 +317,7 @@ void go(UCIInputParser &uip)
     int time[2] = {0, 0}, inc[2] = {0, 0}, movesToGo = 0, depth = 0, nodes = 0;
     int moveTime = 0;
     bool infinite = false, ponder = false;
-    Move searchMoves[500];
-
-    searchMoves[0] = MOVE_NONE;
+    MoveList searchMoves{};
 
     while (!uip.at_end_of_line()) {
         token = uip.get_next_token();

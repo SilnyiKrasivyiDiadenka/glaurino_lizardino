@@ -51,7 +51,7 @@ void History::clear()
 /// The three parameters are the moving piece, the move itself, and the
 /// search depth.
 
-void History::success(Piece p, Move m, Depth d)
+void History::success(Piece p, const Move m, Depth d)
 {
     assert(piece_is_ok(p));
     assert(move_is_ok(m));
@@ -70,7 +70,7 @@ void History::success(Piece p, Move m, Depth d)
 /// called for each non-capturing move which failed to produce a beta cutoff
 /// at a node where a beta cutoff was finally found.
 
-void History::failure(Piece p, Move m)
+void History::failure(Piece p, const Move m)
 {
     assert(piece_is_ok(p));
     assert(move_is_ok(m));
@@ -81,7 +81,7 @@ void History::failure(Piece p, Move m)
 /// History::move_ordering_score() returns an integer value used to order the
 /// non-capturing moves in the MovePicker class.
 
-int History::move_ordering_score(Piece p, Move m) const
+int History::move_ordering_score(Piece p, const Move m) const
 {
     assert(piece_is_ok(p));
     assert(move_is_ok(m));
@@ -92,7 +92,7 @@ int History::move_ordering_score(Piece p, Move m) const
 /// History::ok_to_prune() decides whether a move has been sufficiently
 /// unsuccessful that it makes sense to prune it entirely.
 
-bool History::ok_to_prune(Piece p, Move m, Depth d) const
+bool History::ok_to_prune(Piece p, const Move m, Depth d) const
 {
     assert(piece_is_ok(p));
     assert(move_is_ok(m));

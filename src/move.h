@@ -61,37 +61,37 @@ inline ScoredMoveList MoveListToScoredMoveList(const MoveList &ml)
            | std::ranges::to<ScoredMoveList>();
 }
 
-inline Square move_from(Move m)
+inline Square move_from(const Move m)
 {
     return Square((int(m) >> 6) & 077);
 }
 
-inline Square move_to(Move m)
+inline Square move_to(const Move m)
 {
     return Square(m & 077);
 }
 
-inline PieceType move_promotion(Move m)
+inline PieceType move_promotion(const Move m)
 {
     return PieceType((int(m) >> 12) & 7);
 }
 
-inline bool move_is_ep(Move m)
+inline bool move_is_ep(const Move m)
 {
     return bool((int(m) >> 15) & 1);
 }
 
-inline bool move_is_castle(Move m)
+inline bool move_is_castle(const Move m)
 {
     return bool((int(m) >> 16) & 1);
 }
 
-inline bool move_is_short_castle(Move m)
+inline bool move_is_short_castle(const Move m)
 {
     return move_is_castle(m) && (move_to(m) > move_from(m));
 }
 
-inline bool move_is_long_castle(Move m)
+inline bool move_is_long_castle(const Move m)
 {
     return move_is_castle(m) && (move_to(m) < move_from(m));
 }
@@ -120,10 +120,10 @@ inline Move make_ep_move(Square from, Square to)
 //// Prototypes
 ////
 
-extern std::ostream &operator<<(std::ostream &os, Move m);
+extern std::ostream &operator<<(std::ostream &os, const Move m);
 extern Move move_from_string(const Position &pos, const std::string &str);
-extern const std::string move_to_string(Move m);
-extern bool move_is_ok(Move m);
+extern const std::string move_to_string(const Move m);
+extern bool move_is_ok(const Move m);
 
 } // namespace Glaurung
 
