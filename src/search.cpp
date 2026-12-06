@@ -264,7 +264,7 @@ void init_split_point_stack();
 void destroy_split_point_stack();
 bool thread_should_stop(int threadID);
 bool thread_is_available(int slave, int master);
-bool idle_thread_exists(int master);
+bool idle_thread_exists(const int master, bool threadsLock = true);
 bool split(const Position &pos,
            SearchStack &ss,
            int ply,
@@ -2374,20 +2374,24 @@ bool thread_is_available(int slave, int master)
     assert(master >= 0 && master < ActiveThreads);
     assert(ActiveThreads > 1);
 
-    if (!Threads[slave].idle || slave == master)
+    if (!Threads[slave].idle || slave == master) {
         return false;
+    }
 
-    if (Threads[slave].activeSplitPoints == 0)
+    if (Threads[slave].activeSplitPoints == 0) {
         // No active split points means that the thread is available as a slave
         // for any other thread.
         return true;
+    }
 
-    if (ActiveThreads == 2)
+    if (ActiveThreads == 2) {
         return true;
+    }
 
     // Apply the "helpful master" concept if possible.
-    if (SplitPointStack[slave][Threads[slave].activeSplitPoints - 1].slaves[master])
+    if (SplitPointStack[slave][Threads[slave].activeSplitPoints - 1].slaves[master]) {
         return true;
+    }
 
     return false;
 }
@@ -2395,14 +2399,22 @@ bool thread_is_available(int slave, int master)
 // idle_thread_exists() tries to find an idle thread which is available as
 // a slave for the thread with threadID "master".
 
-bool idle_thread_exists(int master)
+bool idle_thread_exists(const int master, const bool threadsLock)
 {
+    std::unique_lock<std::mutex> lock(MPLock, std::defer_lock);
+
+    if (threadsLock) {
+        lock.lock();
+    }
+
     assert(master >= 0 && master < ActiveThreads);
     assert(ActiveThreads > 1);
 
-    for (int i = 0; i < ActiveThreads; i++)
-        if (thread_is_available(i, master))
+    for (int i = 0; i < ActiveThreads; i++) {
+        if (thread_is_available(i, master)) {
             return true;
+        }
+    }
     return false;
 }
 
@@ -2445,7 +2457,8 @@ bool split(const Position &p,
 
     // If no other thread is available to help us, or if we have too many
     // active split points, don't split:
-    if (!idle_thread_exists(master) || Threads[master].activeSplitPoints >= MaxActiveSplitPoints) {
+    if (!idle_thread_exists(master, false)
+        || Threads[master].activeSplitPoints >= MaxActiveSplitPoints) {
         MPLock.unlock();
         return false;
     }
