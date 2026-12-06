@@ -1131,10 +1131,12 @@ Value search(const Position &pos,
             if (nullValue == value_mated_in(ply + 2)) {
                 mateThreat = true;
             }
-            ss[ply].threatMove = ss[ply + 1].currentMove;
-            if ((depth < ThreatDepth) && ss[ply - 1].reduction
-                && connected_moves(pos, ss[ply - 1].currentMove, ss[ply].threatMove)) {
-                return beta - 1;
+            if (ply + 1 < ss.size()) {
+                ss[ply].threatMove = ss[ply + 1].currentMove;
+                if ((depth < ThreatDepth) && ss[ply - 1].reduction
+                    && connected_moves(pos, ss[ply - 1].currentMove, ss[ply].threatMove)) {
+                    return beta - 1;
+                }
             }
         }
     }
