@@ -1006,10 +1006,10 @@ Value search_pv(const Position &pos,
         } else if (bestValue >= beta) {
             const Move m{ss[ply].pv[ply]};
             if (pos.square_is_empty(move_to(m)) && !move_promotion(m) && !move_is_ep(m)) {
-                for (int i = 0; i < moveCount - 1; i++) {
-                    if (pos.square_is_empty(move_to(movesSearched[i]))
-                        && !move_promotion(movesSearched[i]) && !move_is_ep(movesSearched[i])) {
-                        H.failure(pos.piece_on(move_from(movesSearched[i])), movesSearched[i]);
+                for (const auto &move : movesSearched) {
+                    if (pos.square_is_empty(move_to(move)) && !move_promotion(move)
+                        && !move_is_ep(move)) {
+                        H.failure(pos.piece_on(move_from(move)), move);
                     }
                 }
 
@@ -1290,10 +1290,10 @@ Value search(const Position &pos,
             const Move m{ss[ply].pv[ply]};
 
             if (pos.square_is_empty(move_to(m)) && !move_promotion(m) && !move_is_ep(m)) {
-                for (int i = 0; i < moveCount - 1; i++) {
-                    if (pos.square_is_empty(move_to(movesSearched[i]))
-                        && !move_promotion(movesSearched[i]) && !move_is_ep(movesSearched[i])) {
-                        H.failure(pos.piece_on(move_from(movesSearched[i])), movesSearched[i]);
+                for (const auto &move : movesSearched) {
+                    if (pos.square_is_empty(move_to(move)) && !move_promotion(move)
+                        && !move_is_ep(move)) {
+                        H.failure(pos.piece_on(move_from(move)), move);
                     }
                 }
                 H.success(pos.piece_on(move_from(m)), m, depth);
