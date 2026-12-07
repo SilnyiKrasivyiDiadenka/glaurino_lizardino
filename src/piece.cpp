@@ -107,12 +107,12 @@ const std::array<squareDeltaType, 2> PawnPush = {SquareDelta::N, SquareDelta::S}
 
 static const char PieceChars[] = " pnbrqk";
 
-char piece_type_to_char(PieceType pt, bool upcase = false)
+char piece_type_to_char(const PieceType pt, const bool upcase = false)
 {
     return upcase ? toupper(PieceChars[pt]) : PieceChars[pt];
 }
 
-PieceType piece_type_from_char(char c)
+PieceType piece_type_from_char(const char c)
 {
     const char *ch = strchr(PieceChars, tolower(c));
     return ch ? PieceType(ch - PieceChars) : NO_PIECE_TYPE;
@@ -120,12 +120,12 @@ PieceType piece_type_from_char(char c)
 
 /// piece_is_ok() and piece_type_is_ok(), for debugging:
 
-bool piece_is_ok(Piece pc)
+bool piece_is_ok(const Piece pc)
 {
     return piece_type_is_ok(type_of_piece(pc)) && color_is_ok(color_of_piece(pc));
 }
 
-bool piece_type_is_ok(PieceType pc)
+bool piece_type_is_ok(const PieceType pc)
 {
     return pc >= PAWN && pc <= KING;
 }

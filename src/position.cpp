@@ -1454,36 +1454,33 @@ int Position::see(const Square from, const Square to) const
 {
     // Approximate material values, with pawn = 1:
     static const int seeValues[18] = {0, 1, 3, 3, 5, 10, 100, 0, 0, 1, 3, 3, 5, 10, 100, 0, 0, 0};
-    Color us, them;
-    Piece piece, capture;
-    Bitboard attackers, occ, b;
 
     assert(square_is_ok(from));
     assert(square_is_ok(to));
 
     // Initialize colors:
-    us = this->color_of_piece_on(from);
-    them = opposite_color(us);
+    const Color us{color_of_piece_on(from)};
+    const Color them{opposite_color(us)};
 
     // Initialize pieces:
-    piece = this->piece_on(from);
-    capture = this->piece_on(to);
+    const Piece piece{piece_on(from)};
+    const Piece capture{piece_on(to)};
 
     // Find all attackers to the destination square, with the moving piece
     // removed, but possibly an X-ray attacker added behind it:
-    occ = this->occupied_squares();
+    Bitboard occ{occupied_squares()};
     clear_bit(&occ, from);
-    attackers = (rook_attacks_bb(to, occ) & this->rooks_and_queens())
-                | (bishop_attacks_bb(to, occ) & this->bishops_and_queens())
-                | (this->knight_attacks(to) & this->knights())
-                | (this->king_attacks(to) & this->kings())
-                | (this->white_pawn_attacks(to) & this->pawns(BLACK))
-                | (this->black_pawn_attacks(to) & this->pawns(WHITE));
+    Bitboard attackers{(rook_attacks_bb(to, occ) & rooks_and_queens())
+                       | (bishop_attacks_bb(to, occ) & bishops_and_queens())
+                       | (knight_attacks(to) & knights()) | (king_attacks(to) & kings())
+                       | (white_pawn_attacks(to) & pawns(BLACK))
+                       | (black_pawn_attacks(to) & pawns(WHITE))};
     attackers &= occ;
 
     // If the opponent has no attackers, we are finished:
-    if ((attackers & this->pieces_of_color(them)) == EmptyBoardBB)
+    if ((attackers & pieces_of_color(them)) == EmptyBoardBB) {
         return seeValues[capture];
+    }
 
     // The destination square is defended, which makes things rather more
     // difficult to compute.  We proceed by building up a "swap list" containing
@@ -1492,31 +1489,31 @@ int Position::see(const Square from, const Square to) const
     // capture with the least valuable piece.  After each capture, we look for
     // new X-ray attacks from behind the capturing piece.
     int lastCapturingPieceValue = seeValues[piece];
-    int swapList[32], n = 1;
+    std::vector<int> swapList{seeValues[capture]};
     Color c = them;
-    PieceType pt;
-
-    swapList[0] = seeValues[capture];
 
     do {
-        // Locate the least valuable attacker for the side to move.  The loop
-        // below looks like it is potentially infinite, but it isn't.  We know
+        // Locate the least valuable attacker for the side to move.  We know
         // that the side to move still has at least one attacker left.
-        for (pt = PAWN; !(attackers & this->pieces_of_color_and_type(c, pt)); pt++)
-            assert(pt < KING);
+        PieceType pt{PAWN};
+        for (const auto ptTest : GetAllPieceTypesRange()) {
+            if (attackers & pieces_of_color_and_type(c, ptTest)) {
+                pt = ptTest;
+                break;
+            }
+        }
 
         // Remove the attacker we just found from the 'attackers' bitboard,
         // and scan for new X-ray attacks behind the attacker:
-        b = attackers & this->pieces_of_color_and_type(c, pt);
+        Bitboard b{attackers & pieces_of_color_and_type(c, pt)};
         occ ^= (b & -b);
-        attackers |= (rook_attacks_bb(to, occ) & this->rooks_and_queens())
-                     | (bishop_attacks_bb(to, occ) & this->bishops_and_queens());
+        attackers |= (rook_attacks_bb(to, occ) & rooks_and_queens())
+                     | (bishop_attacks_bb(to, occ) & bishops_and_queens());
         attackers &= occ;
 
         // Add the new entry to the swap list:
-        assert(n < 32);
-        swapList[n] = -swapList[n - 1] + lastCapturingPieceValue;
-        n++;
+        assert(swapList.size() < 32);
+        swapList.push_back(-swapList.back() + lastCapturingPieceValue);
 
         // Remember the value of the capturing piece, and change the side to move
         // before beginning the next iteration:
@@ -1524,17 +1521,19 @@ int Position::see(const Square from, const Square to) const
         c = opposite_color(c);
 
         // Stop after a king capture:
-        if (pt == KING && (attackers & this->pieces_of_color(c))) {
-            assert(n < 32);
-            swapList[n++] = 100;
+        if ((pt == KING) && (attackers & pieces_of_color(c))) {
+            assert(swapList.size() < 32);
+            swapList.push_back(100);
             break;
         }
-    } while (attackers & this->pieces_of_color(c));
+    } while (attackers & pieces_of_color(c));
 
     // Having built the swap list, we negamax through it to find the best
     // achievable score from the point of view of the side to move:
-    while (--n)
+    int n = swapList.size();
+    while (--n) {
         swapList[n - 1] = std::min(-swapList[n], swapList[n - 1]);
+    }
 
     return swapList[0];
 }
@@ -1688,7 +1687,7 @@ Key Position::compute_material_key() const
 {
     Key result = Key(0ULL);
     for (const auto c : GetAllColorsRange()) {
-        for (PieceType pt = PAWN; pt <= QUEEN; pt++) {
+        for (const auto pt : GetAllPieceTypesWithoutKingRange()) {
             int count = this->piece_count(c, pt);
             for (int i = 0; i <= count; i++)
                 result ^= zobMaterial[c][pt][i];
@@ -1710,7 +1709,7 @@ Value Position::compute_mg_value() const
     Square s;
 
     for (const auto c : GetAllColorsRange()) {
-        for (PieceType pt = PAWN; pt <= KING; pt++) {
+        for (const auto pt : GetAllPieceTypesRange()) {
             b = this->pieces_of_color_and_type(c, pt);
             while (b) {
                 s = popBit->pop_1st_bit(b);
@@ -1730,7 +1729,7 @@ Value Position::compute_eg_value() const
     Square s;
 
     for (const auto c : GetAllColorsRange()) {
-        for (PieceType pt = PAWN; pt <= KING; pt++) {
+        for (const auto pt : GetAllPieceTypesRange()) {
             b = this->pieces_of_color_and_type(c, pt);
             while (b) {
                 s = popBit->pop_1st_bit(b);
@@ -1752,13 +1751,10 @@ Value Position::compute_eg_value() const
 Value Position::compute_non_pawn_material(const Color c) const
 {
     Value result = Value(0);
-    Square s;
-
-    for (PieceType pt = KNIGHT; pt <= QUEEN; pt++) {
-        Bitboard b = this->pieces_of_color_and_type(c, pt);
-        while (b) {
-            s = popBit->pop_1st_bit(b);
-            assert(this->piece_on(s) == piece_of_color_and_type(c, pt));
+    for (const auto pt : GetAllPieceTypesWithoutPawnWithoutKingRange()) {
+        const Bitboard b = pieces_of_color_and_type(c, pt);
+        for (const auto s : GetAllFlaggedSquares(b)) {
+            assert(piece_on(s) == piece_of_color_and_type(c, pt));
             result += piece_value_midgame(pt);
         }
     }
@@ -1970,11 +1966,10 @@ bool Position::is_ok() const
         }
 
         // Separate piece type bitboards must have empty intersections:
-        for (PieceType p1 = PAWN; p1 <= KING; p1++) {
-            for (PieceType p2 = PAWN; p2 <= KING; p2++) {
-                if (p1 != p2 && (this->pieces_of_type(p1) & this->pieces_of_type(p2))) {
-                    return false;
-                }
+        for (const auto [p1, p2] :
+             std::views::cartesian_product(GetAllPieceTypesRange(), GetAllPieceTypesRange())) {
+            if ((p1 != p2) && (pieces_of_type(p1) & pieces_of_type(p2))) {
+                return false;
             }
         }
     }
@@ -2025,27 +2020,23 @@ bool Position::is_ok() const
 
     // Piece counts OK?
     if (debugPieceCounts) {
-        for (const auto c : GetAllColorsRange()) {
-            for (PieceType pt = PAWN; pt <= KING; pt++) {
-                if (pieceCount[c][pt]
-                    != bitCounter->count_1s(this->pieces_of_color_and_type(c, pt))) {
-                    return false;
-                }
+        for (const auto [c, pt] :
+             std::views::cartesian_product(GetAllColorsRange(), GetAllPieceTypesRange())) {
+            if (pieceCount[c][pt] != bitCounter->count_1s(this->pieces_of_color_and_type(c, pt))) {
+                return false;
             }
         }
     }
 
     if (debugPieceList) {
-        for (const auto c : GetAllColorsRange()) {
-            for (PieceType pt = PAWN; pt <= KING; pt++) {
-                for (int i = 0; i < pieceCount[c][pt]; i++) {
-                    if (this->piece_on(this->piece_list(c, pt, i))
-                        != piece_of_color_and_type(c, pt)) {
-                        return false;
-                    }
-                    if (index[this->piece_list(c, pt, i)] != i) {
-                        return false;
-                    }
+        for (const auto [c, pt] :
+             std::views::cartesian_product(GetAllColorsRange(), GetAllPieceTypesRange())) {
+            for (int i = 0; i < pieceCount[c][pt]; i++) {
+                if (piece_on(piece_list(c, pt, i)) != piece_of_color_and_type(c, pt)) {
+                    return false;
+                }
+                if (index[piece_list(c, pt, i)] != i) {
+                    return false;
                 }
             }
         }

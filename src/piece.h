@@ -25,6 +25,7 @@
 
 #include "color.h"
 #include "square.h"
+#include <cstdint>
 
 namespace Glaurung {
 
@@ -32,7 +33,9 @@ namespace Glaurung {
 //// Types
 ////
 
-enum PieceType {
+typedef std::uint8_t PieceBaseType;
+
+enum PieceType : PieceBaseType {
     NO_PIECE_TYPE = 0,
     PAWN = 1,
     KNIGHT = 2,
@@ -42,7 +45,7 @@ enum PieceType {
     KING = 6
 };
 
-enum Piece {
+enum Piece : PieceBaseType {
     NO_PIECE = 0,
     WP = 1,
     WN = 2,
@@ -77,76 +80,50 @@ extern const std::array<squareDeltaType, 2> PawnPush;
 
 inline auto GetAllWhitePiecesRange()
 {
-    return std::views::iota(std::to_underlying(WP), std::to_underlying(WK) + 1)
+    return std::views::iota(std::to_underlying(WP), std::to_underlying(WK) + 1u)
            | std::views::transform([](const auto &it) -> Piece { return static_cast<Piece>(it); });
 }
 
 inline auto GetAllBlackPiecesRange()
 {
-    return std::views::iota(std::to_underlying(BP), std::to_underlying(BK) + 1)
+    return std::views::iota(std::to_underlying(BP), std::to_underlying(BK) + 1u)
            | std::views::transform([](const auto &it) -> Piece { return static_cast<Piece>(it); });
 }
 
 inline auto GetAllPieceTypesRange()
 {
-    return std::views::iota(std::to_underlying(PAWN), std::to_underlying(KING) + 1)
+    return std::views::iota(std::to_underlying(PAWN), std::to_underlying(KING) + 1u)
            | std::views::transform(
                [](const auto &it) -> PieceType { return static_cast<PieceType>(it); });
 }
 
 inline auto GetAllPieceTypesWithoutKingRange()
 {
-    return std::views::iota(std::to_underlying(PAWN), std::to_underlying(QUEEN) + 1)
+    return std::views::iota(std::to_underlying(PAWN), std::to_underlying(QUEEN) + 1u)
            | std::views::transform(
                [](const auto &it) -> PieceType { return static_cast<PieceType>(it); });
 }
 
-inline Piece operator+(Piece p, int i)
+inline auto GetAllPieceTypesWithoutPawnWithoutKingRange()
 {
-    return Piece(int(p) + i);
-}
-inline void operator++(Piece &p, int)
-{
-    p = Piece(int(p) + 1);
-}
-inline Piece operator-(Piece p, int i)
-{
-    return Piece(int(p) - i);
-}
-inline void operator--(Piece &p, int)
-{
-    p = Piece(int(p) - 1);
-}
-inline PieceType operator+(PieceType p, int i)
-{
-    return PieceType(int(p) + i);
-}
-inline void operator++(PieceType &p, int)
-{
-    p = PieceType(int(p) + 1);
-}
-inline PieceType operator-(PieceType p, int i)
-{
-    return PieceType(int(p) - i);
-}
-inline void operator--(PieceType &p, int)
-{
-    p = PieceType(int(p) - 1);
+    return std::views::iota(std::to_underlying(KNIGHT), std::to_underlying(QUEEN) + 1u)
+           | std::views::transform(
+               [](const auto &it) -> PieceType { return static_cast<PieceType>(it); });
 }
 
 inline PieceType type_of_piece(Piece p)
 {
-    return PieceType(int(p) & 7);
+    return static_cast<PieceType>(p & 0b0111);
 }
 
 inline Color color_of_piece(Piece p)
 {
-    return Color(int(p) >> 3);
+    return static_cast<Color>((p & 0b1000) >> 3);
 }
 
 inline Piece piece_of_color_and_type(Color c, PieceType pt)
 {
-    return Piece((int(c) << 3) | int(pt));
+    return static_cast<Piece>((static_cast<PieceBaseType>(c & 1) << 3) | pt);
 }
 
 inline Piece pawn_of_color(Color c)
@@ -181,12 +158,12 @@ inline Piece king_of_color(Color c)
 
 inline int piece_is_slider(Piece p)
 {
-    return SlidingArray[int(p)];
+    return SlidingArray[p];
 }
 
 inline int piece_type_is_slider(PieceType pt)
 {
-    return SlidingArray[int(pt)];
+    return SlidingArray[pt];
 }
 
 inline squareDeltaType pawn_push(Color c)
@@ -198,10 +175,10 @@ inline squareDeltaType pawn_push(Color c)
 //// Prototypes
 ////
 
-extern char piece_type_to_char(PieceType pt, bool upcase);
-extern PieceType piece_type_from_char(char c);
-extern bool piece_is_ok(Piece pc);
-extern bool piece_type_is_ok(PieceType pt);
+extern char piece_type_to_char(const PieceType pt, const bool upcase);
+extern PieceType piece_type_from_char(const char c);
+extern bool piece_is_ok(const Piece pc);
+extern bool piece_type_is_ok(const PieceType pt);
 
 } // namespace Glaurung
 
