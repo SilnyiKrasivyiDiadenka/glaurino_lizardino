@@ -21,6 +21,7 @@
 ////
 
 #include "san.h"
+#include "glaurino_lizardino/move/movefactory.h"
 #include "movepick.h"
 #include <cassert>
 #include <cstring>
@@ -42,7 +43,7 @@ enum Ambiguity { AMBIGUITY_NONE, AMBIGUITY_FILE, AMBIGUITY_RANK, AMBIGUITY_BOTH 
 
 /// Functions
 
-Ambiguity move_ambiguity(const Position &pos, const Move m);
+Ambiguity move_ambiguity(const Position &pos, const IMove &m);
 const std::string time_string(int milliseconds);
 const std::string score_string(Value v);
 } // namespace
@@ -55,33 +56,33 @@ const std::string score_string(Value v);
 /// that the move is a legal move from the position.  The return value is
 /// a string containing the move in short algebraic notation.
 
-const std::string move_to_san(const Position &pos, const Move m)
+const std::string move_to_san(const Position &pos, const IMove &m)
 {
     std::string str;
 
     assert(pos.is_ok());
-    assert(move_is_ok(m));
+    assert(m.move_is_ok());
 
-    if (m == MOVE_NONE) {
+    if (m.move_is_none()) {
         str = "(none)";
         return str;
-    } else if (m == MOVE_NULL) {
+    } else if (m.move_is_null()) {
         str = "(null)";
         return str;
-    } else if (move_is_long_castle(m))
+    } else if (m.move_is_long_castle())
         str = "O-O-O";
-    else if (move_is_short_castle(m))
+    else if (m.move_is_short_castle())
         str = "O-O";
     else {
-        const Square from{move_from(m)};
-        const Square to{move_to(m)};
-        const Piece pc{pos.piece_on(move_from(m))};
+        const Square from{m.move_from()};
+        const Square to{m.move_to()};
+        const Piece pc{pos.piece_on(m.move_from())};
 
         str = "";
 
         if (type_of_piece(pc) == PAWN) {
             if (pos.move_is_capture(m)) {
-                str += file_to_char(square_file(move_from(m)));
+                str += file_to_char(square_file(m.move_from()));
             }
         } else {
             str += piece_type_to_char(type_of_piece(pc), true);
@@ -112,11 +113,11 @@ const std::string move_to_san(const Position &pos, const Move m)
             str += "x";
         }
 
-        str += square_to_string(move_to(m));
+        str += square_to_string(m.move_to());
 
-        if (move_promotion(m)) {
+        if (m.move_promotion()) {
             str += "=";
-            str += piece_type_to_char(move_promotion(m), true);
+            str += piece_type_to_char(m.move_promotion(), true);
         }
     }
 
@@ -137,29 +138,30 @@ const std::string move_to_san(const Position &pos, const Move m)
 /// the move is returned.  On failure (i.e. if the string is unparsable, or
 /// if the move is illegal or ambiguous), MOVE_NONE is returned.
 
-Move move_from_san(Position &pos, const std::string &movestr)
+std::unique_ptr<IMove> move_from_san(Position &pos, const std::string &movestr)
 {
     assert(pos.is_ok());
 
-    MovePicker mp = MovePicker(pos, false, MOVE_NONE, MOVE_NONE, MOVE_NONE, MOVE_NONE, OnePly);
+    const auto moveNone{MoveFactory::CreateNone()};
+    MovePicker mp = MovePicker(pos, false, *moveNone, *moveNone, *moveNone, *moveNone, OnePly);
 
     // Castling moves
     if (movestr == "O-O-O") {
-        Move m{MOVE_NONE};
-        while ((m = mp.get_next_move()) != MOVE_NONE) {
-            if (move_is_long_castle(m) && pos.move_is_legal(m)) {
+        std::unique_ptr<IMove> m{nullptr};
+        while (!(m = mp.get_next_move())->move_is_none()) {
+            if (m->move_is_long_castle() && pos.move_is_legal(*m)) {
                 return m;
             }
         }
-        return MOVE_NONE;
+        return MoveFactory::CreateNone();
     } else if (movestr == "O-O") {
-        Move m{MOVE_NONE};
-        while ((m = mp.get_next_move()) != MOVE_NONE) {
-            if (move_is_short_castle(m) && pos.move_is_legal(m)) {
+        std::unique_ptr<IMove> m{nullptr};
+        while (!(m = mp.get_next_move())->move_is_none()) {
+            if (m->move_is_short_castle() && pos.move_is_legal(*m)) {
                 return m;
             }
         }
-        return MOVE_NONE;
+        return MoveFactory::CreateNone();
     }
 
     // Normal moves
@@ -204,11 +206,11 @@ Move move_from_san(Position &pos, const std::string &movestr)
     // Find the to square:
     if (left < right) {
         if (str[right] < '1' || str[right] > '8' || str[right - 1] < 'a' || str[right - 1] > 'h')
-            return MOVE_NONE;
+            return MoveFactory::CreateNone();
         to = make_square(file_from_char(str[right - 1]), rank_from_char(str[right]));
         right -= 2;
     } else
-        return MOVE_NONE;
+        return MoveFactory::CreateNone();
 
     // Find the file and/or rank of the from square:
     if (left <= right) {
@@ -221,24 +223,24 @@ Move move_from_san(Position &pos, const std::string &movestr)
     }
 
     // Look for a matching move:
-    Move m{MOVE_NONE};
-    Move move{MOVE_NONE};
+    std::unique_ptr<IMove> m{nullptr};
+    auto move{MoveFactory::CreateNone()};
     int matches{0};
 
-    while ((m = mp.get_next_move()) != MOVE_NONE) {
+    while (!(m = mp.get_next_move())->move_is_none()) {
         bool match = true;
-        if (pos.type_of_piece_on(move_from(m)) != pt)
+        if (pos.type_of_piece_on(m->move_from()) != pt)
             match = false;
-        else if (move_to(m) != to)
+        else if (m->move_to() != to)
             match = false;
-        else if (move_promotion(m) != promotion)
+        else if (m->move_promotion() != promotion)
             match = false;
-        else if (fromFile != FILE_NONE && fromFile != square_file(move_from(m)))
+        else if (fromFile != FILE_NONE && fromFile != square_file(m->move_from()))
             match = false;
-        else if (fromRank != RANK_NONE && fromRank != square_rank(move_from(m)))
+        else if (fromRank != RANK_NONE && fromRank != square_rank(m->move_from()))
             match = false;
         if (match) {
-            move = m;
+            move = m->Clone();
             matches++;
         }
     }
@@ -246,7 +248,7 @@ Move move_from_san(Position &pos, const std::string &movestr)
     if (matches == 1) {
         return move;
     } else {
-        return MOVE_NONE;
+        return MoveFactory::CreateNone();
     }
 }
 
@@ -271,7 +273,7 @@ const std::string line_to_san(const Position &pos,
 
     auto p = pos.clone();
     for (const auto &move : line) {
-        moveStr = move_to_san(*p.get(), move);
+        moveStr = move_to_san(*p.get(), *move);
         length += moveStr.length() + 1;
         if (breakLines && (length > maxLength)) {
             s << "\n";
@@ -282,10 +284,10 @@ const std::string line_to_san(const Position &pos,
         }
         s << moveStr << " ";
 
-        if (move == MOVE_NULL) {
+        if (move->move_is_null()) {
             p->do_null_move();
         } else {
-            p->do_move(move);
+            p->do_move(*move);
         }
     }
 
@@ -327,13 +329,12 @@ const std::string pretty_pv(
 
 namespace {
 
-Ambiguity move_ambiguity(const Position &pos, const Move m)
+Ambiguity move_ambiguity(const Position &pos, const IMove &m)
 {
-    Square from, to;
     Piece pc;
 
-    from = move_from(m);
-    to = move_to(m);
+    const Square from = m.move_from();
+    const Square to = m.move_to();
     pc = pos.piece_on(from);
 
     // King moves are never ambiguous, because there is never two kings of
@@ -342,14 +343,16 @@ Ambiguity move_ambiguity(const Position &pos, const Move m)
         return AMBIGUITY_NONE;
     }
 
-    MovePicker mp = MovePicker(pos, false, MOVE_NONE, MOVE_NONE, MOVE_NONE, MOVE_NONE, OnePly);
-    Move mv{MOVE_NONE};
+    const auto moveNone = MoveFactory::CreateNone();
+    MovePicker mp = MovePicker(pos, false, *moveNone, *moveNone, *moveNone, *moveNone, OnePly);
+    std::unique_ptr<IMove> mv{nullptr};
     MoveList moveList{};
     int j;
 
-    while ((mv = mp.get_next_move()) != MOVE_NONE) {
-        if ((move_to(mv) == to) && (pos.piece_on(move_from(mv)) == pc) && pos.move_is_legal(mv)) {
-            moveList.push_back(mv);
+    while (!(mv = mp.get_next_move())->move_is_none()) {
+        if ((mv->move_to() == to) && (pos.piece_on(mv->move_from()) == pc)
+            && pos.move_is_legal(*mv)) {
+            moveList.push_back(mv->Clone());
         }
     }
     if (moveList.size() == 1) {
@@ -358,7 +361,7 @@ Ambiguity move_ambiguity(const Position &pos, const Move m)
 
     j = 0;
     for (const auto &move : moveList) {
-        if (square_file(move_from(move)) == square_file(from)) {
+        if (square_file(move->move_from()) == square_file(from)) {
             j++;
         }
     }
@@ -368,7 +371,7 @@ Ambiguity move_ambiguity(const Position &pos, const Move m)
 
     j = 0;
     for (const auto &move : moveList) {
-        if (square_rank(move_from(move)) == square_rank(from)) {
+        if (square_rank(move->move_from()) == square_rank(from)) {
             j++;
         }
     }

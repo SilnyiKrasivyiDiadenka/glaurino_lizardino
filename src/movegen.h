@@ -36,7 +36,9 @@ extern MoveList generate_noncaptures(const Position &pos);
 extern MoveList generate_checks(const Position &pos, const Bitboard dc);
 extern MoveList generate_evasions(const Position &pos);
 extern MoveList generate_legal_moves(const Position &pos);
-extern Move generate_move_if_legal(const Position &pos, const Move m, const Bitboard pinned);
+extern std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
+                                                     const IMove &m,
+                                                     const Bitboard pinned);
 
 } // namespace Glaurung
 

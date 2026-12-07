@@ -24,6 +24,7 @@
 ////
 
 #include "depth.h"
+#include "glaurino_lizardino/move/movefactory.h"
 #include "position.h"
 #include <array>
 #include <mutex>
@@ -47,14 +48,14 @@ class MovePicker
 public:
     MovePicker(const Position &p,
                const bool pvnode,
-               const Move ttm,
-               const Move mk,
-               const Move k1,
-               const Move k2,
+               const IMove &ttm,
+               const IMove &mk,
+               const IMove &k1,
+               const IMove &k2,
                const Depth dpth);
 
-    Move get_next_move();
-    Move get_next_move(std::mutex &mtx);
+    std::unique_ptr<IMove> get_next_move();
+    std::unique_ptr<IMove> get_next_move(std::mutex &mtx);
     int number_of_moves() const;
     int current_move_score() const;
     Bitboard discovered_check_candidates() const;
@@ -66,13 +67,13 @@ private:
     void score_noncaptures();
     void score_evasions();
     void score_qcaptures();
-    Move pick_move_from_list();
+    std::unique_ptr<IMove> pick_move_from_list();
 
     const Position &pos_;
-    const Move ttMove_{MOVE_NONE};
-    const Move mateKiller_{MOVE_NONE};
-    const Move killer1_{MOVE_NONE};
-    const Move killer2_{MOVE_NONE};
+    const std::unique_ptr<IMove> ttMove_{MoveFactory::CreateNone()};
+    const std::unique_ptr<IMove> mateKiller_{MoveFactory::CreateNone()};
+    const std::unique_ptr<IMove> killer1_{MoveFactory::CreateNone()};
+    const std::unique_ptr<IMove> killer2_{MoveFactory::CreateNone()};
     const Bitboard pinned_;
     const Bitboard dc_;
     const bool pvNode_;

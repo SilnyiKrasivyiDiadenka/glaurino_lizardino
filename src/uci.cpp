@@ -24,9 +24,9 @@
 #include "book.h"
 #include "evaluate.h"
 #include "misc.h"
-#include "move.h"
 #include "position.h"
 #include "search.h"
+#include "uci/iuci.hpp"
 #include "ucioption.h"
 #include <iostream>
 #include <string>
@@ -38,6 +38,8 @@ namespace Glaurung {
 ////
 
 namespace {
+
+IUci uciHelper;
 
 // UCIInputParser is a class for parsing UCI input.  The class is
 // very simple, and basically just consist of a constant input
@@ -269,8 +271,8 @@ void set_position(UCIInputParser &uip)
         if (token == "moves") {
             while (!uip.at_end_of_line()) {
                 token = uip.get_next_token();
-                const Move move{move_from_string(RootPosition, token)};
-                RootPosition.do_move(move);
+                const auto &move{uciHelper.move_from_string(RootPosition, token)};
+                RootPosition.do_move(*move);
                 if (RootPosition.rule_50_counter() == 0) {
                     RootPosition.reset_game_ply();
                 }
@@ -354,9 +356,9 @@ void go(UCIInputParser &uip)
             int numOfMoves = 0;
             while (!uip.at_end_of_line()) {
                 token = uip.get_next_token();
-                searchMoves[numOfMoves++] = move_from_string(RootPosition, token);
+                searchMoves[numOfMoves++] = uciHelper.move_from_string(RootPosition, token);
             }
-            searchMoves[numOfMoves] = MOVE_NONE;
+            searchMoves[numOfMoves] = MoveFactory::CreateNone();
         }
     }
 

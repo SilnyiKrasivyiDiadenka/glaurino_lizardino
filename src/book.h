@@ -29,7 +29,6 @@
 //// Includes
 ////
 
-#include "move.h"
 #include "position.h"
 #include <string>
 
@@ -65,7 +64,9 @@ public:
     const std::string file_name() const;
 
     // Get a book move for a given position
-    Move get_move(const Position &pos) const;
+    std::unique_ptr<IMove> get_move(const Position &pos) const;
+
+    std::unique_ptr<IMove> MoveFromEntry(const BookEntry &entry) const;
 
 private:
     int find_key(uint64_t key) const;

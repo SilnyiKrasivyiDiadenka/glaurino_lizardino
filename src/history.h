@@ -24,7 +24,7 @@
 ////
 
 #include "depth.h"
-#include "move.h"
+#include "glaurino_lizardino/move/imove.h"
 #include "piece.h"
 
 namespace Glaurung {
@@ -42,10 +42,10 @@ class History
 public:
     History();
     void clear();
-    void success(Piece p, const Move m, Depth d);
-    void failure(Piece p, const Move m);
-    int move_ordering_score(Piece p, const Move m) const;
-    bool ok_to_prune(Piece p, const Move m, Depth d) const;
+    void success(Piece p, const IMove &m, Depth d);
+    void failure(Piece p, const IMove &m);
+    int move_ordering_score(Piece p, const IMove &m) const;
+    bool ok_to_prune(Piece p, const IMove &m, Depth d) const;
 
 private:
     int history[16][64]; // [piece][square]

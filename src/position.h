@@ -26,7 +26,7 @@
 #include "bitboard.h"
 #include "color.h"
 #include "direction.h"
-#include "move.h"
+#include "glaurino_lizardino/move/imove.h"
 #include "phase.h"
 #include "piece.h"
 #include "square.h"
@@ -205,15 +205,15 @@ public:
     bool king_attacks_square(const Square f, const Square t) const;
 
     // Properties of moves
-    bool move_is_legal(const Move m) const;
-    bool move_is_legal(const Move m, const Bitboard pinned) const;
-    bool move_is_check(const Move m) const;
-    bool move_is_check(const Move m, const Bitboard dcCandidates) const;
-    bool move_is_capture(const Move m) const;
-    bool move_is_pawn_push_to_7th(const Move m) const;
-    bool move_is_passed_pawn_push(const Move m) const;
-    bool move_was_passed_pawn_push(const Move m) const;
-    bool move_attacks_square(const Move m, const Square s) const;
+    bool move_is_legal(const IMove &m) const;
+    bool move_is_legal(const IMove &m, const Bitboard pinned) const;
+    bool move_is_check(const IMove &m) const;
+    bool move_is_check(const IMove &m, const Bitboard dcCandidates) const;
+    bool move_is_capture(const IMove &m) const;
+    bool move_is_pawn_push_to_7th(const IMove &m) const;
+    bool move_is_passed_pawn_push(const IMove &m) const;
+    bool move_was_passed_pawn_push(const IMove &m) const;
+    bool move_attacks_square(const IMove &m, const Square s) const;
 
     // Information about pawns
     bool pawn_is_passed(const Color c, const Square s) const;
@@ -228,13 +228,13 @@ public:
     bool square_is_weak(const Square s, const Color c) const;
 
     // Doing moves
-    void do_move(const Move m);
-    void do_move(const Move m, const Bitboard dcCandidates);
+    void do_move(const IMove &m);
+    void do_move(const IMove &m, const Bitboard dcCandidates);
     void do_null_move();
 
     // Static exchange evaluation
     int see(const Square from, const Square to) const;
-    int see(const Move m) const;
+    int see(const IMove &m) const;
 
     // Accessing hash keys
     Key get_key() const;
@@ -279,9 +279,9 @@ private:
     void allow_ooo(const Color c);
 
     // Helper functions for doing and undoing moves
-    void do_castle_move(const Move m);
-    void do_promotion_move(const Move m);
-    void do_ep_move(const Move m);
+    void do_castle_move(const IMove &m);
+    void do_promotion_move(const IMove &m);
+    void do_ep_move(const IMove &m);
     void find_checkers();
 
     // Computing hash keys from scratch (for initialization and debugging)
@@ -319,7 +319,7 @@ private:
     File initialQRFile{};
     Square epSquare{};
     std::array<Square, 2> kingSquare{};
-    Move lastMove{MOVE_NONE};
+    MoveHolder lastMove;
     Key key{};
     Key pawnKey{};
     Key materialKey{};
@@ -761,30 +761,31 @@ inline Phase Position::game_phase() const
     static const Value EndgameLimit = 4 * RookValueMidgame - Value(325);
     Value npm = this->non_pawn_material(WHITE) + this->non_pawn_material(BLACK);
 
-    if (npm >= MidgameLimit)
+    if (npm >= MidgameLimit) {
         return PHASE_MIDGAME;
-    else if (npm <= EndgameLimit)
+    } else if (npm <= EndgameLimit) {
         return PHASE_ENDGAME;
-    else
+    } else {
         return Phase(((npm - EndgameLimit) * 128) / (MidgameLimit - EndgameLimit));
+    }
 }
 
-inline bool Position::move_is_pawn_push_to_7th(const Move m) const
+inline bool Position::move_is_pawn_push_to_7th(const IMove &m) const
 {
-    Color c = this->side_to_move();
-    return this->piece_on(move_from(m)) == pawn_of_color(c) && pawn_rank(c, move_to(m)) == RANK_7;
+    Color c = side_to_move();
+    return (piece_on(m.move_from()) == pawn_of_color(c)) && (pawn_rank(c, m.move_to()) == RANK_7);
 }
 
-inline bool Position::move_is_passed_pawn_push(const Move m) const
+inline bool Position::move_is_passed_pawn_push(const IMove &m) const
 {
-    Color c = this->side_to_move();
-    return this->piece_on(move_from(m)) == pawn_of_color(c) && this->pawn_is_passed(c, move_to(m));
+    Color c = side_to_move();
+    return (piece_on(m.move_from()) == pawn_of_color(c)) && pawn_is_passed(c, m.move_to());
 }
 
-inline bool Position::move_was_passed_pawn_push(const Move m) const
+inline bool Position::move_was_passed_pawn_push(const IMove &m) const
 {
-    Color c = opposite_color(this->side_to_move());
-    return this->piece_on(move_to(m)) == pawn_of_color(c) && this->pawn_is_passed(c, move_to(m));
+    Color c = opposite_color(side_to_move());
+    return (piece_on(m.move_to()) == pawn_of_color(c)) && pawn_is_passed(c, m.move_to());
 }
 
 inline int Position::rule_50_counter() const
@@ -794,14 +795,13 @@ inline int Position::rule_50_counter() const
 
 inline bool Position::opposite_colored_bishops() const
 {
-    return this->bishop_count(WHITE) == 1 && this->bishop_count(BLACK) == 1
-           && square_color(this->bishop_list(WHITE, 0))
-                  != square_color(this->bishop_list(BLACK, 0));
+    return (bishop_count(WHITE) == 1) && (bishop_count(BLACK) == 1)
+           && (square_color(bishop_list(WHITE, 0)) != square_color(bishop_list(BLACK, 0)));
 }
 
 inline bool Position::has_pawn_on_7th(const Color c) const
 {
-    return this->pawns(c) & relative_rank_bb(c, RANK_7);
+    return pawns(c) & relative_rank_bb(c, RANK_7);
 }
 
 } // namespace Glaurung

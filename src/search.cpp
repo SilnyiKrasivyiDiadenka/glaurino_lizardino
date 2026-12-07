@@ -30,6 +30,7 @@
 #include "san.h"
 #include "thread.h"
 #include "tt.h"
+#include "uci/iuci.hpp"
 #include "ucioption.h"
 #include <algorithm>
 #include <cassert>
@@ -58,10 +59,38 @@ class RootMove
 {
 public:
     RootMove();
-    Move move{};
+    std::unique_ptr<IMove> move{nullptr};
     Value score{};
-    int64_t nodes, cumulativeNodes{};
+    std::int64_t nodes{};
+    std::int64_t cumulativeNodes{};
     MoveList pv{};
+
+    RootMove(const RootMove &other)
+        : move(other.move->Clone())
+        , score(other.score)
+        , nodes(other.nodes)
+        , cumulativeNodes(other.cumulativeNodes)
+        , pv([&other]() {
+            MoveList result;
+            for (const auto &it : other.pv) {
+                result.push_back(it->Clone());
+            }
+            return result;
+        }())
+    {}
+
+    RootMove &operator=(const RootMove &other)
+    {
+        move = other.move->Clone();
+        score = other.score;
+        nodes = other.nodes;
+        cumulativeNodes = other.cumulativeNodes;
+        pv.clear();
+        for (const auto &it : other.pv) {
+            pv.push_back(it->Clone());
+        }
+        return *this;
+    }
 };
 
 // The RootMoveList class is essentially an array of RootMove objects, with
@@ -71,15 +100,15 @@ class RootMoveList
 {
 public:
     RootMoveList(const Position &pos, const MoveList &searchMoves);
-    Move get_move(int moveNum) const;
+    std::unique_ptr<IMove> get_move(int moveNum) const;
     Value get_move_score(int moveNum) const;
     void set_move_score(int moveNum, Value score);
     void set_move_nodes(int moveNum, int64_t nodes);
     void set_move_pv(int moveNum, const MoveList &pv);
-    Move get_move_pv(int moveNum, int i) const;
+    std::unique_ptr<IMove> get_move_pv(int moveNum, int i) const;
     int64_t get_move_cumulative_nodes(int moveNum);
     int move_count() const;
-    Move scan_for_easy_move() const;
+    std::unique_ptr<IMove> scan_for_easy_move() const;
     void sort();
     void sort_multipv(int n);
 
@@ -180,9 +209,9 @@ int MultiPV = 1;
 std::int64_t SearchStartTime;
 int MaxNodes, MaxDepth;
 int MaxSearchTime, AbsoluteMaxSearchTime, ExtraSearchTime;
-Move BestRootMove{MOVE_NONE};
-Move PonderMove{MOVE_NONE};
-Move EasyMove{MOVE_NONE};
+std::unique_ptr<IMove> BestRootMove{MoveFactory::CreateNone()};
+std::unique_ptr<IMove> PonderMove{MoveFactory::CreateNone()};
+std::unique_ptr<IMove> EasyMove{MoveFactory::CreateNone()};
 int RootMoveNumber;
 bool InfiniteSearch;
 bool PonderSearch;
@@ -245,11 +274,11 @@ void init_search_stack(SearchStack &ss);
 void init_node(const Position &pos, SearchStack &ss, int ply, int threadID);
 void update_pv(SearchStack &ss, int ply);
 void sp_update_pv(SearchStack &pss, SearchStack &ss, int ply);
-bool connected_moves(const Position &pos, const Move m1, const Move m2);
+bool connected_moves(const Position &pos, const IMove &m1, const IMove &m2);
 Depth extension(
-    const Position &pos, const Move m, bool pvNode, bool check, bool singleReply, bool mateThreat);
+    const Position &pos, const IMove &m, bool pvNode, bool check, bool singleReply, bool mateThreat);
 bool ok_to_do_nullmove(const Position &pos);
-bool ok_to_prune(const Position &pos, const Move m, const Move threat, Depth d);
+bool ok_to_prune(const Position &pos, const IMove &m, const IMove &threat, Depth d);
 
 bool fail_high_ply_1();
 std::int64_t current_search_time();
@@ -322,9 +351,9 @@ void think(const Position &pos,
             OpeningBook.close();
             OpeningBook.open("book.bin");
         }
-        const Move bookMove{OpeningBook.get_move(pos)};
-        if (bookMove != MOVE_NONE) {
-            std::cout << "bestmove " << bookMove << std::endl;
+        const auto bookMove{OpeningBook.get_move(pos)};
+        if (!bookMove->move_is_none()) {
+            std::cout << "bestmove " << IUci::move_to_string(*bookMove, Chess960) << std::endl;
             return;
         }
     }
@@ -332,9 +361,9 @@ void think(const Position &pos,
     // Initialize global search variables:
     Idle = false;
     SearchStartTime = get_system_time();
-    BestRootMove = MOVE_NONE;
-    PonderMove = MOVE_NONE;
-    EasyMove = MOVE_NONE;
+    BestRootMove = MoveFactory::CreateNone();
+    PonderMove = MoveFactory::CreateNone();
+    EasyMove = MoveFactory::CreateNone();
     for (int i = 0; i < THREAD_MAX; i++) {
         Threads[i].nodes = 0ULL;
         Threads[i].failHighPly1 = false;
@@ -565,7 +594,7 @@ void id_loop(const Position &pos, const MoveList &searchMoves)
 
         // Erase the easy move if it differs from the new best move
         if (ss[0].pv[0] != EasyMove) {
-            EasyMove = MOVE_NONE;
+            EasyMove = MoveFactory::CreateNone();
         }
 
         Problem = false;
@@ -643,9 +672,9 @@ void id_loop(const Position &pos, const MoveList &searchMoves)
     }
 
     // Print the best move and the ponder move to the standard output:
-    std::cout << "bestmove " << ss[0].pv[0];
+    std::cout << "bestmove " << IUci::move_to_string(*ss[0].pv[0], Chess960);
     if (ss[0].pv.size() >= 2) {
-        std::cout << " ponder " << ss[0].pv[1];
+        std::cout << " ponder " << IUci::move_to_string(*ss[0].pv[1], Chess960);
     }
     std::cout << std::endl;
 
@@ -653,10 +682,10 @@ void id_loop(const Position &pos, const MoveList &searchMoves)
         LogFile << "Nodes: " << nodes_searched() << '\n';
         LogFile << "Nodes/second: " << nps() << '\n';
         auto testPos = pos.clone();
-        LogFile << "Best move: " << move_to_san(*testPos.get(), ss[0].pv[0]) << '\n';
-        testPos->do_move(ss[0].pv[0]);
+        LogFile << "Best move: " << move_to_san(*testPos.get(), *(ss[0].pv[0])) << '\n';
+        testPos->do_move(*(ss[0].pv[0]));
         if (ss[0].pv.size() >= 2) {
-            LogFile << "Ponder move: " << move_to_san(*testPos.get(), ss[0].pv[1]) << '\n';
+            LogFile << "Ponder move: " << move_to_san(*testPos.get(), *(ss[0].pv[1])) << '\n';
         }
         LogFile << std::endl;
     }
@@ -685,20 +714,21 @@ Value root_search(const Position &pos, SearchStack &ss, RootMoveList &rml)
 
         // Pick the next root move, and print the move and the move number to
         // the standard output:
-        const Move move{rml.get_move(i)};
+        const auto &move{rml.get_move(i)};
         ss[0].currentMove = rml.get_move(i);
         if (current_search_time() >= 1000) {
-            std::cout << "info currmove " << move << " currmovenumber " << i + 1 << std::endl;
+            std::cout << "info currmove " << IUci::move_to_string(*move, Chess960)
+                      << " currmovenumber " << i + 1 << std::endl;
         }
 
         // Decide search depth for this move:
-        const Depth ext{extension(pos, move, true, pos.move_is_check(move), false, false)};
+        const Depth ext{extension(pos, *move, true, pos.move_is_check(*move), false, false)};
         const Depth newDepth{(Iteration - 2) * OnePly + ext + InitialDepth};
 
         // Make the move, and search it.
         {
             auto testPos = pos.clone();
-            testPos->do_move(move, dcCandidates);
+            testPos->do_move(*move, dcCandidates);
 
             if (i < MultiPV) {
                 value = -search_pv(*testPos.get(), ss, -beta, VALUE_INFINITE, newDepth, 1, 0);
@@ -762,7 +792,7 @@ Value root_search(const Position &pos, SearchStack &ss, RootMoveList &rml)
                           << " time " << current_search_time() << " nodes " << nodes_searched()
                           << " nps " << nps() << " pv ";
                 for (const auto &move : ss[0].pv) {
-                    std::cout << move << " ";
+                    std::cout << IUci::move_to_string(*move, Chess960) << " ";
                 }
                 std::cout << std::endl;
 
@@ -791,8 +821,8 @@ Value root_search(const Position &pos, SearchStack &ss, RootMoveList &rml)
                               << ((j <= i) ? Iteration : Iteration - 1) << " time "
                               << current_search_time() << " nodes " << nodes_searched() << " nps "
                               << nps() << " pv ";
-                    for (int k = 0; (rml.get_move_pv(j, k) != MOVE_NONE) && (k < PLY_MAX); k++) {
-                        std::cout << rml.get_move_pv(j, k) << " ";
+                    for (int k = 0; (!rml.get_move_pv(j, k)->move_is_none()) && (k < PLY_MAX); k++) {
+                        std::cout << IUci::move_to_string(*rml.get_move_pv(j, k), Chess960) << " ";
                     }
                     std::cout << std::endl;
                 }
@@ -818,11 +848,11 @@ Value search_pv(const Position &pos,
     assert(ply >= 0 && ply < PLY_MAX);
     assert(threadID >= 0 && threadID < ActiveThreads);
 
-    EvalInfo ei;
+    EvalInfo ei{};
 
     // Initialize, and make an early exit in case of an aborted search,
     // an instant draw, maximum ply reached, etc.
-    Value oldAlpha = alpha;
+    Value oldAlpha{alpha};
 
     if (AbortSearch || thread_should_stop(threadID)) {
         return Value(0);
@@ -851,24 +881,24 @@ Value search_pv(const Position &pos,
 
     // Transposition table lookup.  At PV nodes, we don't use the TT for
     // pruning, but only for move ordering.
-    Value ttValue;
-    Depth ttDepth;
-    Move ttMove = MOVE_NONE;
-    ValueType ttValueType;
-
-    TT.retrieve(pos, &ttValue, &ttDepth, &ttMove, &ttValueType);
+    auto TTresult = TT.retrieve(pos);
 
     // Internal iterative deepening.
-    if (UseIIDAtPVNodes && (ttMove == MOVE_NONE) && (depth >= 5 * OnePly)) {
+    if (UseIIDAtPVNodes && (TTresult.move->move_is_none()) && (depth >= 5 * OnePly)) {
         search_pv(pos, ss, alpha, beta, depth - 2 * OnePly, ply, threadID);
-        ttMove = ss[ply].pv[ply];
+        TTresult.move = ss[ply].pv[ply]->Clone();
     }
 
     // Initialize a MovePicker object for the current position, and prepare
     // to search all moves:
-    MovePicker mp
-        = MovePicker(pos, true, ttMove, ss[ply].mateKiller, ss[ply].killer1, ss[ply].killer2, depth);
-    Move move{MOVE_NONE};
+    MovePicker mp = MovePicker(pos,
+                               true,
+                               *TTresult.move,
+                               *ss[ply].mateKiller,
+                               *ss[ply].killer1,
+                               *ss[ply].killer2,
+                               depth);
+    std::unique_ptr<IMove> move{nullptr};
     MoveList movesSearched{};
     int moveCount{0};
     Value value{VALUE_NONE};
@@ -880,37 +910,37 @@ Value search_pv(const Position &pos,
     // Loop through all legal moves until no moves remain or a beta cutoff
     // occurs.
     while ((alpha < beta) && !thread_should_stop(threadID)
-           && ((move = mp.get_next_move()) != MOVE_NONE)) {
+           && (!(move = mp.get_next_move())->move_is_none())) {
         Depth ext, newDepth;
         bool singleReply = (pos.is_check() && mp.number_of_moves() == 1);
-        bool moveIsCheck = pos.move_is_check(move, dcCandidates);
-        bool moveIsCapture = pos.move_is_capture(move);
-        bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(move);
+        bool moveIsCheck = pos.move_is_check(*move, dcCandidates);
+        bool moveIsCapture = pos.move_is_capture(*move);
+        bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(*move);
 
-        assert(move_is_ok(move));
-        ss[ply].currentMove = move;
-        movesSearched.push_back(move);
+        assert(move->move_is_ok());
+        ss[ply].currentMove = move->Clone();
+        movesSearched.push_back(move->Clone());
         ++moveCount;
 
-        ss[ply].currentMoveCaptureValue = move_is_ep(move)
+        ss[ply].currentMoveCaptureValue = move->move_is_ep()
                                               ? PawnValueMidgame
-                                              : pos.midgame_value_of_piece_on(move_to(move));
+                                              : pos.midgame_value_of_piece_on(move->move_to());
 
         // Decide the new search depth.
-        ext = extension(pos, move, true, moveIsCheck, singleReply, mateThreat);
+        ext = extension(pos, *move, true, moveIsCheck, singleReply, mateThreat);
         newDepth = depth - OnePly + ext;
 
         // Make and search the move.
         {
             auto testPos = pos.clone();
-            testPos->do_move(move, dcCandidates);
+            testPos->do_move(*move, dcCandidates);
 
             if (moveCount == 1) {
                 value = -search_pv(*testPos.get(), ss, -beta, -alpha, newDepth, ply + 1, threadID);
             } else {
                 if ((depth >= 2 * OnePly) && (ext == Depth(0)) && (moveCount >= LMRPVMoves)
-                    && !moveIsCapture && !move_promotion(move) && !moveIsPassedPawnPush
-                    && !move_is_castle(move) && (move != ss[ply].killer1)
+                    && !moveIsCapture && !move->move_promotion() && !moveIsPassedPawnPush
+                    && !move->move_is_castle() && (move != ss[ply].killer1)
                     && (move != ss[ply].killer2)) {
                     ss[ply].reduction = OnePly;
                     value = -search(*testPos.get(),
@@ -956,7 +986,7 @@ Value search_pv(const Position &pos,
                 alpha = value;
                 update_pv(ss, ply);
                 if (value == value_mate_in(ply + 1)) {
-                    ss[ply].mateKiller = move;
+                    ss[ply].mateKiller = move->Clone();
                 }
             }
             // If we are at ply 1, and we are searching the first root move at
@@ -1002,27 +1032,29 @@ Value search_pv(const Position &pos,
     // and definitely needs to be cleaned up.  FIXME
     if (!AbortSearch && !thread_should_stop(threadID)) {
         if (bestValue <= oldAlpha) {
-            TT.store(pos, value_to_tt(bestValue, ply), depth, MOVE_NONE, VALUE_TYPE_UPPER);
+            const auto moveNone = MoveFactory::CreateNone();
+            TT.store(pos, value_to_tt(bestValue, ply), depth, *moveNone, VALUE_TYPE_UPPER);
         } else if (bestValue >= beta) {
-            const Move m{ss[ply].pv[ply]};
-            if (pos.square_is_empty(move_to(m)) && !move_promotion(m) && !move_is_ep(m)) {
+            const auto &m{ss[ply].pv[ply]};
+            if (pos.square_is_empty(m->move_to()) && !m->move_promotion() && !m->move_is_ep()) {
                 for (const auto &move : movesSearched) {
-                    if (pos.square_is_empty(move_to(move)) && !move_promotion(move)
-                        && !move_is_ep(move)) {
-                        H.failure(pos.piece_on(move_from(move)), move);
+                    if (pos.square_is_empty(move->move_to()) && !move->move_promotion()
+                        && !move->move_is_ep()) {
+                        H.failure(pos.piece_on(move->move_from()), *move);
                     }
                 }
 
-                H.success(pos.piece_on(move_from(m)), m, depth);
+                H.success(pos.piece_on(m->move_from()), *m, depth);
 
                 if (m != ss[ply].killer1) {
-                    ss[ply].killer2 = ss[ply].killer1;
-                    ss[ply].killer1 = m;
+                    ss[ply].killer2 = ss[ply].killer1->Clone();
+                    ss[ply].killer1 = m->Clone();
                 }
             }
-            TT.store(pos, value_to_tt(bestValue, ply), depth, m, VALUE_TYPE_LOWER);
-        } else
-            TT.store(pos, value_to_tt(bestValue, ply), depth, ss[ply].pv[ply], VALUE_TYPE_EXACT);
+            TT.store(pos, value_to_tt(bestValue, ply), depth, *m, VALUE_TYPE_LOWER);
+        } else {
+            TT.store(pos, value_to_tt(bestValue, ply), depth, *ss[ply].pv[ply], VALUE_TYPE_EXACT);
+        }
     }
 
     return bestValue;
@@ -1073,21 +1105,15 @@ Value search(const Position &pos,
     }
 
     // Transposition table lookup
-    bool ttFound;
-    Value ttValue;
-    Depth ttDepth;
-    Move ttMove{MOVE_NONE};
-    ValueType ttValueType;
-
-    ttFound = TT.retrieve(pos, &ttValue, &ttDepth, &ttMove, &ttValueType);
-    if (ttFound) {
-        ttValue = value_from_tt(ttValue, ply);
-        if (ttDepth >= depth || ttValue >= std::max(value_mate_in(100), beta)
-            || ttValue < std::min(value_mated_in(100), beta)) {
-            if ((is_lower_bound(ttValueType) && ttValue >= beta)
-                || (is_upper_bound(ttValueType) && ttValue < beta)) {
-                ss[ply].currentMove = ttMove;
-                return ttValue;
+    auto TTlookup = TT.retrieve(pos);
+    if (TTlookup.found) {
+        TTlookup.value = value_from_tt(TTlookup.value, ply);
+        if (TTlookup.depth >= depth || TTlookup.value >= std::max(value_mate_in(100), beta)
+            || TTlookup.value < std::min(value_mated_in(100), beta)) {
+            if ((is_lower_bound(TTlookup.valueType) && (TTlookup.value >= beta))
+                || (is_upper_bound(TTlookup.valueType) && (TTlookup.value < beta))) {
+                ss[ply].currentMove = TTlookup.move->Clone();
+                return TTlookup.value;
             }
         }
     }
@@ -1100,7 +1126,7 @@ Value search(const Position &pos,
         && (approximateEval >= beta - NullMoveMargin)) {
         Value nullValue;
 
-        ss[ply].currentMove = MOVE_NULL;
+        ss[ply].currentMove = MoveFactory::CreateNull();
 
         {
             auto testPos = pos.clone();
@@ -1132,9 +1158,9 @@ Value search(const Position &pos,
                 mateThreat = true;
             }
             if (ply + 1 < ss.size()) {
-                ss[ply].threatMove = ss[ply + 1].currentMove;
+                ss[ply].threatMove = ss[ply + 1].currentMove->Clone();
                 if ((depth < ThreatDepth) && ss[ply - 1].reduction
-                    && connected_moves(pos, ss[ply - 1].currentMove, ss[ply].threatMove)) {
+                    && connected_moves(pos, *ss[ply - 1].currentMove, *ss[ply].threatMove)) {
                     return beta - 1;
                 }
             }
@@ -1150,22 +1176,22 @@ Value search(const Position &pos,
     }
 
     // Internal iterative deepening
-    if (UseIIDAtNonPVNodes && (ttMove == MOVE_NONE) && (depth >= 8 * OnePly)
+    if (UseIIDAtNonPVNodes && (TTlookup.move->move_is_none()) && (depth >= 8 * OnePly)
         && (evaluate(pos, ei, threadID) >= beta - IIDMargin)) {
         search(pos, ss, beta, std::min(depth / 2, depth - 2 * OnePly), ply, false, threadID);
-        ttMove = ss[ply].pv[ply];
+        TTlookup.move = ss[ply].pv[ply]->Clone();
     }
 
     // Initialize a MovePicker object for the current position, and prepare
     // to search all moves:
     MovePicker mp = MovePicker(pos,
                                false,
-                               ttMove,
-                               ss[ply].mateKiller,
-                               ss[ply].killer1,
-                               ss[ply].killer2,
+                               *TTlookup.move,
+                               *ss[ply].mateKiller,
+                               *ss[ply].killer1,
+                               *ss[ply].killer2,
                                depth);
-    Move move{};
+    std::unique_ptr<IMove> move{nullptr};
     MoveList movesSearched{};
     int moveCount{0};
     Value value, bestValue = -VALUE_INFINITE, futilityValue = VALUE_NONE;
@@ -1176,26 +1202,27 @@ Value search(const Position &pos,
     // Loop through all legal moves until no moves remain or a beta cutoff
     // occurs.
     while (bestValue < beta && !thread_should_stop(threadID)
-           && (move = mp.get_next_move()) != MOVE_NONE) {
+           && (!(move = mp.get_next_move())->move_is_none())) {
         Depth ext, newDepth;
         bool singleReply = (isCheck && mp.number_of_moves() == 1);
-        bool moveIsCheck = pos.move_is_check(move, dcCandidates);
-        bool moveIsCapture = pos.move_is_capture(move);
-        bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(move);
+        bool moveIsCheck = pos.move_is_check(*move, dcCandidates);
+        bool moveIsCapture = pos.move_is_capture(*move);
+        bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(*move);
 
-        assert(move_is_ok(move));
-        ss[ply].currentMove = move;
-        movesSearched.push_back(move);
+        assert(move->move_is_ok());
+        ss[ply].currentMove = move->Clone();
+        movesSearched.push_back(move->Clone());
         ++moveCount;
 
         // Decide the new search depth.
-        ext = extension(pos, move, false, moveIsCheck, singleReply, mateThreat);
+        ext = extension(pos, *move, false, moveIsCheck, singleReply, mateThreat);
         newDepth = depth - OnePly + ext;
 
         // Futility pruning
         if (useFutilityPruning && ext == Depth(0) && !moveIsCapture && !moveIsPassedPawnPush
-            && !move_promotion(move)) {
-            if ((moveCount >= 2 + int(depth)) && ok_to_prune(pos, move, ss[ply].threatMove, depth)) {
+            && !move->move_promotion()) {
+            if ((moveCount >= 2 + int(depth))
+                && ok_to_prune(pos, *move, *ss[ply].threatMove, depth)) {
                 continue;
             }
 
@@ -1218,11 +1245,11 @@ Value search(const Position &pos,
         // Make and search the move.
         {
             auto testPos = pos.clone();
-            testPos->do_move(move, dcCandidates);
+            testPos->do_move(*move, dcCandidates);
 
             if ((depth >= 2 * OnePly) && (ext == Depth(0)) && (moveCount >= LMRNonPVMoves)
-                && !moveIsCapture && !move_promotion(move) && !moveIsPassedPawnPush
-                && !move_is_castle(move) && (move != ss[ply].killer1)
+                && !moveIsCapture && !move->move_promotion() && !moveIsPassedPawnPush
+                && !move->move_is_castle() && (move != ss[ply].killer1)
                 && (move != ss[ply].killer2)) {
                 ss[ply].reduction = OnePly;
                 value = -search(*testPos.get(),
@@ -1250,7 +1277,7 @@ Value search(const Position &pos,
                 update_pv(ss, ply);
             }
             if (value == value_mate_in(ply + 1)) {
-                ss[ply].mateKiller = move;
+                ss[ply].mateKiller = move->Clone();
             }
         }
 
@@ -1286,26 +1313,27 @@ Value search(const Position &pos,
     // history counters, and killer moves.  This code is somewhat messy,
     // and definitely needs to be cleaned up.  FIXME
     if (!AbortSearch && !thread_should_stop(threadID)) {
-        if (bestValue < beta)
-            TT.store(pos, value_to_tt(bestValue, ply), depth, MOVE_NONE, VALUE_TYPE_UPPER);
-        else {
-            const Move m{ss[ply].pv[ply]};
+        if (bestValue < beta) {
+            const auto moveNone = MoveFactory::CreateNone();
+            TT.store(pos, value_to_tt(bestValue, ply), depth, *moveNone, VALUE_TYPE_UPPER);
+        } else {
+            const auto &m{ss[ply].pv[ply]};
 
-            if (pos.square_is_empty(move_to(m)) && !move_promotion(m) && !move_is_ep(m)) {
+            if (pos.square_is_empty(m->move_to()) && !m->move_promotion() && !m->move_is_ep()) {
                 for (const auto &move : movesSearched) {
-                    if (pos.square_is_empty(move_to(move)) && !move_promotion(move)
-                        && !move_is_ep(move)) {
-                        H.failure(pos.piece_on(move_from(move)), move);
+                    if (pos.square_is_empty(move->move_to()) && !move->move_promotion()
+                        && !move->move_is_ep()) {
+                        H.failure(pos.piece_on(move->move_from()), *move);
                     }
                 }
-                H.success(pos.piece_on(move_from(m)), m, depth);
+                H.success(pos.piece_on(m->move_from()), *m, depth);
 
                 if (m != ss[ply].killer1) {
-                    ss[ply].killer2 = ss[ply].killer1;
-                    ss[ply].killer1 = m;
+                    ss[ply].killer2 = ss[ply].killer1->Clone();
+                    ss[ply].killer1 = m->Clone();
                 }
             }
-            TT.store(pos, value_to_tt(bestValue, ply), depth, m, VALUE_TYPE_LOWER);
+            TT.store(pos, value_to_tt(bestValue, ply), depth, *m, VALUE_TYPE_LOWER);
         }
     }
 
@@ -1369,30 +1397,31 @@ Value qsearch(const Position &pos,
     // Initialize a MovePicker object for the current position, and prepare
     // to search the moves.  Because the depth is <= 0 here, only captures,
     // queen promotions and checks (only if depth == 0) will be generated.
-    MovePicker mp = MovePicker(pos, false, MOVE_NONE, MOVE_NONE, MOVE_NONE, MOVE_NONE, depth);
-    Move move{MOVE_NONE};
+    const auto moveNone = MoveFactory::CreateNone();
+    MovePicker mp = MovePicker(pos, false, *moveNone, *moveNone, *moveNone, *moveNone, depth);
+    std::unique_ptr<IMove> move{nullptr};
     int moveCount = 0;
     Bitboard dcCandidates = mp.discovered_check_candidates();
     bool isCheck = pos.is_check();
 
     // Loop through the moves until no moves remain or a beta cutoff
     // occurs.
-    while ((alpha < beta) && ((move = mp.get_next_move()) != MOVE_NONE)) {
-        bool moveIsCheck = pos.move_is_check(move, dcCandidates);
-        bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(move);
+    while ((alpha < beta) && (!(move = mp.get_next_move())->move_is_none())) {
+        bool moveIsCheck = pos.move_is_check(*move, dcCandidates);
+        bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(*move);
 
-        assert(move_is_ok(move));
+        assert(move->move_is_ok());
 
         moveCount++;
-        ss[ply].currentMove = move;
+        ss[ply].currentMove = move->Clone();
 
         // Futility pruning
-        if (UseQSearchFutilityPruning && !isCheck && !moveIsCheck && !move_promotion(move)
+        if (UseQSearchFutilityPruning && !isCheck && !moveIsCheck && !move->move_promotion()
             && !moveIsPassedPawnPush && (beta - alpha == 1)
             && (pos.non_pawn_material(pos.side_to_move()) > RookValueMidgame)) {
             Value futilityValue = staticValue
-                                  + std::max(pos.midgame_value_of_piece_on(move_to(move)),
-                                             pos.endgame_value_of_piece_on(move_to(move)))
+                                  + std::max(pos.midgame_value_of_piece_on(move->move_to()),
+                                             pos.endgame_value_of_piece_on(move->move_to()))
                                   + FutilityMargin0 + ei.futilityMargin;
             if (futilityValue < alpha) {
                 if (futilityValue > bestValue) {
@@ -1403,17 +1432,17 @@ Value qsearch(const Position &pos,
         }
 
         // Don't search captures and checks with negative SEE values.
-        if (!isCheck && !move_promotion(move)
-            && (pos.midgame_value_of_piece_on(move_from(move))
-                > pos.midgame_value_of_piece_on(move_to(move)))
-            && (pos.see(move) < 0)) {
+        if (!isCheck && !move->move_promotion()
+            && (pos.midgame_value_of_piece_on(move->move_from())
+                > pos.midgame_value_of_piece_on(move->move_to()))
+            && (pos.see(*move) < 0)) {
             continue;
         }
 
         // Make and search the move.
         {
             auto testPos = pos.clone();
-            testPos->do_move(move, dcCandidates);
+            testPos->do_move(*move, dcCandidates);
             value = -qsearch(*testPos.get(), ss, -beta, -alpha, depth - OnePly, ply + 1, threadID);
         };
 
@@ -1456,43 +1485,43 @@ void sp_search(SplitPoint *sp, int threadID)
     Position pos = Position(sp->pos);
     SearchStack &ss = sp->sstack[threadID];
     Value value;
-    Move move{MOVE_NONE};
+    std::unique_ptr<IMove> move{nullptr};
     bool isCheck = pos.is_check();
     bool useFutilityPruning = UseFutilityPruning && sp->depth < SelectiveDepth && !isCheck;
 
     while (sp->bestValue < sp->beta && !thread_should_stop(threadID)
-           && (move = sp->mp->get_next_move(sp->mtx)) != MOVE_NONE) {
+           && (!(move = sp->mp->get_next_move(sp->mtx))->move_is_none())) {
         Depth ext, newDepth;
-        bool moveIsCheck = pos.move_is_check(move, sp->dcCandidates);
-        bool moveIsCapture = pos.move_is_capture(move);
-        bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(move);
+        bool moveIsCheck = pos.move_is_check(*move, sp->dcCandidates);
+        bool moveIsCapture = pos.move_is_capture(*move);
+        bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(*move);
 
-        assert(move_is_ok(move));
+        assert(move->move_is_ok());
 
         sp->mtx.lock();
         sp->moves++;
         int moveCount = sp->moves;
         sp->mtx.unlock();
 
-        ss[sp->ply].currentMove = move;
+        ss[sp->ply].currentMove = move->Clone();
 
         // Decide the new search depth.
-        ext = extension(pos, move, false, moveIsCheck, false, false);
+        ext = extension(pos, *move, false, moveIsCheck, false, false);
         newDepth = sp->depth - OnePly + ext;
 
         // Prune?
         if (useFutilityPruning && ext == Depth(0) && !moveIsCapture && !moveIsPassedPawnPush
-            && !move_promotion(move) && moveCount >= 2 + int(sp->depth)
-            && ok_to_prune(pos, move, ss[sp->ply].threatMove, sp->depth)) {
+            && !move->move_promotion() && moveCount >= 2 + int(sp->depth)
+            && ok_to_prune(pos, *move, *ss[sp->ply].threatMove, sp->depth)) {
             continue;
         }
 
         // Make and search the move.
         {
             auto testPos = pos.clone();
-            testPos->do_move(move, sp->dcCandidates);
+            testPos->do_move(*move, sp->dcCandidates);
             if ((ext == Depth(0)) && (moveCount >= LMRNonPVMoves) && !moveIsCapture
-                && !move_promotion(move) && !moveIsPassedPawnPush && !move_is_castle(move)
+                && !move->move_promotion() && !moveIsPassedPawnPush && !move->move_is_castle()
                 && (move != ss[sp->ply].killer1) && (move != ss[sp->ply].killer2)) {
                 ss[sp->ply].reduction = OnePly;
                 value = -search(*testPos.get(),
@@ -1574,38 +1603,38 @@ void sp_search_pv(SplitPoint *sp, int threadID)
     Position pos = Position(sp->pos);
     SearchStack &ss = sp->sstack[threadID];
     Value value;
-    Move move{MOVE_NONE};
+    std::unique_ptr<IMove> move{nullptr};
 
     while (sp->alpha < sp->beta && !thread_should_stop(threadID)
-           && (move = sp->mp->get_next_move(sp->mtx)) != MOVE_NONE) {
+           && (!(move = sp->mp->get_next_move(sp->mtx))->move_is_none())) {
         Depth ext, newDepth;
-        bool moveIsCheck = pos.move_is_check(move, sp->dcCandidates);
-        bool moveIsCapture = pos.move_is_capture(move);
-        bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(move);
+        bool moveIsCheck = pos.move_is_check(*move, sp->dcCandidates);
+        bool moveIsCapture = pos.move_is_capture(*move);
+        bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(*move);
 
-        assert(move_is_ok(move));
+        assert(move->move_is_ok());
 
-        ss[sp->ply].currentMoveCaptureValue = move_is_ep(move)
+        ss[sp->ply].currentMoveCaptureValue = move->move_is_ep()
                                                   ? PawnValueMidgame
-                                                  : pos.midgame_value_of_piece_on(move_to(move));
+                                                  : pos.midgame_value_of_piece_on(move->move_to());
 
         sp->mtx.lock();
         sp->moves++;
         const int moveCount = sp->moves;
         sp->mtx.unlock();
 
-        ss[sp->ply].currentMove = move;
+        ss[sp->ply].currentMove = move->Clone();
 
         // Decide the new search depth.
-        ext = extension(pos, move, true, moveIsCheck, false, false);
+        ext = extension(pos, *move, true, moveIsCheck, false, false);
         newDepth = sp->depth - OnePly + ext;
 
         // Make and search the move.
         {
             auto testPos = pos.clone();
-            testPos->do_move(move, sp->dcCandidates);
+            testPos->do_move(*move, sp->dcCandidates);
             if ((ext == Depth(0)) && (moveCount >= LMRPVMoves) && !moveIsCapture
-                && !move_promotion(move) && !moveIsPassedPawnPush && !move_is_castle(move)
+                && !move->move_promotion() && !moveIsPassedPawnPush && !move->move_is_castle()
                 && (move != ss[sp->ply].killer1) && (move != ss[sp->ply].killer2)) {
                 ss[sp->ply].reduction = OnePly;
                 value = -search(*testPos.get(),
@@ -1656,7 +1685,7 @@ void sp_search_pv(SplitPoint *sp, int threadID)
                 sp->alpha = value;
                 sp_update_pv(*sp->parentSstack, ss, sp->ply);
                 if (value == value_mate_in(sp->ply + 1)) {
-                    ss[sp->ply].mateKiller = move;
+                    ss[sp->ply].mateKiller = move->Clone();
                 }
                 if (value >= sp->beta) {
                     for (int i = 0; i < ActiveThreads; i++) {
@@ -1710,7 +1739,7 @@ RootMove::RootMove()
 
 RootMoveList::RootMoveList(const Position &pos, const MoveList &searchMoves)
 {
-    bool includeAllMoves{searchMoves.empty() || (searchMoves[0] == MOVE_NONE)};
+    bool includeAllMoves{searchMoves.empty() || (searchMoves[0]->move_is_none())};
 
     // Generate all legal moves
     // Add each move to the moves[] array
@@ -1721,7 +1750,7 @@ RootMoveList::RootMoveList(const Position &pos, const MoveList &searchMoves)
             if (includeAllMoves) {
                 return true;
             } else {
-                for (std::size_t k = 0; searchMoves[k] != MOVE_NONE; k++) {
+                for (std::size_t k = 0; !searchMoves[k]->move_is_none(); k++) {
                     if (searchMoves[k] == move) {
                         return true;
                     }
@@ -1732,18 +1761,18 @@ RootMoveList::RootMoveList(const Position &pos, const MoveList &searchMoves)
 
         if (includeMove) {
             moves.emplace_back();
-            moves.back().move = move;
+            moves.back().move = move->Clone();
             moves.back().nodes = 0ULL;
 
             {
                 auto testPos = pos.clone();
-                testPos->do_move(moves.back().move);
+                testPos->do_move(*moves.back().move);
                 SearchStack ss{};
                 moves.back().score
                     = -qsearch(*testPos.get(), ss, -VALUE_INFINITE, VALUE_INFINITE, Depth(0), 1, 0);
             }
 
-            moves.back().pv.push_back(moves[moveIndex].move);
+            moves.back().pv.push_back(moves[moveIndex].move->Clone());
         }
     }
     this->sort();
@@ -1751,9 +1780,9 @@ RootMoveList::RootMoveList(const Position &pos, const MoveList &searchMoves)
 
 // Simple accessor methods for the RootMoveList class
 
-Move RootMoveList::get_move(int moveNum) const
+std::unique_ptr<IMove> RootMoveList::get_move(int moveNum) const
 {
-    return moves[moveNum].move;
+    return moves[moveNum].move->Clone();
 }
 
 Value RootMoveList::get_move_score(int moveNum) const
@@ -1774,15 +1803,15 @@ void RootMoveList::set_move_nodes(int moveNum, int64_t nodes)
 
 void RootMoveList::set_move_pv(int moveNum, const MoveList &pv)
 {
-    moves[moveNum].pv = pv;
-    while (!moves[moveNum].pv.empty() && (moves[moveNum].pv.back() == MOVE_NONE)) {
+    moves[moveNum].pv = MoveListClone(pv);
+    while (!moves[moveNum].pv.empty() && moves[moveNum].pv.back()->move_is_none()) {
         moves[moveNum].pv.pop_back();
     }
 }
 
-Move RootMoveList::get_move_pv(int moveNum, int i) const
+std::unique_ptr<IMove> RootMoveList::get_move_pv(int moveNum, int i) const
 {
-    return moves[moveNum].pv[i];
+    return moves[moveNum].pv[i]->Clone();
 }
 
 int64_t RootMoveList::get_move_cumulative_nodes(int moveNum)
@@ -1803,15 +1832,15 @@ int RootMoveList::move_count() const
 // assumes that the first iteration has been completed and the moves have
 // been sorted.
 
-Move RootMoveList::scan_for_easy_move() const
+std::unique_ptr<IMove> RootMoveList::scan_for_easy_move() const
 {
-    Value bestMoveValue = this->get_move_score(0);
-    for (int i = 1; i < this->move_count(); i++) {
-        if (this->get_move_score(i) >= bestMoveValue - EasyMoveMargin) {
-            return MOVE_NONE;
+    Value bestMoveValue = get_move_score(0);
+    for (int i = 1; i < move_count(); i++) {
+        if (get_move_score(i) >= bestMoveValue - EasyMoveMargin) {
+            return MoveFactory::CreateNone();
         }
     }
-    return this->get_move(0);
+    return get_move(0);
 }
 
 // RootMoveList::sort() sorts the root move list at the beginning of a new
@@ -1875,7 +1904,7 @@ void init_search_stack(SearchStack &ss)
 {
     ss.clear();
     ss.emplace_back();
-    ss.back().pv = {MOVE_NONE};
+    ss.back().pv.push_back(MoveFactory::CreateNone());
 }
 
 // init_node() is called at the beginning of all the search functions
@@ -1904,11 +1933,13 @@ void init_node(const Position &pos, SearchStack &ss, int ply, int threadID)
     }
     while (ss.size() < ply + 1) {
         ss.emplace_back();
-        ss.back().pv = ss | std::views::transform([](const SearchStackEntry &it) -> Move {
-                           return it.currentMove;
-                       })
+        ss.back().pv = ss
+                       | std::views::transform(
+                           [](const SearchStackEntry &it) -> std::unique_ptr<IMove> {
+                               return it.currentMove->Clone();
+                           })
                        | std::ranges::to<MoveList>();
-        ss.back().pv.back() = MOVE_NONE;
+        ss.back().pv.back() = MoveFactory::CreateNone();
     }
 
     if (Threads[threadID].printCurrentLine) {
@@ -1925,14 +1956,16 @@ void update_pv(SearchStack &ss, int ply)
     assert((ply >= 0) && (ply < PLY_MAX));
 
     ss[ply].pv.resize(ply + 1);
-    ss[ply].pv[ply] = ss[ply].currentMove;
+    ss[ply].pv[ply] = ss[ply].currentMove->Clone();
 
     if (ply + 1 < ss.size()) {
-        auto nextPlyBestMoves = ss[ply + 1].pv | std::views::drop(ply + 1)
-                                | std::ranges::to<MoveList>();
-        nextPlyBestMoves.erase(std::ranges::find(nextPlyBestMoves, MOVE_NONE),
-                               nextPlyBestMoves.end());
-        ss[ply].pv.append_range(nextPlyBestMoves);
+        for (const auto &move : ss[ply + 1].pv | std::views::drop(ply + 1)) {
+            if (move->move_is_none()) {
+                break;
+            } else {
+                ss[ply].pv.push_back(move->Clone());
+            }
+        }
     }
 }
 
@@ -1945,7 +1978,7 @@ void sp_update_pv(SearchStack &pss, SearchStack &ss, int ply)
     assert((ply >= 0) && (ply < PLY_MAX));
 
     update_pv(ss, ply);
-    pss[ply].pv = ss[ply].pv;
+    pss[ply].pv = MoveListClone(ss[ply].pv);
 }
 
 // connected_moves() tests whether two moves are 'connected' in the sense
@@ -1954,25 +1987,25 @@ void sp_update_pv(SearchStack &pss, SearchStack &ss, int ply)
 // assumed to be the move that was made to reach the current position, while
 // the second move is assumed to be a move from the current position.
 
-bool connected_moves(const Position &pos, const Move m1, const Move m2)
+bool connected_moves(const Position &pos, const IMove &m1, const IMove &m2)
 {
-    Square f1, t1, f2, t2;
+    assert(m1.move_is_ok());
+    assert(m2.move_is_ok());
 
-    assert(move_is_ok(m1));
-    assert(move_is_ok(m2));
-
-    if (m2 == MOVE_NONE)
+    if (m2.move_is_none()) {
         return false;
+    }
 
     // Case 1: The moving piece is the same in both moves.
-    f2 = move_from(m2);
-    t1 = move_to(m1);
-    if (f2 == t1)
+    const Square f2 = m2.move_from();
+    const Square t1 = m1.move_to();
+    if (f2 == t1) {
         return true;
+    }
 
     // Case 2: The destination square for m2 was vacated by m1.
-    t2 = move_to(m2);
-    f1 = move_from(m1);
+    const Square t2 = m2.move_to();
+    const Square f1 = m1.move_from();
     if (t2 == f1)
         return true;
 
@@ -2014,7 +2047,7 @@ bool connected_moves(const Position &pos, const Move m1, const Move m2)
 // particular) are searched with bigger depth than ordinary moves.
 
 Depth extension(
-    const Position &pos, const Move m, bool pvNode, bool check, bool singleReply, bool mateThreat)
+    const Position &pos, const IMove &m, bool pvNode, bool check, bool singleReply, bool mateThreat)
 {
     Depth result = Depth(0);
 
@@ -2028,13 +2061,13 @@ Depth extension(
         result += PassedPawnExtension[pvNode];
     if (mateThreat)
         result += MateThreatExtension[pvNode];
-    if (pos.midgame_value_of_piece_on(move_to(m)) >= RookValueMidgame
+    if (pos.midgame_value_of_piece_on(m.move_to()) >= RookValueMidgame
         && (pos.non_pawn_material(WHITE) + pos.non_pawn_material(BLACK)
-                - pos.midgame_value_of_piece_on(move_to(m))
+                - pos.midgame_value_of_piece_on(m.move_to())
             == Value(0))
-        && !move_promotion(m))
+        && !m.move_promotion())
         result += PawnEndgameExtension[pvNode];
-    if (pvNode && pos.move_is_capture(m) && pos.type_of_piece_on(move_to(m)) != PAWN
+    if (pvNode && pos.move_is_capture(m) && pos.type_of_piece_on(m.move_to()) != PAWN
         && pos.see(m) >= 0)
         result += OnePly / 2;
 
@@ -2060,49 +2093,49 @@ bool ok_to_do_nullmove(const Position &pos)
 // non-tactical moves late in the move list close to the leaves are
 // candidates for pruning.
 
-bool ok_to_prune(const Position &pos, const Move m, const Move threat, Depth d)
+bool ok_to_prune(const Position &pos, const IMove &m, const IMove &threat, Depth d)
 {
     Square mfrom, mto, tfrom, tto;
 
-    assert(move_is_ok(m));
-    assert(threat == MOVE_NONE || move_is_ok(threat));
-    assert(!move_promotion(m));
+    assert(m.move_is_ok());
+    assert(threat.move_is_none() || threat.move_is_ok());
+    assert(!m.move_promotion());
     assert(!pos.move_is_check(m));
     assert(!pos.move_is_capture(m));
     assert(!pos.move_is_passed_pawn_push(m));
     assert(d >= OnePly);
 
-    mfrom = move_from(m);
-    mto = move_to(m);
-    tfrom = move_from(threat);
-    tto = move_to(threat);
+    mfrom = m.move_from();
+    mto = m.move_to();
+    tfrom = threat.move_from();
+    tto = threat.move_to();
 
     // Case 1: Castling moves are never pruned.
-    if (move_is_castle(m)) {
+    if (m.move_is_castle()) {
         return false;
     }
 
     // Case 2: Don't prune moves which move the threatened piece
-    if (!PruneEscapeMoves && (threat != MOVE_NONE) && (mfrom == tto)) {
+    if (!PruneEscapeMoves && (!threat.move_is_none()) && (mfrom == tto)) {
         return false;
     }
 
     // Case 3: If the threatened piece has value less than or equal to the
     // value of the threatening piece, don't prune move which defend it.
-    if (!PruneDefendingMoves && (threat != MOVE_NONE)
+    if (!PruneDefendingMoves && (!threat.move_is_none())
         && (piece_value_midgame(pos.piece_on(tfrom)) >= piece_value_midgame(pos.piece_on(tto)))
         && pos.move_attacks_square(m, tto)) {
         return false;
     }
 
     // Case 4: Don't prune moves with good history.
-    if (!H.ok_to_prune(pos.piece_on(move_from(m)), m, d)) {
+    if (!H.ok_to_prune(pos.piece_on(m.move_from()), m, d)) {
         return false;
     }
 
     // Case 5: If the moving piece in the threatened move is a slider, don't
     // prune safe moves which block its ray.
-    if (!PruneBlockingMoves && (threat != MOVE_NONE) && piece_is_slider(pos.piece_on(tfrom))
+    if (!PruneBlockingMoves && (!threat.move_is_none()) && piece_is_slider(pos.piece_on(tfrom))
         && bit_is_set(squares_between(tfrom, tto), mto) && pos.see(m) >= 0) {
         return false;
     }
@@ -2116,9 +2149,11 @@ bool ok_to_prune(const Position &pos, const Move m, const Move threat, Depth d)
 
 bool fail_high_ply_1()
 {
-    for (int i = 0; i < ActiveThreads; i++)
-        if (Threads[i].failHighPly1)
+    for (const auto i : std::views::iota(0, ActiveThreads)) {
+        if (Threads[i].failHighPly1) {
             return true;
+        }
+    }
     return false;
 }
 
@@ -2232,7 +2267,7 @@ void print_current_line(const SearchStack &ss, int ply, int threadID)
         IOLock.lock();
         std::cout << "info currline " << (threadID + 1);
         for (const auto i : std::views::iota(0, ply)) {
-            std::cout << " " << ss[i].currentMove;
+            std::cout << " " << IUci::move_to_string(*ss[i].currentMove, Chess960);
         }
         std::cout << std::endl;
         IOLock.unlock();

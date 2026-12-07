@@ -95,28 +95,30 @@ void TranspositionTable::clear()
 /// current search and t2 is from a previous search, or if the depth of t1
 /// is bigger than the depth of t2.
 
-void TranspositionTable::store(const Position &pos, Value v, Depth d, const Move m, ValueType type)
+void TranspositionTable::store(const Position &pos, Value v, Depth d, const IMove &m, ValueType type)
 {
     TTEntry *tte, *replace;
 
-    Move mTmp{m};
+    auto mTmp{m.Clone()};
 
     tte = replace = entries + int(pos.get_key() & (size - 1)) * 4;
     for (int i = 0; i < 4; i++) {
         if ((tte + i)->key() == pos.get_key()) {
-            if (mTmp == MOVE_NONE) {
+            if (mTmp->move_is_none()) {
                 mTmp = (tte + i)->move();
             }
             *(tte + i) = TTEntry(pos.get_key(), v, type, d, m, generation);
             return;
         }
         if (replace->generation() == generation) {
-            if ((tte + i)->generation() != generation || (tte + i)->depth() < replace->depth())
+            if ((tte + i)->generation() != generation || (tte + i)->depth() < replace->depth()) {
                 replace = tte + i;
-        } else if ((tte + i)->generation() != generation && (tte + i)->depth() < replace->depth())
+            }
+        } else if ((tte + i)->generation() != generation && (tte + i)->depth() < replace->depth()) {
             replace = tte + i;
+        }
     }
-    *replace = TTEntry(pos.get_key(), v, type, d, mTmp, generation);
+    *replace = TTEntry(pos.get_key(), v, type, d, *mTmp, generation);
     writes++;
 }
 
@@ -125,30 +127,28 @@ void TranspositionTable::store(const Position &pos, Value v, Depth d, const Move
 /// best move if the position is found.  The return value is true if
 /// the position is found, and false if it isn't.
 
-bool TranspositionTable::retrieve(
-    const Position &pos, Value *value, Depth *d, Move *move, ValueType *type) const
+TranspositionTable::retrieveStructure TranspositionTable::retrieve(const Position &pos) const
 {
     TTEntry *tte;
-    bool found = false;
+    retrieveStructure result{.found = false};
 
     tte = entries + int(pos.get_key() & (size - 1)) * 4;
-    for (int i = 0; i < 4 && !found; i++) {
+    for (int i = 0; i < 4 && !result.found; i++) {
         if ((tte + i)->key() == pos.get_key()) {
             tte = tte + i;
-            found = true;
+            result.found = true;
         }
     }
-    if (!found) {
-        *move = MOVE_NONE;
-        return false;
+    if (!result.found) {
+        return result;
     }
 
-    *value = tte->value();
-    *type = tte->type();
-    *d = tte->depth();
-    *move = tte->move();
+    result.value = tte->value();
+    result.valueType = tte->type();
+    result.depth = tte->depth();
+    result.move = tte->move();
 
-    return true;
+    return result;
 }
 
 /// TranspositionTable::new_search() is called at the beginning of every new
@@ -171,8 +171,8 @@ void TranspositionTable::insert_pv(const Position &pos, const MoveList &pv)
 {
     auto p = pos.clone();
     for (const auto &move : pv) {
-        store(*p.get(), VALUE_NONE, Depth(0), move, VALUE_TYPE_NONE);
-        p->do_move(move);
+        store(*p.get(), VALUE_NONE, Depth(0), *move, VALUE_TYPE_NONE);
+        p->do_move(*move);
     }
 }
 
@@ -190,12 +190,21 @@ int TranspositionTable::full()
 
 TTEntry::TTEntry() {}
 
-TTEntry::TTEntry(Key k, Value v, ValueType t, Depth d, const Move m, int generation)
+TTEntry::TTEntry(Key k, Value v, ValueType t, Depth d, const IMove &m, int generation)
 {
     key_ = k;
-    data = (m & 0x7FFFF) | (t << 20) | (generation << 23);
+    data = MoveToUint(m) | (t << 20) | (generation << 23);
     value_ = v;
     depth_ = int16_t(d);
+}
+
+std::uint32_t TTEntry::MoveToUint(const IMove &m)
+{
+    std::uint32_t result = (m.move_to() & 0b0011'1111) | ((m.move_from() & 0b0011'1111) << 6)
+                           | ((m.move_promotion() & 0b0111) << 12)
+                           | ((m.move_is_ep() & 0b0001) << 15)
+                           | ((m.move_is_castle() & 0b0001) << 16);
+    return result;
 }
 
 /// Functions for extracting data from TTEntry objects.
@@ -210,9 +219,23 @@ Depth TTEntry::depth() const
     return Depth(depth_);
 }
 
-Move TTEntry::move() const
+std::unique_ptr<IMove> TTEntry::move() const
 {
-    return Move(data & 0x7FFFF);
+    auto squareTo = static_cast<Square>(data & 0b0000'0000'0000'0011'1111);
+    auto squareFrom = static_cast<Square>((data & 0b0000'0000'1111'1100'0000) >> 6);
+    auto promotionPieceType = static_cast<PieceType>((data & 0b0000'0111'0000'0000'0000) >> 12);
+    auto isEp = static_cast<bool>((data & 0b0000'1000'0000'0000'0000) >> 15);
+    auto isCastle = static_cast<bool>((data & 0b0001'0000'0000'0000'0000) >> 16);
+
+    if (promotionPieceType != 0) {
+        return MoveFactory::CreatePromotion(squareFrom, squareTo, promotionPieceType);
+    } else if (isEp) {
+        return MoveFactory::CreateEp(squareFrom, squareTo);
+    } else if (isCastle) {
+        return MoveFactory::CreateCastle(squareFrom, squareTo);
+    } else {
+        return MoveFactory::Create(squareFrom, squareTo);
+    }
 }
 
 Value TTEntry::value() const

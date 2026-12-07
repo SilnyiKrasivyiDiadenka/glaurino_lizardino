@@ -23,7 +23,6 @@
 //// Includes
 ////
 
-#include "move.h"
 #include "position.h"
 #include "value.h"
 #include <string>
@@ -34,8 +33,8 @@ namespace Glaurung {
 //// Prototypes
 ////
 
-extern const std::string move_to_san(const Position &pos, const Move m);
-extern Move move_from_san(Position &pos, const std::string &str);
+extern const std::string move_to_san(const Position &pos, const IMove &m);
+extern std::unique_ptr<IMove> move_from_san(Position &pos, const std::string &str);
 extern const std::string line_to_san(const Position &pos,
                                      const MoveList &line,
                                      const int startColumn,

@@ -28,6 +28,7 @@
 
 #include "book.h"
 #include "glaurino_lizardino/genrand/genrandfactory.h"
+#include "glaurino_lizardino/move/movefactory.h"
 #include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "movegen.h"
 #include <cassert>
@@ -332,35 +333,69 @@ const std::string Book::file_name() const
 /// Book::get_move() gets a book move for a given position.  Returns
 /// MOVE_NONE if no book move is found.
 
-Move Book::get_move(const Position &pos) const
+std::unique_ptr<IMove> Book::get_move(const Position &pos) const
 {
-    if (this->is_open()) {
-        int bestMove = 0, bestScore = 0, move, score;
-        uint64_t key = book_key(pos);
+    if (is_open()) {
+        auto bestMove = MoveFactory::CreateNone();
+        int bestScore{0};
+        int score{0};
+        std::uint64_t key{book_key(pos)};
         BookEntry entry;
 
-        for (int i = this->find_key(key); i < bookSize; i++) {
+        for (int i = find_key(key); i < bookSize; i++) {
             this->read_entry(entry, i);
-            if (entry.key != key)
+            if (entry.key != key) {
                 break;
-            move = entry.move;
+            }
             score = entry.count;
             assert(score > 0);
 
             bestScore += score;
-            if (int(randGen->genrand_uint32() % bestScore) < score)
-                bestMove = move;
+            if (int(randGen->genrand_uint32() % bestScore) < score) {
+                bestMove = MoveFromEntry(entry);
+            }
         }
 
         if (bestMove != 0) {
             for (const auto &move : generate_legal_moves(pos)) {
-                if ((int(move) & 07777) == bestMove) {
-                    return move;
+                if (move == bestMove) {
+                    return move->Clone();
                 }
             }
         }
     }
-    return MOVE_NONE;
+    return MoveFactory::CreateNone();
+}
+
+std::unique_ptr<IMove> Book::MoveFromEntry(const BookEntry &entry) const
+{
+    auto squareTo = static_cast<Square>(entry.move & 0b0000'0000'0011'1111);
+    auto squareFrom = static_cast<Square>((entry.move & 0b0000'1111'1100'0000) >> 6);
+    auto promotionRaw = static_cast<std::uint8_t>((entry.move & 0b0111'0000'0000'0000) >> 12);
+    PieceType promotionPieceType{[&promotionRaw]() {
+        switch (promotionRaw) {
+        case 0:
+            return NO_PIECE_TYPE;
+        case 1:
+            return KNIGHT;
+        case 2:
+            return BISHOP;
+        case 3:
+            return ROOK;
+        case 4:
+            return QUEEN;
+        default:
+            std::cerr << "Book::MoveFromEntry() invalid promotion piece type '" << promotionRaw
+                      << "'" << std::endl;
+            std::abort();
+        }
+    }()};
+
+    if (promotionPieceType == NO_PIECE_TYPE) {
+        return MoveFactory::Create(squareFrom, squareTo);
+    } else {
+        return MoveFactory::CreatePromotion(squareFrom, squareTo, promotionPieceType);
+    }
 }
 
 /// Book::find_key() takes a book key as input, and does a binary search

@@ -51,16 +51,16 @@ void History::clear()
 /// The three parameters are the moving piece, the move itself, and the
 /// search depth.
 
-void History::success(Piece p, const Move m, Depth d)
+void History::success(Piece p, const IMove &m, Depth d)
 {
     assert(piece_is_ok(p));
-    assert(move_is_ok(m));
+    assert(m.move_is_ok());
 
-    history[p][move_to(m)] += int(d) * int(d);
-    successCount[p][move_to(m)]++;
+    history[p][m.move_to()] += int(d) * int(d);
+    successCount[p][m.move_to()]++;
 
     // Prevent history overflow:
-    if (history[p][move_to(m)] >= HistoryMax)
+    if (history[p][m.move_to()] >= HistoryMax)
         for (int i = 0; i < 16; i++)
             for (int j = 0; j < 64; j++)
                 history[i][j] /= 2;
@@ -70,34 +70,34 @@ void History::success(Piece p, const Move m, Depth d)
 /// called for each non-capturing move which failed to produce a beta cutoff
 /// at a node where a beta cutoff was finally found.
 
-void History::failure(Piece p, const Move m)
+void History::failure(Piece p, const IMove &m)
 {
     assert(piece_is_ok(p));
-    assert(move_is_ok(m));
+    assert(m.move_is_ok());
 
-    failureCount[p][move_to(m)]++;
+    failureCount[p][m.move_to()]++;
 }
 
 /// History::move_ordering_score() returns an integer value used to order the
 /// non-capturing moves in the MovePicker class.
 
-int History::move_ordering_score(Piece p, const Move m) const
+int History::move_ordering_score(Piece p, const IMove &m) const
 {
     assert(piece_is_ok(p));
-    assert(move_is_ok(m));
+    assert(m.move_is_ok());
 
-    return history[p][move_to(m)];
+    return history[p][m.move_to()];
 }
 
 /// History::ok_to_prune() decides whether a move has been sufficiently
 /// unsuccessful that it makes sense to prune it entirely.
 
-bool History::ok_to_prune(Piece p, const Move m, Depth d) const
+bool History::ok_to_prune(Piece p, const IMove &m, Depth d) const
 {
     assert(piece_is_ok(p));
-    assert(move_is_ok(m));
+    assert(m.move_is_ok());
 
-    return (int(d) * successCount[p][move_to(m)] < failureCount[p][move_to(m)]);
+    return (int(d) * successCount[p][m.move_to()] < failureCount[p][m.move_to()]);
 }
 
 } // namespace Glaurung

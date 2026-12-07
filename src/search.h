@@ -51,13 +51,39 @@ const int PLY_MAX_PLUS_2 = 102;
 struct SearchStackEntry
 {
     MoveList pv{};
-    Move currentMove{MOVE_NONE};
+    std::unique_ptr<IMove> currentMove{MoveFactory::CreateNone()};
     Value currentMoveCaptureValue{VALUE_NONE};
-    Move mateKiller{MOVE_NONE};
-    Move killer1{MOVE_NONE};
-    Move killer2{MOVE_NONE};
-    Move threatMove{MOVE_NONE};
+    std::unique_ptr<IMove> mateKiller{MoveFactory::CreateNone()};
+    std::unique_ptr<IMove> killer1{MoveFactory::CreateNone()};
+    std::unique_ptr<IMove> killer2{MoveFactory::CreateNone()};
+    std::unique_ptr<IMove> threatMove{MoveFactory::CreateNone()};
     Depth reduction{Depth(0)};
+
+    SearchStackEntry() = default;
+
+    SearchStackEntry(const SearchStackEntry &other)
+        : pv(MoveListClone(other.pv))
+        , currentMove(other.currentMove->Clone())
+        , currentMoveCaptureValue(other.currentMoveCaptureValue)
+        , mateKiller(other.mateKiller->Clone())
+        , killer1(other.killer1->Clone())
+        , killer2(other.killer2->Clone())
+        , threatMove(other.threatMove->Clone())
+        , reduction(other.reduction)
+    {}
+
+    SearchStackEntry &operator=(const SearchStackEntry &other)
+    {
+        pv = MoveListClone(other.pv);
+        currentMove = other.currentMove->Clone();
+        currentMoveCaptureValue = other.currentMoveCaptureValue;
+        mateKiller = other.mateKiller->Clone();
+        killer1 = other.killer1->Clone();
+        killer2 = other.killer2->Clone();
+        threatMove = other.threatMove->Clone();
+        reduction = other.reduction;
+        return *this;
+    }
 };
 
 typedef std::vector<SearchStackEntry> SearchStack;

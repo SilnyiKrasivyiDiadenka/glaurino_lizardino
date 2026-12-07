@@ -336,7 +336,7 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
 {
     std::array<ScaleFactor, 2> factor = {ScaleFactor::SCALE_FACTOR_NORMAL,
                                          ScaleFactor::SCALE_FACTOR_NORMAL};
-    std::memset(&ei, 0, sizeof(EvalInfo));
+    ei = {};
 
     assert(pos.is_ok());
     assert(threadID >= 0 && threadID < THREAD_MAX);
@@ -502,7 +502,7 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
     // return:
     Value value = scale_by_game_phase(ei.mgValue, ei.egValue, phase, factor);
 
-    if (ei.mateThreat[stm] != MOVE_NONE) {
+    if (!ei.mateThreat[stm]->move_is_none()) {
         return 8 * QueenValueMidgame - Sign[stm] * value;
     } else {
         return Sign[stm] * value;
@@ -858,7 +858,7 @@ void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei)
                                          & p.rooks_and_queens(us))
                                     && !(rook_attacks_bb(to, occ & clear_mask_bb(from))
                                          & p.rooks_and_queens(us)))
-                                    ei.mateThreat[them] = make_move(from, to);
+                                    ei.mateThreat[them] = MoveFactory::Create(from, to);
                             }
                         }
                     }
@@ -913,8 +913,9 @@ void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei)
         // side with the mating move is the side to move, because in that
         // case the mating side will get a huge bonus at the end of the main
         // evaluation function instead.
-        if (ei.mateThreat[them] != MOVE_NONE)
+        if (!ei.mateThreat[them]->move_is_none()) {
             attackUnits += MateThreatBonus;
+        }
 
         // Ensure that attackUnits is between 0 and 99, in order to avoid array
         // out of bounds errors:

@@ -44,16 +44,16 @@ namespace Glaurung {
 
 MovePicker::MovePicker(const Position &p,
                        const bool pvnode,
-                       const Move ttm,
-                       const Move mk,
-                       const Move k1,
-                       const Move k2,
+                       const IMove &ttm,
+                       const IMove &mk,
+                       const IMove &k1,
+                       const IMove &k2,
                        const Depth dpth)
     : pos_(p)
-    , ttMove_(ttm)
-    , mateKiller_((mk == ttm) ? MOVE_NONE : mk)
-    , killer1_(k1)
-    , killer2_(k2)
+    , ttMove_(ttm.Clone())
+    , mateKiller_((mk == ttm) ? MoveFactory::CreateNone() : mk.Clone())
+    , killer1_(k1.Clone())
+    , killer2_(k2.Clone())
     , pinned_(p.pinned_pieces(p.side_to_move()))
     , dc_(p.discovered_check_candidates(p.side_to_move()))
     , pvNode_(pvnode)
@@ -80,14 +80,14 @@ MovePicker::MovePicker(const Position &p,
 /// class.  It returns a new legal move every time it is called, until there
 /// are no more moves left of the types we are interested in.
 
-Move MovePicker::get_next_move()
+std::unique_ptr<IMove> MovePicker::get_next_move()
 {
     while (true) {
         // If we already have a list of generated moves, pick the best move from
         // the list, and return it:
-        const Move move{this->pick_move_from_list()};
-        if (move != MOVE_NONE) {
-            assert(move_is_ok(move));
+        auto move{this->pick_move_from_list()};
+        if (!move->move_is_none()) {
+            assert(move->move_is_ok());
             return move;
         }
 
@@ -95,10 +95,10 @@ Move MovePicker::get_next_move()
         phaseIndex_++;
         switch (s_phaseData_.PhaseTable[phaseIndex_]) {
         case MovegenPhase::PH_TT_MOVE:
-            if (ttMove_ != MOVE_NONE) {
-                assert(move_is_ok(ttMove_));
-                const Move m{generate_move_if_legal(pos_, ttMove_, pinned_)};
-                if (m != MOVE_NONE) {
+            if (!ttMove_->move_is_none()) {
+                assert(ttMove_->move_is_ok());
+                auto m{generate_move_if_legal(pos_, *ttMove_, pinned_)};
+                if (!m->move_is_none()) {
                     assert(m == ttMove_);
                     return m;
                 }
@@ -106,10 +106,10 @@ Move MovePicker::get_next_move()
             break;
 
         case MovegenPhase::PH_MATE_KILLER:
-            if (mateKiller_ != MOVE_NONE) {
-                assert(move_is_ok(mateKiller_));
-                const Move m{generate_move_if_legal(pos_, mateKiller_, pinned_)};
-                if (m != MOVE_NONE) {
+            if (!mateKiller_->move_is_none()) {
+                assert(mateKiller_->move_is_ok());
+                auto m{generate_move_if_legal(pos_, *mateKiller_, pinned_)};
+                if (!m->move_is_none()) {
                     assert(m == mateKiller_);
                     return m;
                 }
@@ -154,33 +154,33 @@ Move MovePicker::get_next_move()
             break;
 
         case MovegenPhase::PH_STOP:
-            return MOVE_NONE;
+            return MoveFactory::CreateNone();
 
         default:
             assert(false);
-            return MOVE_NONE;
+            return MoveFactory::CreateNone();
+            ;
         }
     }
 
     assert(false);
 
-    return MOVE_NONE;
+    return MoveFactory::CreateNone();
 }
 
 /// A variant of get_next_move() which takes a lock as a parameter, used to
 /// prevent multiple threads from picking the same move at a split point.
 
-Move MovePicker::get_next_move(std::mutex &mtx)
+std::unique_ptr<IMove> MovePicker::get_next_move(std::mutex &mtx)
 {
     std::lock_guard<std::mutex> lock(mtx);
     if (finished_) {
-        return MOVE_NONE;
+        return MoveFactory::CreateNone();
     }
-    const Move m{this->get_next_move()};
-    if (m == MOVE_NONE) {
+    auto m{this->get_next_move()};
+    if (m->move_is_none()) {
         finished_ = true;
     }
-
     return m;
 }
 
@@ -212,13 +212,13 @@ void MovePicker::score_captures()
     // big pieces before capturing a hanging piece probably helps to reduce
     // the subtree size.
     for (auto &it : moves_) {
-        const int seeValue = pos_.see(it.move);
+        const int seeValue = pos_.see(*it.move);
         if (seeValue >= 0) {
-            if (move_promotion(it.move)) {
+            if (it.move->move_promotion()) {
                 it.score = QueenValueMidgame;
             } else {
-                it.score = int(pos_.midgame_value_of_piece_on(move_to(it.move)))
-                           - int(pos_.type_of_piece_on(move_from(it.move)));
+                it.score = int(pos_.midgame_value_of_piece_on(it.move->move_to()))
+                           - int(pos_.type_of_piece_on(it.move->move_from()));
             }
         } else {
             it.score = seeValue;
@@ -229,13 +229,13 @@ void MovePicker::score_captures()
 void MovePicker::score_noncaptures()
 {
     for (auto &it : moves_) {
-        const Move m{it.move};
+        const auto &m{it.move};
         if (m == killer1_) {
             it.score = HistoryMax + 2;
         } else if (m == killer2_) {
             it.score = HistoryMax + 1;
         } else {
-            it.score = H.move_ordering_score(pos_.piece_on(move_from(m)), m);
+            it.score = H.move_ordering_score(pos_.piece_on(m->move_from()), *m);
         }
     }
 }
@@ -243,14 +243,14 @@ void MovePicker::score_noncaptures()
 void MovePicker::score_evasions()
 {
     for (auto &it : moves_) {
-        const Move m{it.move};
+        const auto &m{it.move};
         if (m == ttMove_) {
             it.score = 2 * HistoryMax;
-        } else if (!pos_.square_is_empty(move_to(m))) {
-            int seeScore = pos_.see(m);
+        } else if (!pos_.square_is_empty(m->move_to())) {
+            int seeScore = pos_.see(*m);
             it.score = (seeScore >= 0) ? (seeScore + HistoryMax) : seeScore;
         } else {
-            it.score = H.move_ordering_score(pos_.piece_on(move_from(m)), m);
+            it.score = H.move_ordering_score(pos_.piece_on(m->move_from()), *m);
         }
     }
 }
@@ -259,12 +259,12 @@ void MovePicker::score_qcaptures()
 {
     // Use MVV/LVA ordering.
     for (auto &it : moves_) {
-        const Move m{it.move};
-        if (move_promotion(m)) {
+        const auto &m{it.move};
+        if (m->move_promotion()) {
             it.score = QueenValueMidgame;
         } else {
-            it.score = int(pos_.midgame_value_of_piece_on(move_to(m)))
-                       - int(pos_.midgame_value_of_piece_on(move_to(m))) / 64;
+            it.score = int(pos_.midgame_value_of_piece_on(m->move_to()))
+                       - int(pos_.midgame_value_of_piece_on(m->move_to())) / 64;
         }
     }
 }
@@ -277,7 +277,7 @@ void MovePicker::score_qcaptures()
 /// non-losing captures in the main search), it moves all captures with
 /// negative SEE values to the badCaptures[] array.
 
-Move MovePicker::pick_move_from_list()
+std::unique_ptr<IMove> MovePicker::pick_move_from_list()
 {
     if ((phaseIndex_ >= 0) && (phaseIndex_ < s_phaseData_.PhaseTable.size())) {
         switch (s_phaseData_.PhaseTable[phaseIndex_]) {
@@ -324,10 +324,10 @@ Move MovePicker::pick_move_from_list()
                     }
                     if (bestScoreFound) { // Found a good capture
                         std::swap(moves_[movesPicked_], moves_[bestIndex]);
-                        const Move move{moves_[movesPicked_++].move};
+                        auto &move{moves_[movesPicked_++].move};
                         if ((move != ttMove_) && (move != mateKiller_)
-                            && pos_.move_is_legal(move, pinned_)) {
-                            return move;
+                            && pos_.move_is_legal(*move, pinned_)) {
+                            return move->Clone();
                         }
                     }
                 }
@@ -365,10 +365,10 @@ Move MovePicker::pick_move_from_list()
 
                 if (bestScoreFound) {
                     std::swap(moves_[movesPicked_], moves_[bestIndex]);
-                    const Move move{moves_[movesPicked_++].move};
+                    const auto &move{moves_[movesPicked_++].move};
                     if ((move != ttMove_) && (move != mateKiller_)
-                        && pos_.move_is_legal(move, pinned_)) {
-                        return move;
+                        && pos_.move_is_legal(*move, pinned_)) {
+                        return move->Clone();
                     }
                 }
             }
@@ -394,7 +394,7 @@ Move MovePicker::pick_move_from_list()
 
                 if (bestScoreFound) {
                     std::swap(moves_[movesPicked_], moves_[bestIndex]);
-                    return moves_[movesPicked_++].move;
+                    return moves_[movesPicked_++].move->Clone();
                 }
             }
             break;
@@ -405,10 +405,10 @@ Move MovePicker::pick_move_from_list()
             // It's probably a good idea to use SEE move ordering here, instead
             // of just picking the first move.  FIXME
             while (badCapturesPicked_ < badCaptures_.size()) {
-                const Move move{badCaptures_[badCapturesPicked_++].move};
+                const auto &move{badCaptures_[badCapturesPicked_++].move};
                 if ((move != ttMove_) && (move != mateKiller_)
-                    && pos_.move_is_legal(move, pinned_)) {
-                    return move;
+                    && pos_.move_is_legal(*move, pinned_)) {
+                    return move->Clone();
                 }
             }
             break;
@@ -442,11 +442,11 @@ Move MovePicker::pick_move_from_list()
                 if (bestScoreFound) {
                     std::swap(moves_[movesPicked_], moves_[bestIndex]);
 
-                    const Move move = moves_[movesPicked_++].move;
+                    const auto &move = moves_[movesPicked_++].move;
                     // Remember to change the line below if we decide to hash the qsearch!
                     // Maybe also postpone the legality check until after futility pruning?
-                    if (/* move != ttMove && */ pos_.move_is_legal(move, pinned_))
-                        return move;
+                    if (/* move != ttMove && */ pos_.move_is_legal(*move, pinned_))
+                        return move->Clone();
                 }
             }
             break;
@@ -457,10 +457,10 @@ Move MovePicker::pick_move_from_list()
             // Perhaps we should do something better than just picking the first
             // move here?  FIXME
             while (movesPicked_ < moves_.size()) {
-                const Move move = moves_[movesPicked_++].move;
+                const auto &move = moves_[movesPicked_++].move;
                 // Remember to change the line below if we decide to hash the qsearch!
-                if (/* move != ttMove && */ pos_.move_is_legal(move, pinned_))
-                    return move;
+                if (/* move != ttMove && */ pos_.move_is_legal(*move, pinned_))
+                    return move->Clone();
             }
             break;
 
@@ -469,7 +469,7 @@ Move MovePicker::pick_move_from_list()
         }
     }
 
-    return MOVE_NONE;
+    return MoveFactory::CreateNone();
 }
 
 /// MovePicker::discovered_check_candidates() returns a bitboard containing

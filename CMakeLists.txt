@@ -38,8 +38,6 @@ add_executable(
   src/material.cpp
   src/misc.h
   src/misc.cpp
-  src/move.h
-  src/move.cpp
   src/movegen.h
   src/movegen.cpp
   src/movepick.h
@@ -73,6 +71,11 @@ add_executable(
   src/glaurino_lizardino/genrand/genrandfactory.h
   src/glaurino_lizardino/genrand/genrandfactory.cpp
   src/glaurino_lizardino/genrand/impl/genrandstd.hpp
+  src/glaurino_lizardino/move/imove.h
+  src/glaurino_lizardino/move/movefactory.h
+  src/glaurino_lizardino/move/movefactory.cpp
+  src/glaurino_lizardino/move/impl/move.hpp
+  src/glaurino_lizardino/move/impl/movestructured.hpp
   src/glaurino_lizardino/popbit/ipopbit.h
   src/glaurino_lizardino/popbit/popbitfactory.h
   src/glaurino_lizardino/popbit/popbitfactory.cpp
@@ -85,7 +88,8 @@ add_executable(
   src/glaurino_lizardino/popcount/impl/popcountloop.hpp
   src/glaurino_lizardino/popcount/impl/popcountstd.hpp
   src/glaurino_lizardino/popcount/impl/popcountswar32.hpp
-  src/glaurino_lizardino/popcount/impl/popcountswar64.hpp)
+  src/glaurino_lizardino/popcount/impl/popcountswar64.hpp
+  src/uci/iuci.hpp)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
   if(MINGW OR WIN32)

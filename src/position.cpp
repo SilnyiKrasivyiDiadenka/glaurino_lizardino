@@ -22,6 +22,7 @@
 
 #include "position.h"
 #include "glaurino_lizardino/genrand/genrandfactory.h"
+#include "glaurino_lizardino/move/movefactory.h"
 #include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "glaurino_lizardino/popcount/popcountfactory.h"
 #include "movegen.h"
@@ -642,18 +643,18 @@ void Position::find_checkers()
 /// pieces.  The latter function is faster, and should always be preferred
 /// when a pinned piece bitboard has already been computed.
 
-bool Position::move_is_legal(const Move m) const
+bool Position::move_is_legal(const IMove &m) const
 {
     return this->move_is_legal(m, this->pinned_pieces(this->side_to_move()));
 }
 
-bool Position::move_is_legal(const Move m, const Bitboard pinned) const
+bool Position::move_is_legal(const IMove &m, const Bitboard pinned) const
 {
     Color us, them;
     Square ksq, from;
 
     assert(this->is_ok());
-    assert(move_is_ok(m));
+    assert(m.move_is_ok());
     assert(pinned == this->pinned_pieces(this->side_to_move()));
 
     // If we're in check, all pseudo-legal moves are legal, because our
@@ -662,13 +663,14 @@ bool Position::move_is_legal(const Move m, const Bitboard pinned) const
         return true;
 
     // Castling moves are checked for legality during move generation.
-    if (move_is_castle(m))
+    if (m.move_is_castle()) {
         return true;
+    }
 
     us = this->side_to_move();
     them = opposite_color(us);
 
-    from = move_from(m);
+    from = m.move_from();
     ksq = this->king_square(us);
 
     assert(this->color_of_piece_on(from) == us);
@@ -677,8 +679,8 @@ bool Position::move_is_legal(const Move m, const Bitboard pinned) const
     // En passant captures are a tricky special case.  Because they are
     // rather uncommon, we do it simply by testing whether the king is attacked
     // after the move is made:
-    if (move_is_ep(m)) {
-        Square to = move_to(m);
+    if (m.move_is_ep()) {
+        Square to = m.move_to();
         Square capsq = make_square(square_file(to), square_rank(from));
         Bitboard b = this->occupied_squares();
 
@@ -697,13 +699,13 @@ bool Position::move_is_legal(const Move m, const Bitboard pinned) const
     // If the moving piece is a king, check whether the destination
     // square is attacked by the opponent.
     if (from == ksq)
-        return !(this->square_is_attacked(move_to(m), them));
+        return !(this->square_is_attacked(m.move_to(), them));
 
     // A non-king move is legal if and only if it is not pinned or it
     // is moving along the ray towards or away from the king.
     if (!bit_is_set(pinned, from))
         return true;
-    if (direction_between_squares(from, ksq) == direction_between_squares(move_to(m), ksq))
+    if (direction_between_squares(from, ksq) == direction_between_squares(m.move_to(), ksq))
         return true;
 
     return false;
@@ -715,26 +717,26 @@ bool Position::move_is_legal(const Move m, const Bitboard pinned) const
 /// candidates.  The latter function is faster, and should always be preferred
 /// when a discovered check candidates bitboard has already been computed.
 
-bool Position::move_is_check(const Move m) const
+bool Position::move_is_check(const IMove &m) const
 {
     Bitboard dc = this->discovered_check_candidates(this->side_to_move());
     return this->move_is_check(m, dc);
 }
 
-bool Position::move_is_check(const Move m, const Bitboard dcCandidates) const
+bool Position::move_is_check(const IMove &m, const Bitboard dcCandidates) const
 {
     Color us, them;
     Square ksq, from, to;
 
     assert(this->is_ok());
-    assert(move_is_ok(m));
+    assert(m.move_is_ok());
     assert(dcCandidates == this->discovered_check_candidates(this->side_to_move()));
 
     us = this->side_to_move();
     them = opposite_color(us);
 
-    from = move_from(m);
-    to = move_to(m);
+    from = m.move_from();
+    to = m.move_to();
     ksq = this->king_square(them);
     assert(this->color_of_piece_on(from) == us);
     assert(this->piece_on(ksq) == king_of_color(them));
@@ -750,11 +752,11 @@ bool Position::move_is_check(const Move m, const Bitboard dcCandidates) const
                  && direction_between_squares(from, ksq) != direction_between_squares(to, ksq))
             return true;
         // Promotion with check?
-        else if (move_promotion(m)) {
+        else if (m.move_promotion()) {
             Bitboard b = this->occupied_squares();
             clear_bit(&b, from);
 
-            switch (move_promotion(m)) {
+            switch (m.move_promotion()) {
             case KNIGHT:
                 return this->knight_attacks_square(to, ksq);
             case BISHOP:
@@ -771,7 +773,7 @@ bool Position::move_is_check(const Move m, const Bitboard dcCandidates) const
         // of direct checks and ordinary discovered check, the only case we
         // need to handle is the unusual case of a discovered check through the
         // captured pawn.
-        else if (move_is_ep(m)) {
+        else if (m.move_is_ep()) {
             Square capsq = make_square(square_file(to), square_rank(from));
             Bitboard b = this->occupied_squares();
 
@@ -819,7 +821,7 @@ bool Position::move_is_check(const Move m, const Bitboard dcCandidates) const
             && direction_between_squares(from, ksq) != direction_between_squares(to, ksq))
             return true;
         // Castling with check?
-        if (move_is_castle(m)) {
+        if (m.move_is_castle()) {
             Square kfrom, kto, rfrom, rto;
             Bitboard b = this->occupied_squares();
 
@@ -855,22 +857,22 @@ bool Position::move_is_check(const Move m, const Bitboard dcCandidates) const
 /// Position::move_is_capture() tests whether a move from the current
 /// position is a capture.
 
-bool Position::move_is_capture(const Move m) const
+bool Position::move_is_capture(const IMove &m) const
 {
-    return this->color_of_piece_on(move_to(m)) == opposite_color(this->side_to_move())
-           || move_is_ep(m);
+    return this->color_of_piece_on(m.move_to()) == opposite_color(this->side_to_move())
+           || m.move_is_ep();
 }
 
 /// Position::move_attacks_square() tests whether a move from the current
 /// position attacks a given square.  Only attacks by the moving piece are
 /// considered; the function does not handle X-ray attacks.
 
-bool Position::move_attacks_square(const Move m, const Square s) const
+bool Position::move_attacks_square(const IMove &m, const Square s) const
 {
-    assert(move_is_ok(m));
+    assert(m.move_is_ok());
     assert(square_is_ok(s));
 
-    Square f = move_from(m), t = move_to(m);
+    Square f = m.move_from(), t = m.move_to();
 
     assert(this->square_is_occupied(f));
 
@@ -910,15 +912,15 @@ bool Position::move_attacks_square(const Move m, const Square s) const
 /// the discovered check candidates makes it easier to update the checkersBB
 /// member variable in the position object.
 
-void Position::do_move(const Move m)
+void Position::do_move(const IMove &m)
 {
     do_move(m, discovered_check_candidates(side_to_move()));
 }
 
-void Position::do_move(const Move m, const Bitboard dcCandidates)
+void Position::do_move(const IMove &m, const Bitboard dcCandidates)
 {
     assert(is_ok());
-    assert(move_is_ok(m));
+    assert(m.move_is_ok());
 
     // Save the current key to the history[] array, in order to be able to
     // detect repetition draws:
@@ -928,18 +930,18 @@ void Position::do_move(const Move m, const Bitboard dcCandidates)
     // case of non-reversible moves is taken care of later.
     rule50++;
 
-    if (move_is_castle(m)) {
+    if (m.move_is_castle()) {
         do_castle_move(m);
-    } else if (move_promotion(m)) {
+    } else if (m.move_promotion()) {
         do_promotion_move(m);
-    } else if (move_is_ep(m)) {
+    } else if (m.move_is_ep()) {
         do_ep_move(m);
     } else {
         const Color us{side_to_move()};
         const Color them{opposite_color(us)};
 
-        const Square from{move_from(m)};
-        const Square to{move_to(m)};
+        const Square from{m.move_from()};
+        const Square to{m.move_to()};
 
         assert(color_of_piece_on(from) == us);
         assert((color_of_piece_on(to) == them) || (piece_on(to) == EMPTY));
@@ -1120,21 +1122,21 @@ void Position::do_move(const Move m, const Bitboard dcCandidates)
 /// castling moves are encoded as "king captures friendly rook" moves, for
 /// instance white short castling in a non-Chess960 game is encoded as e1h1.
 
-void Position::do_castle_move(const Move m)
+void Position::do_castle_move(const IMove &m)
 {
     Color us, them;
     Square kfrom, kto, rfrom, rto;
 
     assert(this->is_ok());
-    assert(move_is_ok(m));
-    assert(move_is_castle(m));
+    assert(m.move_is_ok());
+    assert(m.move_is_castle());
 
     us = this->side_to_move();
     them = opposite_color(us);
 
     // Find source squares for king and rook:
-    kfrom = move_from(m);
-    rfrom = move_to(m); // HACK: See comment at beginning of function.
+    kfrom = m.move_from();
+    rfrom = m.move_to(); // HACK: See comment at beginning of function.
 
     assert(this->piece_on(kfrom) == king_of_color(us));
     assert(this->piece_on(rfrom) == rook_of_color(us));
@@ -1216,21 +1218,21 @@ void Position::do_castle_move(const Move m)
 /// UndoInfo object, which has been initialized in Position::do_move, is
 /// used to store the captured piece (if any).
 
-void Position::do_promotion_move(const Move m)
+void Position::do_promotion_move(const IMove &m)
 {
     Color us, them;
     Square from, to;
     PieceType capture, promotion;
 
     assert(this->is_ok());
-    assert(move_is_ok(m));
-    assert(move_promotion(m));
+    assert(m.move_is_ok());
+    assert(m.move_promotion());
 
     us = this->side_to_move();
     them = opposite_color(us);
 
-    from = move_from(m);
-    to = move_to(m);
+    from = m.move_from();
+    to = m.move_to();
 
     assert(pawn_rank(us, to) == RANK_8);
     assert(this->piece_on(from) == pawn_of_color(us));
@@ -1275,7 +1277,7 @@ void Position::do_promotion_move(const Move m)
     board[from] = EMPTY;
 
     // Insert promoted piece:
-    promotion = move_promotion(m);
+    promotion = m.move_promotion();
     assert(promotion >= KNIGHT && promotion <= QUEEN);
     set_bit(&(byColorBB[us]), to);
     set_bit(&(byTypeBB[promotion]), to);
@@ -1334,21 +1336,21 @@ void Position::do_promotion_move(const Move m)
 /// the captured piece is always a pawn, we don't need to pass an UndoInfo
 /// object in which to store the captured piece.
 
-void Position::do_ep_move(const Move m)
+void Position::do_ep_move(const IMove &m)
 {
     Color us, them;
     Square from, to, capsq;
 
     assert(this->is_ok());
-    assert(move_is_ok(m));
-    assert(move_is_ep(m));
+    assert(m.move_is_ok());
+    assert(m.move_is_ep());
 
     us = this->side_to_move();
     them = opposite_color(us);
 
     // Find from, to and capture squares:
-    from = move_from(m);
-    to = move_to(m);
+    from = m.move_from();
+    to = m.move_to();
     capsq = (us == WHITE) ? (to - SquareDelta::N) : (to - SquareDelta::S);
 
     assert(to == epSquare);
@@ -1537,10 +1539,10 @@ int Position::see(const Square from, const Square to) const
     return swapList[0];
 }
 
-int Position::see(const Move m) const
+int Position::see(const IMove &m) const
 {
-    assert(move_is_ok(m));
-    return this->see(move_from(m), move_to(m));
+    assert(m.move_is_ok());
+    return see(m.move_from(), m.move_to());
 }
 
 /// Position::clear() erases the position object to a pristine state, with an
@@ -1567,7 +1569,7 @@ void Position::clear()
 
     checkersBB = EmptyBoardBB;
 
-    lastMove = MOVE_NONE;
+    lastMove.move = MoveFactory::CreateNone();
 
     sideToMove = WHITE;
     castleRights = NO_CASTLES;
@@ -1770,11 +1772,13 @@ Value Position::compute_non_pawn_material(const Color c) const
 bool Position::is_mate()
 {
     if (this->is_check()) {
+        const auto moveNone = MoveFactory::CreateNone();
         MovePicker mp
-            = MovePicker(*this, false, MOVE_NONE, MOVE_NONE, MOVE_NONE, MOVE_NONE, Depth(0));
-        return mp.get_next_move() == MOVE_NONE;
-    } else
+            = MovePicker(*this, false, *moveNone, *moveNone, *moveNone, *moveNone, Depth(0));
+        return mp.get_next_move()->move_is_none();
+    } else {
         return false;
+    }
 }
 
 /// Position::is_draw() tests whether the position is drawn by material,
@@ -1824,7 +1828,7 @@ bool Position::has_mate_threat(const Color c) const
     // Loop through the moves, and see if one of them is mate.
     for (const auto &move : generate_legal_moves(*this)) {
         Position testPos2(testPos);
-        testPos2.do_move(move);
+        testPos2.do_move(*move);
         if (testPos2.is_mate()) {
             result = true;
             break;

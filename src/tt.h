@@ -24,6 +24,7 @@
 ////
 
 #include "depth.h"
+#include "glaurino_lizardino/move/movefactory.h"
 #include "position.h"
 #include "value.h"
 
@@ -39,19 +40,21 @@ class TTEntry
 {
 public:
     TTEntry();
-    TTEntry(Key k, Value v, ValueType t, Depth d, const Move m, int generation);
+    TTEntry(Key k, Value v, ValueType t, Depth d, const IMove &m, int generation);
     Key key() const;
     Depth depth() const;
-    Move move() const;
+    std::unique_ptr<IMove> move() const;
     Value value() const;
     ValueType type() const;
     int generation() const;
 
 private:
     Key key_;
-    uint32_t data;
+    std::uint32_t data;
     int16_t value_;
     int16_t depth_;
+
+    std::uint32_t MoveToUint(const IMove &m);
 };
 
 /// The transposition table class.  This is basically just a huge array
@@ -61,12 +64,21 @@ private:
 class TranspositionTable
 {
 public:
+    struct retrieveStructure
+    {
+        bool found{false};
+        Value value{VALUE_NONE};
+        Depth depth{0};
+        std::unique_ptr<IMove> move{MoveFactory::CreateNone()};
+        ValueType valueType{VALUE_TYPE_NONE};
+    };
+
     TranspositionTable(unsigned mbSize);
     ~TranspositionTable();
     void set_size(unsigned mbSize);
     void clear();
-    void store(const Position &pos, Value v, Depth d, const Move m, ValueType type);
-    bool retrieve(const Position &pos, Value *value, Depth *d, Move *move, ValueType *type) const;
+    void store(const Position &pos, Value v, Depth d, const IMove &m, ValueType type);
+    retrieveStructure retrieve(const Position &pos) const;
     void new_search();
     void insert_pv(const Position &pos, const MoveList &pv);
     int full();
