@@ -84,10 +84,14 @@ int cpu_count()
 
 InputReader::InputReader()
     : worker_(std::jthread([this](std::stop_token stopToken) {
-        std::string line;
-        while (!stopToken.stop_requested() && std::getline(std::cin, line)) {
-            std::lock_guard<std::mutex> lock(mtx_);
-            commands_.push(std::move(line));
+        while (!stopToken.stop_requested()) {
+            std::string line{};
+            if (std::getline(std::cin, line)) {
+                if (!line.empty()) {
+                    std::lock_guard<std::mutex> lock(mtx_);
+                    commands_.push(std::move(line));
+                }
+            }
         }
         running_ = false;
     })) {};
