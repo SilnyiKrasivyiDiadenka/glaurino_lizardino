@@ -91,6 +91,8 @@ InputReader::InputReader()
                     std::lock_guard<std::mutex> lock(mtx_);
                     commands_.push(std::move(line));
                 }
+            } else {
+                std::cin.clear();
             }
         }
         running_ = false;
