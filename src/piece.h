@@ -53,14 +53,14 @@ enum Piece : PieceBaseType {
     WR = 4,
     WQ = 5,
     WK = 6,
-    BP = 9,
-    BN = 10,
-    BB = 11,
-    BR = 12,
-    BQ = 13,
-    BK = 14,
-    EMPTY = 16,
-    OUTSIDE = 17
+    BP = 1 | 0b1000,
+    BN = 2 | 0b1000,
+    BB = 3 | 0b1000,
+    BR = 4 | 0b1000,
+    BQ = 5 | 0b1000,
+    BK = 6 | 0b1000,
+    EMPTY = 0b0001'0000,
+    OUTSIDE = EMPTY + 1
 };
 
 ////

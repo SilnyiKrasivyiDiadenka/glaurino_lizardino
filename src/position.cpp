@@ -44,7 +44,7 @@ auto genRand = GenRandFactory::Create();
 auto popBit = PopBitFactory::Create();
 } // namespace
 
-int Position::castleRightsMask[64];
+CastleRights Position::castleRightsMask[64];
 
 Key Position::zobrist[2][8][64];
 Key Position::zobEp[64];
@@ -1618,7 +1618,7 @@ void Position::put_piece(const Piece p, const Square s)
 
 void Position::allow_oo(const Color c)
 {
-    castleRights |= (1 + int(c));
+    castleRights |= static_cast<CastleRights>(1 + (c & 1));
 }
 
 /// Position::allow_ooo() gives the given side the right to castle queenside.
@@ -1626,7 +1626,7 @@ void Position::allow_oo(const Color c)
 
 void Position::allow_ooo(const Color c)
 {
-    castleRights |= (4 + 4 * int(c));
+    castleRights |= static_cast<CastleRights>(4 + 4 * (c & 1));
 }
 
 /// Position::compute_key() computes the hash key of the position.  The hash

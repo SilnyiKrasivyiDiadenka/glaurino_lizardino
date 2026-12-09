@@ -19,6 +19,7 @@
 */
 
 #include "genrandfactory.h"
+#include "impl/genrandpolyglotzobrist.hpp"
 #include "impl/genrandstd.hpp"
 
 namespace Glaurung {
@@ -28,6 +29,8 @@ std::unique_ptr<Glaurung::IGenRand> Glaurung::GenRandFactory::Create(const GenRa
     switch (impl) {
     case IMPL::STD:
         return std::unique_ptr<IGenRand>(new GenRandStd());
+    case IMPL::POLYGLOT_ZOBRIST:
+        return std::unique_ptr<IGenRand>(new GenRandPolyGlotZobrist());
     }
     return nullptr;
 }

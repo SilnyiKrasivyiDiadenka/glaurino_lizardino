@@ -71,6 +71,7 @@ add_executable(
   src/glaurino_lizardino/genrand/genrandfactory.h
   src/glaurino_lizardino/genrand/genrandfactory.cpp
   src/glaurino_lizardino/genrand/impl/genrandstd.hpp
+  src/glaurino_lizardino/genrand/impl/genrandpolyglotzobrist.hpp
   src/glaurino_lizardino/move/imove.h
   src/glaurino_lizardino/move/movefactory.h
   src/glaurino_lizardino/move/movefactory.cpp
@@ -89,6 +90,13 @@ add_executable(
   src/glaurino_lizardino/popcount/impl/popcountstd.hpp
   src/glaurino_lizardino/popcount/impl/popcountswar32.hpp
   src/glaurino_lizardino/popcount/impl/popcountswar64.hpp
+  src/glaurino_lizardino/positionhash/ipositionhash.h
+  src/glaurino_lizardino/positionhash/positionhashfactory.h
+  src/glaurino_lizardino/positionhash/positionhashfactory.cpp
+  src/glaurino_lizardino/positionhash/impl/positionhashzobrist.hpp
+  src/glaurino_lizardino/positionhash/impl/positionhashpolyglotzobrist.hpp
+  src/glaurino_lizardino/positionhash/impl/positionhashpawnsset.hpp
+  src/glaurino_lizardino/positionhash/impl/positionhashmaterialcounts.hpp
   src/uci/iuci.hpp)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")

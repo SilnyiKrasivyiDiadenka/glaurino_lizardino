@@ -26,7 +26,7 @@
 
 namespace Glaurung {
 
-class GenRandStd : public IGenRand
+class GenRandStd final : public IGenRand
 {
 public:
     virtual ~GenRandStd() = default;

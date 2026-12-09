@@ -56,14 +56,47 @@ const int MaxGameLength = 220;
 
 /// Castle rights, encoded as bit fields:
 
-enum CastleRights {
-    NO_CASTLES = 0,
-    WHITE_OO = 1,
-    BLACK_OO = 2,
-    WHITE_OOO = 4,
-    BLACK_OOO = 8,
-    ALL_CASTLES = 15
+enum CastleRights : std::uint8_t {
+    NO_CASTLES = 0b000,
+    WHITE_OO = 0b0001,
+    BLACK_OO = 0b0010,
+    WHITE_OOO = 0b0100,
+    BLACK_OOO = 0b1000,
+    ALL_CASTLES = 0b1111
 };
+
+inline CastleRights operator^(const CastleRights &lhs, const CastleRights &rhs)
+{
+    using Underlying = std::underlying_type_t<CastleRights>;
+    return static_cast<CastleRights>(static_cast<Underlying>(lhs) ^ static_cast<Underlying>(rhs));
+}
+
+inline CastleRights operator|(const CastleRights &lhs, const CastleRights &rhs)
+{
+    using Underlying = std::underlying_type_t<CastleRights>;
+    return static_cast<CastleRights>(static_cast<Underlying>(lhs) | static_cast<Underlying>(rhs));
+}
+
+inline CastleRights &operator^=(CastleRights &lhs, const CastleRights &rhs)
+{
+    using Underlying = std::underlying_type_t<CastleRights>;
+    lhs = static_cast<CastleRights>(static_cast<Underlying>(lhs) ^ static_cast<Underlying>(rhs));
+    return lhs;
+}
+
+inline CastleRights &operator&=(CastleRights &lhs, const CastleRights &rhs)
+{
+    using Underlying = std::underlying_type_t<CastleRights>;
+    lhs = static_cast<CastleRights>(static_cast<Underlying>(lhs) & static_cast<Underlying>(rhs));
+    return lhs;
+}
+
+inline CastleRights &operator|=(CastleRights &lhs, const CastleRights &rhs)
+{
+    using Underlying = std::underlying_type_t<CastleRights>;
+    lhs = static_cast<CastleRights>(static_cast<Underlying>(lhs) | static_cast<Underlying>(rhs));
+    return lhs;
+}
 
 /// The position data structure.  A position consists of the following data:
 ///
@@ -159,6 +192,7 @@ public:
     Square king_square(const Color c) const;
 
     // Castling rights.
+    CastleRights castle_rights() const;
     bool can_castle_kingside(const Color c) const;
     bool can_castle_queenside(const Color c) const;
     bool can_castle(const Color c) const;
@@ -313,7 +347,7 @@ private:
 
     // Other info
     Color sideToMove{};
-    int castleRights{};
+    CastleRights castleRights{};
     File initialKFile{};
     File initialKRFile{};
     File initialQRFile{};
@@ -331,7 +365,7 @@ private:
     std::array<Value, 2> npMaterial{};
 
     // Static variables
-    static int castleRightsMask[64];
+    static CastleRights castleRightsMask[64];
     static Key zobrist[2][8][64];
     static Key zobEp[64];
     static Key zobCastle[16];
@@ -568,6 +602,11 @@ inline Square Position::ep_square() const
 inline Square Position::king_square(const Color c) const
 {
     return kingSquare[c];
+}
+
+inline CastleRights Position::castle_rights() const
+{
+    return static_cast<CastleRights>(castleRights);
 }
 
 inline bool Position::can_castle_kingside(const Color side) const
