@@ -502,7 +502,7 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
     // return:
     Value value = scale_by_game_phase(ei.mgValue, ei.egValue, phase, factor);
 
-    if (!ei.mateThreat[stm]->move_is_none()) {
+    if (!ei.mateThreat[stm]->IsNone()) {
         return 8 * QueenValueMidgame - Sign[stm] * value;
     } else {
         return Sign[stm] * value;
@@ -913,7 +913,7 @@ void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei)
         // side with the mating move is the side to move, because in that
         // case the mating side will get a huge bonus at the end of the main
         // evaluation function instead.
-        if (!ei.mateThreat[them]->move_is_none()) {
+        if (!ei.mateThreat[them]->IsNone()) {
             attackUnits += MateThreatBonus;
         }
 

@@ -773,19 +773,19 @@ inline Phase Position::game_phase() const
 inline bool Position::move_is_pawn_push_to_7th(const IMove &m) const
 {
     Color c = side_to_move();
-    return (piece_on(m.move_from()) == pawn_of_color(c)) && (pawn_rank(c, m.move_to()) == RANK_7);
+    return (piece_on(m.SquareFrom()) == pawn_of_color(c)) && (pawn_rank(c, m.SquareTo()) == RANK_7);
 }
 
 inline bool Position::move_is_passed_pawn_push(const IMove &m) const
 {
     Color c = side_to_move();
-    return (piece_on(m.move_from()) == pawn_of_color(c)) && pawn_is_passed(c, m.move_to());
+    return (piece_on(m.SquareFrom()) == pawn_of_color(c)) && pawn_is_passed(c, m.SquareTo());
 }
 
 inline bool Position::move_was_passed_pawn_push(const IMove &m) const
 {
     Color c = opposite_color(side_to_move());
-    return (piece_on(m.move_to()) == pawn_of_color(c)) && pawn_is_passed(c, m.move_to());
+    return (piece_on(m.SquareTo()) == pawn_of_color(c)) && pawn_is_passed(c, m.SquareTo());
 }
 
 inline int Position::rule_50_counter() const

@@ -108,30 +108,30 @@ public:
     {
         std::string str;
 
-        if (m.move_is_none()) {
+        if (m.IsNone()) {
             str = "(none)";
-        } else if (m.move_is_null()) {
+        } else if (m.IsNull()) {
             str = "0000";
         } else {
             if (!chess960) {
-                if ((m.move_from() == SQ_E1) && m.move_is_short_castle()) {
+                if ((m.SquareFrom() == SQ_E1) && m.IsShortCastle()) {
                     str = "e1g1";
                     return str;
-                } else if ((m.move_from() == SQ_E1) && m.move_is_long_castle()) {
+                } else if ((m.SquareFrom() == SQ_E1) && m.IsLongCastle()) {
                     str = "e1c1";
                     return str;
                 }
-                if ((m.move_from() == SQ_E8) && m.move_is_short_castle()) {
+                if ((m.SquareFrom() == SQ_E8) && m.IsShortCastle()) {
                     str = "e8g8";
                     return str;
-                } else if ((m.move_from() == SQ_E8) && m.move_is_long_castle()) {
+                } else if ((m.SquareFrom() == SQ_E8) && m.IsLongCastle()) {
                     str = "e8c8";
                     return str;
                 }
             }
-            str = square_to_string(m.move_from()) + square_to_string(m.move_to());
-            if (m.move_promotion()) {
-                str += piece_type_to_char(m.move_promotion(), false);
+            str = square_to_string(m.SquareFrom()) + square_to_string(m.SquareTo());
+            if (m.IsPromotion()) {
+                str += piece_type_to_char(m.PromotionPieceType(), false);
             }
         }
         return str;

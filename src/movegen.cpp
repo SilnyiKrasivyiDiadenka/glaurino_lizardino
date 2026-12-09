@@ -747,7 +747,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
 
     const Color us = pos.side_to_move();
     const Color them = opposite_color(us);
-    const Square from = m.move_from();
+    const Square from = m.SquareFrom();
     const Piece pc = pos.piece_on(from);
 
     // If the from square is not occupied by a piece belonging to the side to
@@ -756,10 +756,10 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
         return MoveFactory::CreateNone();
     }
 
-    const Square to = m.move_to();
+    const Square to = m.SquareTo();
 
     // En passant moves:
-    if (m.move_is_ep()) {
+    if (m.IsEp()) {
         // The piece must be a pawn:
         if (type_of_piece(pc) != PAWN) {
             return MoveFactory::CreateNone();
@@ -782,7 +782,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
     }
 
     // Castling moves:
-    else if (m.move_is_short_castle()) {
+    else if (m.IsShortCastle()) {
         // The piece must be a king:
         if (type_of_piece(pc) != KING) {
             return MoveFactory::CreateNone();
@@ -825,7 +825,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
         } else {
             return MoveFactory::CreateNone();
         }
-    } else if (m.move_is_long_castle()) {
+    } else if (m.IsLongCastle()) {
         // The piece must be a king:
         if (type_of_piece(pc) != KING) {
             return MoveFactory::CreateNone();
@@ -888,7 +888,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
             if (us == WHITE) {
                 // If the destination square is on the 8th rank, the move must be a
                 // promotion.
-                if ((square_rank(to) == RANK_8) && (!m.move_promotion())) {
+                if ((square_rank(to) == RANK_8) && (!m.IsPromotion())) {
                     return MoveFactory::CreateNone();
                 }
 
@@ -927,7 +927,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
             } else { // (us == BLACK)
                 // If the destination square is on the 1st rank, the move must be a
                 // promotion.
-                if ((square_rank(to) == RANK_1) && (!m.move_promotion())) {
+                if ((square_rank(to) == RANK_1) && (!m.IsPromotion())) {
                     return MoveFactory::CreateNone();
                 }
 
@@ -973,8 +973,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
             break;
 
         case KNIGHT:
-            if (pos.knight_attacks_square(from, to) && pos.move_is_legal(m)
-                && (!m.move_promotion())) {
+            if (pos.knight_attacks_square(from, to) && pos.move_is_legal(m) && (!m.IsPromotion())) {
                 return m.Clone();
             } else {
                 return MoveFactory::CreateNone();
@@ -982,8 +981,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
             break;
 
         case BISHOP:
-            if (pos.bishop_attacks_square(from, to) && pos.move_is_legal(m)
-                && (!m.move_promotion())) {
+            if (pos.bishop_attacks_square(from, to) && pos.move_is_legal(m) && (!m.IsPromotion())) {
                 return m.Clone();
             } else {
                 return MoveFactory::CreateNone();
@@ -991,7 +989,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
             break;
 
         case ROOK:
-            if (pos.rook_attacks_square(from, to) && pos.move_is_legal(m) && (!m.move_promotion())) {
+            if (pos.rook_attacks_square(from, to) && pos.move_is_legal(m) && (!m.IsPromotion())) {
                 return m.Clone();
             } else {
                 return MoveFactory::CreateNone();
@@ -999,8 +997,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
             break;
 
         case QUEEN:
-            if (pos.queen_attacks_square(from, to) && pos.move_is_legal(m)
-                && (!m.move_promotion())) {
+            if (pos.queen_attacks_square(from, to) && pos.move_is_legal(m) && (!m.IsPromotion())) {
                 return m.Clone();
             } else {
                 return MoveFactory::CreateNone();
@@ -1008,7 +1005,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
             break;
 
         case KING:
-            if (pos.king_attacks_square(from, to) && pos.move_is_legal(m) && (!m.move_promotion())) {
+            if (pos.king_attacks_square(from, to) && pos.move_is_legal(m) && (!m.IsPromotion())) {
                 return m.Clone();
             } else {
                 return MoveFactory::CreateNone();

@@ -56,11 +56,11 @@ void History::success(Piece p, const IMove &m, Depth d)
     assert(piece_is_ok(p));
     assert(m.move_is_ok());
 
-    history[p][m.move_to()] += int(d) * int(d);
-    successCount[p][m.move_to()]++;
+    history[p][m.SquareTo()] += int(d) * int(d);
+    successCount[p][m.SquareTo()]++;
 
     // Prevent history overflow:
-    if (history[p][m.move_to()] >= HistoryMax)
+    if (history[p][m.SquareTo()] >= HistoryMax)
         for (int i = 0; i < 16; i++)
             for (int j = 0; j < 64; j++)
                 history[i][j] /= 2;
@@ -75,7 +75,7 @@ void History::failure(Piece p, const IMove &m)
     assert(piece_is_ok(p));
     assert(m.move_is_ok());
 
-    failureCount[p][m.move_to()]++;
+    failureCount[p][m.SquareTo()]++;
 }
 
 /// History::move_ordering_score() returns an integer value used to order the
@@ -86,7 +86,7 @@ int History::move_ordering_score(Piece p, const IMove &m) const
     assert(piece_is_ok(p));
     assert(m.move_is_ok());
 
-    return history[p][m.move_to()];
+    return history[p][m.SquareTo()];
 }
 
 /// History::ok_to_prune() decides whether a move has been sufficiently
@@ -97,7 +97,7 @@ bool History::ok_to_prune(Piece p, const IMove &m, Depth d) const
     assert(piece_is_ok(p));
     assert(m.move_is_ok());
 
-    return (int(d) * successCount[p][m.move_to()] < failureCount[p][m.move_to()]);
+    return (int(d) * successCount[p][m.SquareTo()] < failureCount[p][m.SquareTo()]);
 }
 
 } // namespace Glaurung

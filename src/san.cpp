@@ -63,26 +63,26 @@ const std::string move_to_san(const Position &pos, const IMove &m)
     assert(pos.is_ok());
     assert(m.move_is_ok());
 
-    if (m.move_is_none()) {
+    if (m.IsNone()) {
         str = "(none)";
         return str;
-    } else if (m.move_is_null()) {
+    } else if (m.IsNull()) {
         str = "(null)";
         return str;
-    } else if (m.move_is_long_castle())
+    } else if (m.IsLongCastle())
         str = "O-O-O";
-    else if (m.move_is_short_castle())
+    else if (m.IsShortCastle())
         str = "O-O";
     else {
-        const Square from{m.move_from()};
-        const Square to{m.move_to()};
-        const Piece pc{pos.piece_on(m.move_from())};
+        const Square from{m.SquareFrom()};
+        const Square to{m.SquareTo()};
+        const Piece pc{pos.piece_on(m.SquareFrom())};
 
         str = "";
 
         if (type_of_piece(pc) == PAWN) {
             if (pos.move_is_capture(m)) {
-                str += file_to_char(square_file(m.move_from()));
+                str += file_to_char(square_file(m.SquareFrom()));
             }
         } else {
             str += piece_type_to_char(type_of_piece(pc), true);
@@ -113,11 +113,11 @@ const std::string move_to_san(const Position &pos, const IMove &m)
             str += "x";
         }
 
-        str += square_to_string(m.move_to());
+        str += square_to_string(m.SquareTo());
 
-        if (m.move_promotion()) {
+        if (m.IsPromotion()) {
             str += "=";
-            str += piece_type_to_char(m.move_promotion(), true);
+            str += piece_type_to_char(m.PromotionPieceType(), true);
         }
     }
 
@@ -148,16 +148,16 @@ std::unique_ptr<IMove> move_from_san(Position &pos, const std::string &movestr)
     // Castling moves
     if (movestr == "O-O-O") {
         std::unique_ptr<IMove> m{nullptr};
-        while (!(m = mp.get_next_move())->move_is_none()) {
-            if (m->move_is_long_castle() && pos.move_is_legal(*m)) {
+        while (!(m = mp.get_next_move())->IsNone()) {
+            if (m->IsLongCastle() && pos.move_is_legal(*m)) {
                 return m;
             }
         }
         return MoveFactory::CreateNone();
     } else if (movestr == "O-O") {
         std::unique_ptr<IMove> m{nullptr};
-        while (!(m = mp.get_next_move())->move_is_none()) {
-            if (m->move_is_short_castle() && pos.move_is_legal(*m)) {
+        while (!(m = mp.get_next_move())->IsNone()) {
+            if (m->IsShortCastle() && pos.move_is_legal(*m)) {
                 return m;
             }
         }
@@ -227,17 +227,17 @@ std::unique_ptr<IMove> move_from_san(Position &pos, const std::string &movestr)
     auto move{MoveFactory::CreateNone()};
     int matches{0};
 
-    while (!(m = mp.get_next_move())->move_is_none()) {
+    while (!(m = mp.get_next_move())->IsNone()) {
         bool match = true;
-        if (pos.type_of_piece_on(m->move_from()) != pt)
+        if (pos.type_of_piece_on(m->SquareFrom()) != pt)
             match = false;
-        else if (m->move_to() != to)
+        else if (m->SquareTo() != to)
             match = false;
-        else if (m->move_promotion() != promotion)
+        else if (m->PromotionPieceType() != promotion)
             match = false;
-        else if (fromFile != FILE_NONE && fromFile != square_file(m->move_from()))
+        else if (fromFile != FILE_NONE && fromFile != square_file(m->SquareFrom()))
             match = false;
-        else if (fromRank != RANK_NONE && fromRank != square_rank(m->move_from()))
+        else if (fromRank != RANK_NONE && fromRank != square_rank(m->SquareFrom()))
             match = false;
         if (match) {
             move = m->Clone();
@@ -284,7 +284,7 @@ const std::string line_to_san(const Position &pos,
         }
         s << moveStr << " ";
 
-        if (move->move_is_null()) {
+        if (move->IsNull()) {
             p->do_null_move();
         } else {
             p->do_move(*move);
@@ -333,8 +333,8 @@ Ambiguity move_ambiguity(const Position &pos, const IMove &m)
 {
     Piece pc;
 
-    const Square from = m.move_from();
-    const Square to = m.move_to();
+    const Square from = m.SquareFrom();
+    const Square to = m.SquareTo();
     pc = pos.piece_on(from);
 
     // King moves are never ambiguous, because there is never two kings of
@@ -349,8 +349,8 @@ Ambiguity move_ambiguity(const Position &pos, const IMove &m)
     MoveList moveList{};
     int j;
 
-    while (!(mv = mp.get_next_move())->move_is_none()) {
-        if ((mv->move_to() == to) && (pos.piece_on(mv->move_from()) == pc)
+    while (!(mv = mp.get_next_move())->IsNone()) {
+        if ((mv->SquareTo() == to) && (pos.piece_on(mv->SquareFrom()) == pc)
             && pos.move_is_legal(*mv)) {
             moveList.push_back(mv->Clone());
         }
@@ -361,7 +361,7 @@ Ambiguity move_ambiguity(const Position &pos, const IMove &m)
 
     j = 0;
     for (const auto &move : moveList) {
-        if (square_file(move->move_from()) == square_file(from)) {
+        if (square_file(move->SquareFrom()) == square_file(from)) {
             j++;
         }
     }
@@ -371,7 +371,7 @@ Ambiguity move_ambiguity(const Position &pos, const IMove &m)
 
     j = 0;
     for (const auto &move : moveList) {
-        if (square_rank(move->move_from()) == square_rank(from)) {
+        if (square_rank(move->SquareFrom()) == square_rank(from)) {
             j++;
         }
     }

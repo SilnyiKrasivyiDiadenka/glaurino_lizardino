@@ -86,7 +86,7 @@ std::unique_ptr<IMove> MovePicker::get_next_move()
         // If we already have a list of generated moves, pick the best move from
         // the list, and return it:
         auto move{this->pick_move_from_list()};
-        if (!move->move_is_none()) {
+        if (!move->IsNone()) {
             assert(move->move_is_ok());
             return move;
         }
@@ -95,10 +95,10 @@ std::unique_ptr<IMove> MovePicker::get_next_move()
         phaseIndex_++;
         switch (s_phaseData_.PhaseTable[phaseIndex_]) {
         case MovegenPhase::PH_TT_MOVE:
-            if (!ttMove_->move_is_none()) {
+            if (!ttMove_->IsNone()) {
                 assert(ttMove_->move_is_ok());
                 auto m{generate_move_if_legal(pos_, *ttMove_, pinned_)};
-                if (!m->move_is_none()) {
+                if (!m->IsNone()) {
                     assert(m == ttMove_);
                     return m;
                 }
@@ -106,10 +106,10 @@ std::unique_ptr<IMove> MovePicker::get_next_move()
             break;
 
         case MovegenPhase::PH_MATE_KILLER:
-            if (!mateKiller_->move_is_none()) {
+            if (!mateKiller_->IsNone()) {
                 assert(mateKiller_->move_is_ok());
                 auto m{generate_move_if_legal(pos_, *mateKiller_, pinned_)};
-                if (!m->move_is_none()) {
+                if (!m->IsNone()) {
                     assert(m == mateKiller_);
                     return m;
                 }
@@ -178,7 +178,7 @@ std::unique_ptr<IMove> MovePicker::get_next_move(std::mutex &mtx)
         return MoveFactory::CreateNone();
     }
     auto m{this->get_next_move()};
-    if (m->move_is_none()) {
+    if (m->IsNone()) {
         finished_ = true;
     }
     return m;
@@ -214,11 +214,11 @@ void MovePicker::score_captures()
     for (auto &it : moves_) {
         const int seeValue = pos_.see(*it.move);
         if (seeValue >= 0) {
-            if (it.move->move_promotion()) {
+            if (it.move->IsPromotion()) {
                 it.score = QueenValueMidgame;
             } else {
-                it.score = int(pos_.midgame_value_of_piece_on(it.move->move_to()))
-                           - int(pos_.type_of_piece_on(it.move->move_from()));
+                it.score = int(pos_.midgame_value_of_piece_on(it.move->SquareTo()))
+                           - int(pos_.type_of_piece_on(it.move->SquareFrom()));
             }
         } else {
             it.score = seeValue;
@@ -235,7 +235,7 @@ void MovePicker::score_noncaptures()
         } else if (m == killer2_) {
             it.score = HistoryMax + 1;
         } else {
-            it.score = H.move_ordering_score(pos_.piece_on(m->move_from()), *m);
+            it.score = H.move_ordering_score(pos_.piece_on(m->SquareFrom()), *m);
         }
     }
 }
@@ -246,11 +246,11 @@ void MovePicker::score_evasions()
         const auto &m{it.move};
         if (m == ttMove_) {
             it.score = 2 * HistoryMax;
-        } else if (!pos_.square_is_empty(m->move_to())) {
+        } else if (!pos_.square_is_empty(m->SquareTo())) {
             int seeScore = pos_.see(*m);
             it.score = (seeScore >= 0) ? (seeScore + HistoryMax) : seeScore;
         } else {
-            it.score = H.move_ordering_score(pos_.piece_on(m->move_from()), *m);
+            it.score = H.move_ordering_score(pos_.piece_on(m->SquareFrom()), *m);
         }
     }
 }
@@ -260,11 +260,11 @@ void MovePicker::score_qcaptures()
     // Use MVV/LVA ordering.
     for (auto &it : moves_) {
         const auto &m{it.move};
-        if (m->move_promotion()) {
+        if (m->IsPromotion()) {
             it.score = QueenValueMidgame;
         } else {
-            it.score = int(pos_.midgame_value_of_piece_on(m->move_to()))
-                       - int(pos_.midgame_value_of_piece_on(m->move_to())) / 64;
+            it.score = int(pos_.midgame_value_of_piece_on(m->SquareTo()))
+                       - int(pos_.midgame_value_of_piece_on(m->SquareTo())) / 64;
         }
     }
 }

@@ -27,7 +27,7 @@
 
 namespace Glaurung {
 
-class MoveStructured : public IMove
+class MoveStructured final : public IMove
 {
 public:
     virtual ~MoveStructured() = default;
@@ -37,33 +37,35 @@ public:
         return std::unique_ptr<IMove>(new MoveStructured(*this));
     }
 
-    Square move_to() const override { return squareTo_; }
+    Square SquareTo() const override { return squareTo_; }
 
-    Square move_from() const override { return squareFrom_; }
+    Square SquareFrom() const override { return squareFrom_; }
 
-    PieceType move_promotion() const override { return promotionPiece_; }
+    PieceType PromotionPieceType() const override { return promotionPiece_; }
 
-    bool move_is_ep() const override { return isEp_; }
+    bool IsPromotion() const override { return isPromotion_; }
 
-    bool move_is_castle() const override { return isCastle_; }
+    bool IsEp() const override { return isEp_; }
 
-    bool move_is_short_castle() const override { return isCastle_ && (move_to() > move_from()); }
+    bool IsCastle() const override { return isCastle_; }
 
-    bool move_is_long_castle() const override { return isCastle_ && (move_to() < move_from()); }
+    bool IsShortCastle() const override { return isCastle_ && (squareTo_ > squareFrom_); }
 
-    bool move_is_none() const override { return isNone; }
+    bool IsLongCastle() const override { return isCastle_ && (squareTo_ < squareFrom_); }
 
-    bool move_is_null() const override { return isNull; }
+    bool IsNone() const override { return isNone_; }
+
+    bool IsNull() const override { return isNull_; }
 
 private:
-    Square squareFrom_{SQ_NONE};
-    Square squareTo_{SQ_NONE};
-    PieceType promotionPiece_{NO_PIECE_TYPE};
-    bool isNone{false};
-    bool isNull{false};
-    bool isPromotion_{false};
-    bool isEp_{false};
-    bool isCastle_{false};
+    const Square squareFrom_;
+    const Square squareTo_;
+    const PieceType promotionPiece_;
+    const bool isNone_;
+    const bool isNull_;
+    const bool isPromotion_;
+    const bool isEp_;
+    const bool isCastle_;
 
     MoveStructured() = delete;
 
@@ -71,8 +73,8 @@ private:
         : squareFrom_(SQ_NONE)
         , squareTo_(SQ_NONE)
         , promotionPiece_(NO_PIECE_TYPE)
-        , isNone(special == SPECIAL_MOVE::MOVE_NONE)
-        , isNull(special == SPECIAL_MOVE::MOVE_NULL)
+        , isNone_(special == SPECIAL_MOVE::MOVE_NONE)
+        , isNull_(special == SPECIAL_MOVE::MOVE_NULL)
         , isPromotion_(false)
         , isEp_(false)
         , isCastle_(false) {};
@@ -82,8 +84,8 @@ private:
         : squareFrom_(from)
         , squareTo_(to)
         , promotionPiece_(promotion)
-        , isNone(false)
-        , isNull(false)
+        , isNone_(false)
+        , isNull_(false)
         , isPromotion_(true)
         , isEp_(false)
         , isCastle_(false) {};
@@ -92,8 +94,8 @@ private:
         : squareFrom_(from)
         , squareTo_(to)
         , promotionPiece_(NO_PIECE_TYPE)
-        , isNone(false)
-        , isNull(false)
+        , isNone_(false)
+        , isNull_(false)
         , isPromotion_(false)
         , isEp_(moveType == IMove::MOVE_TYPE::EP)
         , isCastle_(moveType == IMove::MOVE_TYPE::CASTLE)

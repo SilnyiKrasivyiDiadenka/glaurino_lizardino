@@ -26,7 +26,7 @@
 
 namespace Glaurung {
 
-class Move : public IMove
+class Move final : public IMove
 {
 public:
     virtual ~Move() = default;
@@ -36,41 +36,40 @@ public:
         return std::unique_ptr<IMove>(new Move(*this));
     }
 
-    Square move_to() const override { return static_cast<Square>((m_ & BITMASK_TO_) >> SHIFT_TO_); }
+    Square SquareTo() const override
+    {
+        return static_cast<Square>((m_ & BITMASK_TO_) >> SHIFT_TO_);
+    }
 
-    Square move_from() const override
+    Square SquareFrom() const override
     {
         return static_cast<Square>(((m_ & BITMASK_FROM_) >> SHIFT_FROM_));
     }
 
-    PieceType move_promotion() const override
+    PieceType PromotionPieceType() const override
     {
         return static_cast<PieceType>((m_ & BITMASK_PROMOTION_) >> SHIFT_PROMOTION_);
     }
 
-    bool move_is_ep() const override { return static_cast<bool>((m_ & BITMASK_EP_) >> SHIFT_EP_); }
+    bool IsPromotion() const override { return (m_ & BITMASK_PROMOTION_) != 0; }
 
-    bool move_is_castle() const override
+    bool IsEp() const override { return static_cast<bool>((m_ & BITMASK_EP_) >> SHIFT_EP_); }
+
+    bool IsCastle() const override
     {
         return static_cast<bool>((m_ & BITMASK_CASTLE_) >> SHIFT_CASTLE_);
     }
 
-    bool move_is_short_castle() const override
-    {
-        return move_is_castle() && (move_to() > move_from());
-    }
+    bool IsShortCastle() const override { return IsCastle() && (SquareTo() > SquareFrom()); }
 
-    bool move_is_long_castle() const override
-    {
-        return move_is_castle() && (move_to() < move_from());
-    }
+    bool IsLongCastle() const override { return IsCastle() && (SquareTo() < SquareFrom()); }
 
-    bool move_is_none() const override { return m_ == MOVE_NONE_; }
+    bool IsNone() const override { return m_ == MOVE_NONE_; }
 
-    bool move_is_null() const override { return m_ == MOVE_NULL_; }
+    bool IsNull() const override { return m_ == MOVE_NULL_; }
 
 private:
-    std::uint32_t m_{MOVE_NONE_};
+    const std::uint32_t m_;
 
     static constexpr std::uint32_t BITMASK_TO_{0b0000'0000'0000'0011'1111};
     static constexpr std::uint32_t BITMASK_FROM_{0b0000'0000'1111'1100'0000};
@@ -108,28 +107,30 @@ private:
     {}
 
     Move(const Square from, const Square to, const IMove::MOVE_TYPE moveType)
-    {
-        switch (moveType) {
-        case IMove::MOVE_TYPE::NORMAL:
-            m_ = std::uint32_t(to & BITMASK_TO_)
-                 | ((std::uint32_t(from) << SHIFT_FROM_) & BITMASK_FROM_);
-            break;
-        case IMove::MOVE_TYPE::PROMOTION:
-            std::cerr << "Move() constructor called with promotion move type;" << std::endl
-                      << "This is wrong call, use separate promotion constructor instead."
-                      << std::endl;
+        : m_([&from, &to, &moveType]() {
+            switch (moveType) {
+            case IMove::MOVE_TYPE::NORMAL:
+                return std::uint32_t(to & BITMASK_TO_)
+                       | ((std::uint32_t(from) << SHIFT_FROM_) & BITMASK_FROM_);
+            case IMove::MOVE_TYPE::PROMOTION:
+                std::cerr << "Move() constructor called with promotion move type;" << std::endl
+                          << "This is wrong call, use separate promotion constructor instead."
+                          << std::endl;
+                std::abort();
+                return MOVE_NONE_;
+            case IMove::MOVE_TYPE::EP:
+                return std::uint32_t(to & BITMASK_TO_)
+                       | ((std::uint32_t(from) << SHIFT_FROM_) & BITMASK_FROM_) | (1 << SHIFT_EP_);
+            case IMove::MOVE_TYPE::CASTLE:
+                return std::uint32_t(to & BITMASK_TO_)
+                       | ((std::uint32_t(from) << SHIFT_FROM_) & BITMASK_FROM_)
+                       | (1 << SHIFT_CASTLE_);
+            }
+            std::cerr << "Move() constructor end of non-void lambda" << std::endl;
             std::abort();
-            break;
-        case IMove::MOVE_TYPE::EP:
-            m_ = std::uint32_t(to & BITMASK_TO_)
-                 | ((std::uint32_t(from) << SHIFT_FROM_) & BITMASK_FROM_) | (1 << SHIFT_EP_);
-            break;
-        case IMove::MOVE_TYPE::CASTLE:
-            m_ = std::uint32_t(to & BITMASK_TO_)
-                 | ((std::uint32_t(from) << SHIFT_FROM_) & BITMASK_FROM_) | (1 << SHIFT_CASTLE_);
-            break;
-        }
-    }
+            return MOVE_NONE_;
+        }())
+    {}
 
     friend class MoveFactory;
 };

@@ -104,7 +104,7 @@ void TranspositionTable::store(const Position &pos, Value v, Depth d, const IMov
     tte = replace = entries + int(pos.get_key() & (size - 1)) * 4;
     for (int i = 0; i < 4; i++) {
         if ((tte + i)->key() == pos.get_key()) {
-            if (mTmp->move_is_none()) {
+            if (mTmp->IsNone()) {
                 mTmp = (tte + i)->move();
             }
             *(tte + i) = TTEntry(pos.get_key(), v, type, d, m, generation);
@@ -200,10 +200,10 @@ TTEntry::TTEntry(Key k, Value v, ValueType t, Depth d, const IMove &m, int gener
 
 std::uint32_t TTEntry::MoveToUint(const IMove &m)
 {
-    std::uint32_t result = (m.move_to() & 0b0011'1111) | ((m.move_from() & 0b0011'1111) << 6)
-                           | ((m.move_promotion() & 0b0111) << 12)
-                           | ((m.move_is_ep() & 0b0001) << 15)
-                           | ((m.move_is_castle() & 0b0001) << 16);
+    std::uint32_t result = (m.SquareTo() & 0b0011'1111) | ((m.SquareFrom() & 0b0011'1111) << 6)
+                           | ((m.PromotionPieceType() & 0b0111) << 12)
+                           | ((m.IsEp() & 0b0001) << 15)
+                           | ((m.IsCastle() & 0b0001) << 16);
     return result;
 }
 

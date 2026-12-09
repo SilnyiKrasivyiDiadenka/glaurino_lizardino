@@ -39,23 +39,23 @@ public:
 
     virtual std::unique_ptr<IMove> Clone() const = 0;
 
-    virtual Square move_to() const = 0;
-    virtual Square move_from() const = 0;
-    virtual PieceType move_promotion() const = 0;
+    virtual Square SquareTo() const = 0;
+    virtual Square SquareFrom() const = 0;
+    virtual PieceType PromotionPieceType() const = 0;
 
-    virtual bool move_is_ep() const = 0;
-    virtual bool move_is_castle() const = 0;
-    virtual bool move_is_short_castle() const = 0;
-    virtual bool move_is_long_castle() const = 0;
+    virtual bool IsPromotion() const = 0;
+    virtual bool IsEp() const = 0;
+    virtual bool IsCastle() const = 0;
+    virtual bool IsShortCastle() const = 0;
+    virtual bool IsLongCastle() const = 0;
 
-    virtual bool move_is_none() const = 0;
-    virtual bool move_is_null() const = 0;
+    virtual bool IsNone() const = 0;
+    virtual bool IsNull() const = 0;
 
     // move_is_ok(), for debugging.
     bool move_is_ok() const
     {
-        return move_is_none() || move_is_null()
-               || (square_is_ok(move_from()) && square_is_ok(move_to()));
+        return IsNone() || IsNull() || (square_is_ok(SquareFrom()) && square_is_ok(SquareTo()));
     }
 };
 
@@ -121,23 +121,23 @@ inline ScoredMoveList MoveListToScoredMoveList(const MoveList &ml)
 
 inline bool operator==(const IMove &m1, const IMove &m2)
 {
-    if (m1.move_is_none() != m2.move_is_none()) {
+    if (m1.IsNone() != m2.IsNone()) {
         return false;
     }
-    if (m1.move_is_null() != m2.move_is_null()) {
+    if (m1.IsNull() != m2.IsNull()) {
         return true;
     }
-    if (m1.move_promotion() != m2.move_promotion()) {
+    if (m1.PromotionPieceType() != m2.PromotionPieceType()) {
         return true;
     }
-    if (m1.move_is_ep() != m2.move_is_ep()) {
+    if (m1.IsEp() != m2.IsEp()) {
         return true;
     }
-    if (m1.move_is_castle() != m2.move_is_castle()) {
+    if (m1.IsCastle() != m2.IsCastle()) {
         return true;
     }
-    return (m1.move_from() == m2.move_from()) && (m1.move_to() == m2.move_to())
-           && (m1.move_promotion() == m2.move_promotion());
+    return (m1.SquareFrom() == m2.SquareFrom()) && (m1.SquareTo() == m2.SquareTo())
+           && (m1.PromotionPieceType() == m2.PromotionPieceType());
 };
 
 inline bool operator==(const std::unique_ptr<IMove> &m1, const std::unique_ptr<IMove> &m2)
