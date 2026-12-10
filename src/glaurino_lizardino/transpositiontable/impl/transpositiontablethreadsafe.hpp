@@ -1,0 +1,94 @@
+/*
+    glaurino_lizardino, a UCI chess playing engine.
+    Copyright (C) 2026 SilnyiKrasivyiDiadenka
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+    https://github.com/SilnyiKrasivyiDiadenka/glaurino_lizardino
+*/
+
+#ifndef TRANSPOSITIONTABLETHREADSAFE_HPP
+#define TRANSPOSITIONTABLETHREADSAFE_HPP
+
+#include "../itranspositiontable.h"
+#include <memory>
+#include <mutex>
+
+namespace Glaurung {
+
+class TranspositionTableThreadsafe final : public ITranspositionTable
+{
+public:
+    virtual ~TranspositionTableThreadsafe() = default;
+
+    void set_size(const std::size_t mbSize) override
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        return ttInst_->set_size(mbSize);
+    }
+
+    void clear() override
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        return ttInst_->clear();
+    }
+
+    void store(const Position &pos,
+               const Value v,
+               const Depth d,
+               const IMove &m,
+               const ValueType type) override
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        return ttInst_->store(pos, v, d, m, type);
+    }
+
+    retrieveStructure retrieve(const Position &pos) override
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        return ttInst_->retrieve(pos);
+    }
+
+    void new_search() override
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        return ttInst_->new_search();
+    }
+
+    void insert_pv(const Position &pos, const MoveList &pv) override
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        return ttInst_->insert_pv(pos, pv);
+    }
+
+    std::size_t full() override
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        return ttInst_->full();
+    }
+
+private:
+    const std::unique_ptr<ITranspositionTable> ttInst_;
+    std::mutex mtx_{};
+
+    TranspositionTableThreadsafe(std::unique_ptr<ITranspositionTable> inst)
+        : ttInst_(std::move(inst))
+    {}
+
+    friend class TranspositionTableFactory;
+};
+
+} // namespace Glaurung
+
+#endif // TRANSPOSITIONTABLETHREADSAFE_HPP

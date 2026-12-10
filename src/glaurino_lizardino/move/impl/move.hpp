@@ -68,6 +68,8 @@ public:
 
     bool IsNull() const override { return m_ == MOVE_NULL_; }
 
+    virtual std::size_t SizeOf() const override { return sizeof(*this); }
+
 private:
     const std::uint32_t m_;
 

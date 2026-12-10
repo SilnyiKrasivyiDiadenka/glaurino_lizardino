@@ -24,9 +24,10 @@
 ////
 
 #include "depth.h"
+#include "glaurino_lizardino/move/movefactory.h"
+#include "glaurino_lizardino/transpositiontable/itranspositiontable.h"
 #include "history.h"
 #include "position.h"
-#include "tt.h"
 #include "value.h"
 #include <mutex>
 
@@ -92,7 +93,7 @@ typedef std::vector<SearchStackEntry> SearchStack;
 //// Global variables
 ////
 
-extern TranspositionTable TT;
+extern std::unique_ptr<ITranspositionTable> TT;
 
 extern int ActiveThreads;
 

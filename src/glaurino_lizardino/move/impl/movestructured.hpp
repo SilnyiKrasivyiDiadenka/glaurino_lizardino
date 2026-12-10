@@ -57,6 +57,8 @@ public:
 
     bool IsNull() const override { return isNull_; }
 
+    virtual std::size_t SizeOf() const override { return sizeof(*this); }
+
 private:
     const Square squareFrom_;
     const Square squareTo_;

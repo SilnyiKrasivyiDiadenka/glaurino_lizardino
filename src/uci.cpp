@@ -204,7 +204,7 @@ void handle_command(const std::string &command)
         print_uci_options();
         std::cout << "uciok" << std::endl;
     } else if (s == "ucinewgame") {
-        TT.clear();
+        TT->clear();
         Position::init_piece_square_tables();
         RootPosition.from_fen(StartPosition);
     } else if (s == "isready")

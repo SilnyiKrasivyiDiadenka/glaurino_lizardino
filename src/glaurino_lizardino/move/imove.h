@@ -52,6 +52,8 @@ public:
     virtual bool IsNone() const = 0;
     virtual bool IsNull() const = 0;
 
+    virtual std::size_t SizeOf() const = 0;
+
     // move_is_ok(), for debugging.
     bool move_is_ok() const
     {

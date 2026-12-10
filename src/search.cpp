@@ -23,13 +23,13 @@
 #include "search.h"
 #include "book.h"
 #include "evaluate.h"
+#include "glaurino_lizardino/transpositiontable/transpositiontablefactory.h"
 #include "history.h"
 #include "misc.h"
 #include "movegen.h"
 #include "movepick.h"
 #include "san.h"
 #include "thread.h"
-#include "tt.h"
 #include "uci/iuci.hpp"
 #include "ucioption.h"
 #include <algorithm>
@@ -315,7 +315,8 @@ void wake_sleeping_threads();
 ////
 
 // The main transposition table
-TranspositionTable TT = TranspositionTable(TTDefaultSize);
+static constexpr int TTDefaultSize = 32;
+std::unique_ptr<ITranspositionTable> TT = TranspositionTableFactory::Create(TTDefaultSize);
 
 // Number of active threads:
 int ActiveThreads = 1;
@@ -379,9 +380,10 @@ void think(const Position &pos,
     ExactMaxTime = maxTime;
 
     // Read UCI option values:
-    TT.set_size(get_option_value_int("Hash"));
-    if (button_was_pressed("Clear Hash"))
-        TT.clear();
+    TT->set_size(get_option_value_int("Hash"));
+    if (button_was_pressed("Clear Hash")) {
+        TT->clear();
+    }
     PonderingEnabled = get_option_value_bool("Ponder");
     MultiPV = get_option_value_int("MultiPV");
 
@@ -567,7 +569,7 @@ void id_loop(const Position &pos, const MoveList &searchMoves)
     SearchStack ss{};
 
     // Initialize
-    TT.new_search();
+    TT->new_search();
     H.clear();
     init_search_stack(ss);
 
@@ -652,7 +654,7 @@ void id_loop(const Position &pos, const MoveList &searchMoves)
 
         // Write PV to transposition table, in case the relevant entries have
         // been overwritten during the search:
-        TT.insert_pv(pos, ss[0].pv);
+        TT->insert_pv(pos, ss[0].pv);
 
         if (MaxDepth && (Iteration >= MaxDepth)) {
             break;
@@ -668,7 +670,7 @@ void id_loop(const Position &pos, const MoveList &searchMoves)
     } else {
         // Print final search statistics
         std::cout << "info nodes " << nodes_searched() << " nps " << nps() << " time "
-                  << current_search_time() << " hashfull " << TT.full() << std::endl;
+                  << current_search_time() << " hashfull " << TT->full() << std::endl;
     }
 
     // Print the best move and the ponder move to the standard output:
@@ -881,7 +883,7 @@ Value search_pv(const Position &pos,
 
     // Transposition table lookup.  At PV nodes, we don't use the TT for
     // pruning, but only for move ordering.
-    auto TTresult = TT.retrieve(pos);
+    auto TTresult = TT->retrieve(pos);
 
     // Internal iterative deepening.
     if (UseIIDAtPVNodes && (TTresult.move->IsNone()) && (depth >= 5 * OnePly)) {
@@ -1033,7 +1035,7 @@ Value search_pv(const Position &pos,
     if (!AbortSearch && !thread_should_stop(threadID)) {
         if (bestValue <= oldAlpha) {
             const auto moveNone = MoveFactory::CreateNone();
-            TT.store(pos, value_to_tt(bestValue, ply), depth, *moveNone, VALUE_TYPE_UPPER);
+            TT->store(pos, value_to_tt(bestValue, ply), depth, *moveNone, VALUE_TYPE_UPPER);
         } else if (bestValue >= beta) {
             const auto &m{ss[ply].pv[ply]};
             if (pos.square_is_empty(m->SquareTo()) && !m->IsPromotion() && !m->IsEp()) {
@@ -1051,9 +1053,9 @@ Value search_pv(const Position &pos,
                     ss[ply].killer1 = m->Clone();
                 }
             }
-            TT.store(pos, value_to_tt(bestValue, ply), depth, *m, VALUE_TYPE_LOWER);
+            TT->store(pos, value_to_tt(bestValue, ply), depth, *m, VALUE_TYPE_LOWER);
         } else {
-            TT.store(pos, value_to_tt(bestValue, ply), depth, *ss[ply].pv[ply], VALUE_TYPE_EXACT);
+            TT->store(pos, value_to_tt(bestValue, ply), depth, *ss[ply].pv[ply], VALUE_TYPE_EXACT);
         }
     }
 
@@ -1105,7 +1107,7 @@ Value search(const Position &pos,
     }
 
     // Transposition table lookup
-    auto TTlookup = TT.retrieve(pos);
+    auto TTlookup = TT->retrieve(pos);
     if (TTlookup.found) {
         TTlookup.value = value_from_tt(TTlookup.value, ply);
         if (TTlookup.depth >= depth || TTlookup.value >= std::max(value_mate_in(100), beta)
@@ -1314,7 +1316,7 @@ Value search(const Position &pos,
     if (!AbortSearch && !thread_should_stop(threadID)) {
         if (bestValue < beta) {
             const auto moveNone = MoveFactory::CreateNone();
-            TT.store(pos, value_to_tt(bestValue, ply), depth, *moveNone, VALUE_TYPE_UPPER);
+            TT->store(pos, value_to_tt(bestValue, ply), depth, *moveNone, VALUE_TYPE_UPPER);
         } else {
             const auto &m{ss[ply].pv[ply]};
 
@@ -1332,7 +1334,7 @@ Value search(const Position &pos,
                     ss[ply].killer1 = m->Clone();
                 }
             }
-            TT.store(pos, value_to_tt(bestValue, ply), depth, *m, VALUE_TYPE_LOWER);
+            TT->store(pos, value_to_tt(bestValue, ply), depth, *m, VALUE_TYPE_LOWER);
         }
     }
 
@@ -2215,7 +2217,7 @@ void poll()
         lastInfoTime = t;
         IOLock.lock();
         std::cout << "info nodes " << nodes_searched() << " nps " << nps() << " time " << t
-                  << " hashfull " << TT.full() << std::endl;
+                  << " hashfull " << TT->full() << std::endl;
         IOLock.unlock();
         if (ShowCurrentLine)
             Threads[0].printCurrentLine = true;

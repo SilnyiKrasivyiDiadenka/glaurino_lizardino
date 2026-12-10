@@ -58,8 +58,6 @@ add_executable(
   src/square.h
   src/square.cpp
   src/thread.h
-  src/tt.h
-  src/tt.cpp
   src/types.h
   src/uci.h
   src/uci.cpp
@@ -97,6 +95,13 @@ add_executable(
   src/glaurino_lizardino/positionhash/impl/positionhashpolyglotzobrist.hpp
   src/glaurino_lizardino/positionhash/impl/positionhashpawnsset.hpp
   src/glaurino_lizardino/positionhash/impl/positionhashmaterialcounts.hpp
+  src/glaurino_lizardino/transpositiontable/itranspositiontable.h
+  src/glaurino_lizardino/transpositiontable/transpositiontablefactory.h
+  src/glaurino_lizardino/transpositiontable/transpositiontablefactory.cpp
+  src/glaurino_lizardino/transpositiontable/impl/transpositiontable.hpp
+  src/glaurino_lizardino/transpositiontable/impl/transpositiontablemap.hpp
+  src/glaurino_lizardino/transpositiontable/impl/transpositiontablenull.hpp
+  src/glaurino_lizardino/transpositiontable/impl/transpositiontablethreadsafe.hpp
   src/uci/iuci.hpp)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
