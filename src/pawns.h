@@ -23,6 +23,7 @@
 //// Includes
 ////
 
+#include "glaurino_lizardino/positionhash/positionhashfactory.h"
 #include "position.h"
 
 namespace Glaurung {
@@ -78,6 +79,8 @@ public:
 private:
     unsigned size;
     PawnInfo *entries;
+    std::unique_ptr<IPositionHash> pawnInfoHasher_{
+        PositionHashFactory::Create(PositionHashFactory::IMPL::G22_PAWNS_SET)};
 };
 
 ////

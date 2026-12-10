@@ -271,8 +271,6 @@ public:
     int see(const IMove &m) const;
 
     // Accessing hash keys
-    Key get_key() const;
-    Key get_pawn_key() const;
     Key get_material_key() const;
 
     // Incremental evaluation
@@ -319,8 +317,6 @@ private:
     void find_checkers();
 
     // Computing hash keys from scratch (for initialization and debugging)
-    Key compute_key() const;
-    Key compute_pawn_key() const;
     Key compute_material_key() const;
 
     // Computing incremental evaluation scores and material counts
@@ -354,8 +350,6 @@ private:
     Square epSquare{};
     std::array<Square, 2> kingSquare{};
     MoveHolder lastMove;
-    Key key{};
-    Key pawnKey{};
     Key materialKey{};
     std::array<Key, MaxGameLength> history{};
     int rule50{};
@@ -366,11 +360,7 @@ private:
 
     // Static variables
     static CastleRights castleRightsMask[64];
-    static Key zobrist[2][8][64];
-    static Key zobEp[64];
-    static Key zobCastle[16];
     static Key zobMaterial[2][8][16];
-    static Key zobSideToMove;
     static Value MgPieceSquareTable[16][64];
     static Value EgPieceSquareTable[16][64];
 };
@@ -747,16 +737,6 @@ inline bool Position::file_is_half_open(const Color c, const File f) const
 inline bool Position::square_is_weak(const Square s, const Color c) const
 {
     return !(this->pawns(c) & outpost_mask(opposite_color(c), s));
-}
-
-inline Key Position::get_key() const
-{
-    return key;
-}
-
-inline Key Position::get_pawn_key() const
-{
-    return pawnKey;
 }
 
 inline Key Position::get_material_key() const

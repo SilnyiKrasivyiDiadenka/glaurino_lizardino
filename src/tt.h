@@ -25,6 +25,7 @@
 
 #include "depth.h"
 #include "glaurino_lizardino/move/movefactory.h"
+#include "glaurino_lizardino/positionhash/positionhashfactory.h"
 #include "position.h"
 #include "value.h"
 
@@ -88,6 +89,8 @@ private:
     int writes;
     TTEntry *entries;
     uint8_t generation;
+    std::unique_ptr<IPositionHash> posHasher_{
+        PositionHashFactory::Create(PositionHashFactory::IMPL::G22_ZOBRIST)};
 };
 
 ////

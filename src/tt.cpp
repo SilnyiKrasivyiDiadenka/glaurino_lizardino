@@ -101,13 +101,15 @@ void TranspositionTable::store(const Position &pos, Value v, Depth d, const IMov
 
     auto mTmp{m.Clone()};
 
-    tte = replace = entries + int(pos.get_key() & (size - 1)) * 4;
+    const auto posHash{posHasher_->ComputeHash(pos)};
+
+    tte = replace = entries + int(posHash & (size - 1)) * 4;
     for (int i = 0; i < 4; i++) {
-        if ((tte + i)->key() == pos.get_key()) {
+        if ((tte + i)->key() == posHash) {
             if (mTmp->IsNone()) {
                 mTmp = (tte + i)->move();
             }
-            *(tte + i) = TTEntry(pos.get_key(), v, type, d, m, generation);
+            *(tte + i) = TTEntry(posHash, v, type, d, m, generation);
             return;
         }
         if (replace->generation() == generation) {
@@ -118,7 +120,7 @@ void TranspositionTable::store(const Position &pos, Value v, Depth d, const IMov
             replace = tte + i;
         }
     }
-    *replace = TTEntry(pos.get_key(), v, type, d, *mTmp, generation);
+    *replace = TTEntry(posHash, v, type, d, *mTmp, generation);
     writes++;
 }
 
@@ -132,9 +134,11 @@ TranspositionTable::retrieveStructure TranspositionTable::retrieve(const Positio
     TTEntry *tte;
     retrieveStructure result{.found = false};
 
-    tte = entries + int(pos.get_key() & (size - 1)) * 4;
+    const auto posHash{posHasher_->ComputeHash(pos)};
+
+    tte = entries + int(posHash & (size - 1)) * 4;
     for (int i = 0; i < 4 && !result.found; i++) {
-        if ((tte + i)->key() == pos.get_key()) {
+        if ((tte + i)->key() == posHash) {
             tte = tte + i;
             result.found = true;
         }

@@ -25,6 +25,7 @@
 #include "glaurino_lizardino/move/movefactory.h"
 #include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "glaurino_lizardino/popcount/popcountfactory.h"
+#include "glaurino_lizardino/positionhash/positionhashfactory.h"
 #include "movegen.h"
 #include "movepick.h"
 #include "psqtab.h"
@@ -42,15 +43,12 @@ namespace {
 auto bitCounter = PopCountFactory::Create();
 auto genRand = GenRandFactory::Create();
 auto popBit = PopBitFactory::Create();
+auto positionHasherForHistory = PositionHashFactory::Create(PositionHashFactory::IMPL::G22_ZOBRIST);
 } // namespace
 
 CastleRights Position::castleRightsMask[64];
 
-Key Position::zobrist[2][8][64];
-Key Position::zobEp[64];
-Key Position::zobCastle[16];
 Key Position::zobMaterial[2][8][16];
-Key Position::zobSideToMove;
 
 Value Position::MgPieceSquareTable[16][64];
 Value Position::EgPieceSquareTable[16][64];
@@ -307,8 +305,6 @@ void Position::from_fen(const std::string &fen)
 
     this->find_checkers();
 
-    key = this->compute_key();
-    pawnKey = this->compute_pawn_key();
     materialKey = this->compute_material_key();
     mgValue = this->compute_mg_value();
     egValue = this->compute_eg_value();
@@ -403,7 +399,7 @@ void Position::print() const
     }
     std::cout << "+---+---+---+---+---+---+---+---+\n";
     std::cout << this->to_fen() << std::endl;
-    std::cout << key << std::endl;
+    std::cout << positionHasherForHistory->ComputeHash(*this) << std::endl;
 }
 
 /// Position::clone() creates a copy of the position.
@@ -471,8 +467,6 @@ std::unique_ptr<Position> Position::clone_flipped() const
     result->find_checkers();
 
     // Hash keys
-    result->key = result->compute_key();
-    result->pawnKey = result->compute_pawn_key();
     result->materialKey = result->compute_material_key();
 
     // Incremental scores
@@ -924,7 +918,7 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
 
     // Save the current key to the history[] array, in order to be able to
     // detect repetition draws:
-    history[gamePly] = key;
+    history[gamePly] = positionHasherForHistory->ComputeHash(*this);
 
     // Increment the 50 moves rule draw counter.  Resetting it to zero in the
     // case of non-reversible moves is taken care of later.
@@ -955,14 +949,6 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
             // Remove captured piece:
             clear_bit(&(byColorBB[them]), to);
             clear_bit(&(byTypeBB[capture]), to);
-
-            // Update hash key:
-            key ^= zobrist[them][capture][to];
-
-            // If the captured piece was a pawn, update pawn hash key:
-            if (capture == PAWN) {
-                pawnKey ^= zobrist[them][PAWN][to];
-            }
 
             // Update incremental scores:
             mgValue -= this->mg_pst(them, capture, to);
@@ -997,9 +983,6 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
         board[to] = board[from];
         board[from] = EMPTY;
 
-        // Update hash key:
-        key ^= zobrist[us][piece][from] ^ zobrist[us][piece][to];
-
         // Update incremental scores:
         mgValue -= this->mg_pst(us, piece, from);
         mgValue += this->mg_pst(us, piece, to);
@@ -1015,7 +998,6 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
         // This code is a bit ugly right now, and should be cleaned up later.
         // FIXME
         if (epSquare != SQ_NONE) {
-            key ^= zobEp[epSquare];
             epSquare = SQ_NONE;
         }
         if (piece == PAWN) {
@@ -1025,13 +1007,10 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
                     || (us == BLACK
                         && (this->black_pawn_attacks(from + SquareDelta::S) & this->pawns(WHITE)))) {
                     epSquare = Square((int(from) + int(to)) / 2);
-                    key ^= zobEp[epSquare];
                 }
             }
             // Reset rule 50 draw counter.
             rule50 = 0;
-            // Update pawn hash key:
-            pawnKey ^= zobrist[us][PAWN][from] ^ zobrist[us][PAWN][to];
         }
 
         // Update piece lists:
@@ -1039,10 +1018,8 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
         index[to] = index[from];
 
         // Update castle rights:
-        key ^= zobCastle[castleRights];
         castleRights &= castleRightsMask[from];
         castleRights &= castleRightsMask[to];
-        key ^= zobCastle[castleRights];
 
         // Update checkers bitboard:
         checkersBB = EmptyBoardBB;
@@ -1107,7 +1084,6 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
     }
 
     // Finish
-    key ^= zobSideToMove;
     sideToMove = opposite_color(sideToMove);
     gamePly++;
 
@@ -1191,20 +1167,13 @@ void Position::do_castle_move(const IMove &m)
     egValue -= this->eg_pst(us, ROOK, rfrom);
     egValue += this->eg_pst(us, ROOK, rto);
 
-    // Update hash key:
-    key ^= zobrist[us][KING][kfrom] ^ zobrist[us][KING][kto];
-    key ^= zobrist[us][ROOK][rfrom] ^ zobrist[us][ROOK][rto];
-
     // Clear en passant square:
     if (epSquare != SQ_NONE) {
-        key ^= zobEp[epSquare];
         epSquare = SQ_NONE;
     }
 
     // Update castling rights:
-    key ^= zobCastle[castleRights];
     castleRights &= castleRightsMask[kfrom];
-    key ^= zobCastle[castleRights];
 
     // Reset rule 50 counter:
     rule50 = 0;
@@ -1247,9 +1216,6 @@ void Position::do_promotion_move(const IMove &m)
         clear_bit(&(byColorBB[them]), to);
         clear_bit(&(byTypeBB[capture]), to);
 
-        // Update hash key:
-        key ^= zobrist[them][capture][to];
-
         // Update incremental scores:
         mgValue -= this->mg_pst(them, capture, to);
         egValue -= this->eg_pst(them, capture, to);
@@ -1284,12 +1250,6 @@ void Position::do_promotion_move(const IMove &m)
     set_bit(&(byTypeBB[0]), to); // HACK: byTypeBB[0] == occupied squares
     board[to] = piece_of_color_and_type(us, promotion);
 
-    // Update hash key:
-    key ^= zobrist[us][PAWN][from] ^ zobrist[us][promotion][to];
-
-    // Update pawn hash key:
-    pawnKey ^= zobrist[us][PAWN][from];
-
     // Update material key:
     materialKey ^= zobMaterial[us][PAWN][pieceCount[us][PAWN]];
     materialKey ^= zobMaterial[us][promotion][pieceCount[us][promotion] + 1];
@@ -1315,14 +1275,11 @@ void Position::do_promotion_move(const IMove &m)
 
     // Clear the en passant square:
     if (epSquare != SQ_NONE) {
-        key ^= zobEp[epSquare];
         epSquare = SQ_NONE;
     }
 
     // Update castle rights:
-    key ^= zobCastle[castleRights];
     castleRights &= castleRightsMask[to];
-    key ^= zobCastle[castleRights];
 
     // Reset rule 50 counter:
     rule50 = 0;
@@ -1389,15 +1346,6 @@ void Position::do_ep_move(const IMove &m)
     pieceList[them][PAWN][index[capsq]] = pieceList[them][PAWN][pieceCount[them][PAWN]];
     index[pieceList[them][PAWN][index[capsq]]] = index[capsq];
 
-    // Update hash key:
-    key ^= zobrist[us][PAWN][from] ^ zobrist[us][PAWN][to];
-    key ^= zobrist[them][PAWN][capsq];
-    key ^= zobEp[epSquare];
-
-    // Update pawn hash key:
-    pawnKey ^= zobrist[us][PAWN][from] ^ zobrist[us][PAWN][to];
-    pawnKey ^= zobrist[them][PAWN][capsq];
-
     // Update incremental scores:
     mgValue -= this->mg_pst(them, PAWN, capsq);
     mgValue -= this->mg_pst(us, PAWN, from);
@@ -1426,17 +1374,13 @@ void Position::do_null_move()
 
     // Save the current key to the history[] array, in order to be able to
     // detect repetition draws:
-    history[gamePly] = key;
+    history[gamePly] = positionHasherForHistory->ComputeHash(*this);
 
     // Update the necessary information.
     sideToMove = opposite_color(sideToMove);
-    if (epSquare != SQ_NONE) {
-        key ^= zobEp[epSquare];
-    }
     epSquare = SQ_NONE;
     rule50++;
     gamePly++;
-    key ^= zobSideToMove;
 
     mgValue += (sideToMove == WHITE) ? TempoValueMidgame : -TempoValueMidgame;
     egValue += (sideToMove == WHITE) ? TempoValueEndgame : -TempoValueEndgame;
@@ -1629,54 +1573,6 @@ void Position::allow_ooo(const Color c)
     castleRights |= static_cast<CastleRights>(4 + 4 * (c & 1));
 }
 
-/// Position::compute_key() computes the hash key of the position.  The hash
-/// key is usually updated incrementally as moves are made and unmade, the
-/// compute_key() function is only used when a new position is set up, and
-/// to verify the correctness of the hash key when running in debug mode.
-
-Key Position::compute_key() const
-{
-    Key result = Key(0ULL);
-
-    for (const auto s : GetAllSquaresRange()) {
-        if (this->square_is_occupied(s)) {
-            result ^= zobrist[this->color_of_piece_on(s)][this->type_of_piece_on(s)][s];
-        }
-    }
-
-    if (this->ep_square() != Square::SQ_NONE) {
-        result ^= zobEp[this->ep_square()];
-    }
-    result ^= zobCastle[castleRights];
-    if (this->side_to_move() == Color::BLACK) {
-        result ^= zobSideToMove;
-    }
-
-    return result;
-}
-
-/// Position::compute_pawn_key() computes the hash key of the position.  The
-/// hash key is usually updated incrementally as moves are made and unmade,
-/// the compute_pawn_key() function is only used when a new position is set
-/// up, and to verify the correctness of the pawn hash key when running in
-/// debug mode.
-
-Key Position::compute_pawn_key() const
-{
-    Key result = Key(0ULL);
-    Bitboard b;
-    Square s;
-
-    for (const auto c : GetAllColorsRange()) {
-        b = this->pawns(c);
-        while (b) {
-            s = popBit->pop_1st_bit(b);
-            result ^= zobrist[c][PAWN][s];
-        }
-    }
-    return result;
-}
-
 /// Position::compute_material_key() computes the hash key of the position.
 /// The hash key is usually updated incrementally as moves are made and unmade,
 /// the compute_material_key() function is only used when a new position is set
@@ -1785,17 +1681,22 @@ bool Position::is_draw() const
 {
     // Draw by material?
     if (!this->pawns()
-        && this->non_pawn_material(WHITE) + this->non_pawn_material(BLACK) <= BishopValueMidgame)
+        && this->non_pawn_material(WHITE) + this->non_pawn_material(BLACK) <= BishopValueMidgame) {
         return true;
+    }
 
     // Draw by the 50 moves rule?
-    if (rule50 > 100 || (rule50 == 100 && !this->is_check()))
+    if (rule50 > 100 || (rule50 == 100 && !this->is_check())) {
         return true;
+    }
 
     // Draw by repetition?
-    for (int i = 2; i < std::min(gamePly, rule50); i += 2)
-        if (history[gamePly - i] == key)
+    auto hashForHistory = positionHasherForHistory->ComputeHash(*this);
+    for (int i = 2; i < std::min(gamePly, rule50); i += 2) {
+        if (history[gamePly - i] == hashForHistory) {
             return true;
+        }
+    }
 
     return false;
 }
@@ -1839,23 +1740,13 @@ bool Position::has_mate_threat(const Color c) const
 
 void Position::init_zobrist()
 {
-    for (int i = 0; i < 2; i++)
-        for (int j = 0; j < 8; j++)
-            for (int k = 0; k < 64; k++)
-                zobrist[i][j][k] = Key(genRand->genrand_uint64());
-
-    for (int i = 0; i < 64; i++)
-        zobEp[i] = Key(genRand->genrand_uint64());
-
-    for (int i = 0; i < 16; i++)
-        zobCastle[i] = genRand->genrand_uint64();
-
-    zobSideToMove = genRand->genrand_uint64();
-
-    for (int i = 0; i < 2; i++)
-        for (int j = 0; j < 8; j++)
-            for (int k = 0; k < 16; k++)
+    for (int i = 0; i < 2; i++) {
+        for (int j = 0; j < 8; j++) {
+            for (int k = 0; k < 16; k++) {
                 zobMaterial[i][j][k] = (k > 0) ? Key(genRand->genrand_uint64()) : Key(0LL);
+            }
+        }
+    }
 
     for (int i = 0; i < 16; i++)
         zobMaterial[0][KING][i] = zobMaterial[1][KING][i] = Key(0ULL);
@@ -1894,9 +1785,7 @@ bool Position::is_ok() const
     static const bool debugKingCount = false;
     static const bool debugKingCapture = false;
     static const bool debugCheckerCount = false;
-    static const bool debugKey = false;
     static const bool debugMaterialKey = false;
-    static const bool debugPawnKey = false;
     static const bool debugIncrementalEval = false;
     static const bool debugNonPawnMaterial = false;
     static const bool debugPieceCounts = false;
@@ -1981,16 +1870,6 @@ bool Position::is_ok() const
         if (pawn_rank(this->side_to_move(), this->ep_square()) != RANK_6) {
             return false;
         }
-    }
-
-    // Hash key OK?
-    if (debugKey && key != this->compute_key()) {
-        return false;
-    }
-
-    // Pawn hash key OK?
-    if (debugPawnKey && pawnKey != this->compute_pawn_key()) {
-        return false;
     }
 
     // Material hash key OK?

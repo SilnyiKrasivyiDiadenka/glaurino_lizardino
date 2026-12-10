@@ -229,10 +229,6 @@ void handle_command(const std::string &command)
         std::cout << "Incremental mg: " << RootPosition.mg_value() << std::endl;
         std::cout << "Incremental eg: " << RootPosition.eg_value() << std::endl;
         std::cout << "Full eval: " << evaluate(RootPosition, ei, 0) << std::endl;
-    } else if (s == "key") {
-        std::cout << "key: " << RootPosition.get_key()
-                  << " material key: " << RootPosition.get_material_key()
-                  << " pawn key: " << RootPosition.get_pawn_key() << std::endl;
     } else {
         std::cout << "Unknown command: " << command << std::endl;
         while (!uip.at_end_of_line()) {

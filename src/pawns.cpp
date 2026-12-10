@@ -140,7 +140,7 @@ PawnInfo *PawnInfoTable::get_pawn_info(const Position &pos)
 {
     assert(pos.is_ok());
 
-    Key key = pos.get_pawn_key();
+    Key key = pawnInfoHasher_->ComputeHash(pos);
     int index = int(key & (size - 1));
     PawnInfo *pi = entries + index;
 
