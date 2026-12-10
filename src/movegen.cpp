@@ -877,7 +877,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
     // Normal moves
     else {
         // The destination square cannot be occupied by a friendly piece:
-        if (pos.color_of_piece_on(to) == us) {
+        if ((pos.piece_on(to) != EMPTY) && (pos.color_of_piece_on(to) == us)) {
             return MoveFactory::CreateNone();
         }
 

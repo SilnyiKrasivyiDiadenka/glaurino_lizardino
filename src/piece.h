@@ -118,6 +118,11 @@ inline PieceType type_of_piece(Piece p)
 
 inline Color color_of_piece(Piece p)
 {
+    assert(p >= WP);
+    assert(p <= BK);
+    assert(type_of_piece(p) >= PAWN);
+    assert(type_of_piece(p) <= KING);
+    assert((p >> 3) <= 1);
     return static_cast<Color>((p & 0b1000) >> 3);
 }
 

@@ -853,7 +853,8 @@ bool Position::move_is_check(const IMove &m, const Bitboard dcCandidates) const
 
 bool Position::move_is_capture(const IMove &m) const
 {
-    return this->color_of_piece_on(m.SquareTo()) == opposite_color(this->side_to_move())
+    return ((piece_on(m.SquareTo()) != EMPTY)
+            && (color_of_piece_on(m.SquareTo()) == opposite_color(side_to_move())))
            || m.IsEp();
 }
 
@@ -938,7 +939,7 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
         const Square to{m.SquareTo()};
 
         assert(color_of_piece_on(from) == us);
-        assert((color_of_piece_on(to) == them) || (piece_on(to) == EMPTY));
+        assert((piece_on(to) == EMPTY) || (color_of_piece_on(to) == them));
 
         const PieceType piece{type_of_piece_on(from)};
         const PieceType capture{type_of_piece_on(to)};
@@ -1205,7 +1206,7 @@ void Position::do_promotion_move(const IMove &m)
 
     assert(pawn_rank(us, to) == RANK_8);
     assert(this->piece_on(from) == pawn_of_color(us));
-    assert(this->color_of_piece_on(to) == them || this->square_is_empty(to));
+    assert(square_is_empty(to) || (color_of_piece_on(to) == them));
 
     capture = this->type_of_piece_on(to);
 
