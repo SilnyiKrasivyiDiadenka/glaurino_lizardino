@@ -380,7 +380,7 @@ void think(const Position &pos,
     ExactMaxTime = maxTime;
 
     // Read UCI option values:
-    TT->set_size(get_option_value_int("Hash"));
+    TT->set_size(static_cast<std::size_t>(get_option_value_int64("Hash")));
     if (button_was_pressed("Clear Hash")) {
         TT->clear();
     }

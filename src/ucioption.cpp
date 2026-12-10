@@ -46,7 +46,7 @@ namespace {
 /// Types
 ///
 
-enum class OptionType : int { SPIN, COMBO, CHECK, STRING, BUTTON };
+enum class OptionType { SPIN, COMBO, CHECK, STRING, BUTTON };
 
 struct Option
 {
@@ -54,7 +54,8 @@ struct Option
     std::string defaultValue;
     std::string currentValue;
     OptionType type;
-    int minValue, maxValue;
+    std::int64_t minValue;
+    std::int64_t maxValue;
     std::vector<std::string> comboValues;
 };
 
@@ -120,7 +121,13 @@ std::vector<Option> Options
        {"Minimum Split Depth", "4", "4", OptionType::SPIN, 4, 7, {""}},
        {"Maximum Number of Threads per Split Point", "5", "5", OptionType::SPIN, 4, 8, {""}},
        {"Threads", "1", "1", OptionType::SPIN, 1, 8, {""}},
-       {"Hash", "32", "32", OptionType::SPIN, 4, 4096, {""}},
+       {"Hash",
+        "32",
+        "32",
+        OptionType::SPIN,
+        4,
+        std::numeric_limits<std::size_t>::max() / 1024 / 1024,
+        {""}},
        {"Clear Hash", "false", "false", OptionType::BUTTON, 0, 0, {""}},
        {"Ponder", "true", "true", OptionType::CHECK, 0, 0, {""}},
        {"OwnBook", "true", "true", OptionType::CHECK, 0, 0, {""}},
@@ -211,14 +218,30 @@ bool get_option_value_bool(const std::string &optionName)
 /// it could also be used with a "combo" parameter, where all the available
 /// values are integers.
 
-int get_option_value_int(const std::string &optionName)
+std::int32_t get_option_value_int(const std::string &optionName)
 {
     Option *o = option_with_name(optionName);
     if (o != nullptr) {
         std::istringstream iss(o->currentValue);
-        int val{0};
-        if (iss >> val) {
-            return val;
+        std::int64_t result{0};
+        if (iss >> result) {
+            return result;
+        } else {
+            return 0;
+        }
+    } else {
+        return 0;
+    }
+}
+
+std::int64_t get_option_value_int64(const std::string &optionName)
+{
+    Option *o = option_with_name(optionName);
+    if (o != nullptr) {
+        std::istringstream iss(o->currentValue);
+        std::int64_t result{0};
+        if (iss >> result) {
+            return result;
         } else {
             return 0;
         }

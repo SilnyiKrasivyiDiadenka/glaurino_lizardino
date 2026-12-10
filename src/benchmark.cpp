@@ -25,6 +25,7 @@
 #include "thread.h"
 #include "ucioption.h"
 #include <iostream>
+#include <sstream>
 
 namespace Glaurung {
 
@@ -60,18 +61,25 @@ const std::array<std::string, 15> BenchmarkPositions
 
 void benchmark(const std::string &ttSize, const std::string &threads)
 {
-    int i;
+    {
+        std::istringstream iss(ttSize);
+        std::int64_t hashSize{0};
+        if (!(iss >> hashSize) || !iss.eof()) {
+            hashSize = -1;
+        }
 
-    i = atoi(ttSize.c_str());
-    if ((i < 4) || (i > 1024)) {
-        std::cerr << "The hash table size must be between 4 and 1024" << std::endl;
-        exit(EXIT_FAILURE);
+        if ((hashSize < 4) || (hashSize > std::numeric_limits<std::size_t>::max() / 1024 / 1024)) {
+            std::cerr << "The hash table size must be between " << 4 << " and "
+                      << std::numeric_limits<std::size_t>::max() / 1024 / 1024
+                      << "; provided value is '" << ttSize << "'" << std::endl;
+            std::abort();
+        }
     }
 
-    i = atoi(threads.c_str());
+    int i = atoi(threads.c_str());
     if (i < 1 || i > THREAD_MAX) {
         std::cerr << "The number of threads must be between 1 and " << THREAD_MAX << std::endl;
-        exit(EXIT_FAILURE);
+        std::abort();
     }
 
     set_option_value("Hash", ttSize);
