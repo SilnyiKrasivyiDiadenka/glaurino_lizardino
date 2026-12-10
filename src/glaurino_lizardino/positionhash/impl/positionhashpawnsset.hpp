@@ -25,6 +25,8 @@ namespace Glaurung {
 
 class PositionHashPawnsSet final : public PositionHashZobrist
 {
+    friend class PositionHashFactory;
+
 public:
     virtual ~PositionHashPawnsSet() = default;
 
@@ -34,7 +36,7 @@ public:
         for (const auto c : GetAllColorsRange()) {
             const Bitboard b = pos.pawns(c);
             for (const auto s : GetAllFlaggedSquares(b)) {
-                result ^= zobrist[c][PAWN][s];
+                result ^= zobrist_[c][PAWN][s];
             }
         }
         return result;
@@ -44,8 +46,6 @@ private:
     PositionHashPawnsSet()
         : PositionHashZobrist()
     {}
-
-    friend class PositionHashFactory;
 };
 
 } // namespace Glaurung

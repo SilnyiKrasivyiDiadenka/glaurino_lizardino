@@ -25,6 +25,8 @@ namespace Glaurung {
 
 class PositionHashMaterialCounts final : public PositionHashZobrist
 {
+    friend class PositionHashFactory;
+
 public:
     virtual ~PositionHashMaterialCounts() = default;
 
@@ -35,7 +37,7 @@ public:
              std::views::cartesian_product(GetAllColorsRange(),
                                            GetAllPieceTypesWithoutKingRange())) {
             for (const auto i : std::views::iota(0, pos.piece_count(c, pt) + 1)) {
-                result ^= zobrist[c][pt][i];
+                result ^= zobrist_[c][pt][i];
             }
         }
         return result;
@@ -45,8 +47,6 @@ private:
     PositionHashMaterialCounts()
         : PositionHashZobrist()
     {}
-
-    friend class PositionHashFactory;
 };
 
 } // namespace Glaurung

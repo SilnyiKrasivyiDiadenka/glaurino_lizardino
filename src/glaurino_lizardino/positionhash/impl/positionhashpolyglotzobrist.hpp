@@ -34,6 +34,8 @@ namespace Glaurung {
 
 class PositionHashPolyGlotZobrist final : public IPositionHash
 {
+    friend class PositionHashFactory;
+
 public:
     virtual ~PositionHashPolyGlotZobrist() = default;
 
@@ -121,8 +123,6 @@ private:
     {
         return (pos.side_to_move() == WHITE) ? randomValues_[randomValuesShiftTurn_] : 0ULL;
     }
-
-    friend class PositionHashFactory;
 };
 
 } // namespace Glaurung

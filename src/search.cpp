@@ -1979,6 +1979,11 @@ void sp_update_pv(SearchStack &pss, SearchStack &ss, int ply)
     assert((ply >= 0) && (ply < PLY_MAX));
 
     update_pv(ss, ply);
+
+    for (const auto i : std::views::iota(0, ply)) {
+        assert(pss[ply].pv[i] == ss[ply].pv[i]);
+    }
+
     pss[ply].pv = MoveListClone(ss[ply].pv);
 }
 

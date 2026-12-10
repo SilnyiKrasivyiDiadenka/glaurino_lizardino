@@ -30,6 +30,8 @@ namespace Glaurung {
 
 class PositionHashZobrist : public IPositionHash
 {
+    friend class PositionHashFactory;
+
 public:
     virtual ~PositionHashZobrist() = default;
 
@@ -39,18 +41,18 @@ public:
 
         for (const auto s : GetAllSquaresRange()) {
             if (pos.square_is_occupied(s)) {
-                result ^= zobrist[pos.color_of_piece_on(s)][pos.type_of_piece_on(s)][s];
+                result ^= zobrist_[pos.color_of_piece_on(s)][pos.type_of_piece_on(s)][s];
             }
         }
 
         if (pos.ep_square() != Square::SQ_NONE) {
-            result ^= zobEp[pos.ep_square()];
+            result ^= zobEp_[pos.ep_square()];
         }
 
-        result ^= zobCastle[pos.castle_rights()];
+        result ^= zobCastle_[pos.castle_rights()];
 
         if (pos.side_to_move() == Color::BLACK) {
-            result ^= zobSideToMove;
+            result ^= zobSideToMove_;
         }
 
         return result;
@@ -59,7 +61,7 @@ public:
 protected:
     PositionHashZobrist() = default;
 
-    const std::array<std::array<std::array<std::uint64_t, 64>, 8>, 2> zobrist{[]() {
+    const std::array<std::array<std::array<std::uint64_t, 64>, 8>, 2> zobrist_{[]() {
         std::array<std::array<std::array<std::uint64_t, 64>, 8>, 2> result{};
         auto genRand = GenRandFactory::Create();
         std::ranges::for_each(result | std::views::join | std::views::join,
@@ -68,26 +70,24 @@ protected:
     }()};
 
 private:
-    const std::array<std::uint64_t, 16> zobCastle{[]() {
+    const std::array<std::uint64_t, 16> zobCastle_{[]() {
         std::array<std::uint64_t, 16> result{};
         auto genRand = GenRandFactory::Create();
         std::ranges::for_each(result, [&genRand](auto &it) { it = genRand->genrand_uint64(); });
         return result;
     }()};
 
-    const std::array<std::uint64_t, 64> zobEp{[]() {
+    const std::array<std::uint64_t, 64> zobEp_{[]() {
         std::array<std::uint64_t, 64> result{};
         auto genRand = GenRandFactory::Create();
         std::ranges::for_each(result, [&genRand](auto &it) { it = genRand->genrand_uint64(); });
         return result;
     }()};
 
-    const std::uint64_t zobSideToMove{[]() {
+    const std::uint64_t zobSideToMove_{[]() {
         auto genRand = GenRandFactory::Create();
         return genRand->genrand_uint64();
     }()};
-
-    friend class PositionHashFactory;
 };
 
 } // namespace Glaurung
