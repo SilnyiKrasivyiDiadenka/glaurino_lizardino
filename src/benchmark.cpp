@@ -68,9 +68,12 @@ void benchmark(const std::string &ttSize, const std::string &threads)
             hashSize = -1;
         }
 
-        if ((hashSize < 4) || (hashSize > std::numeric_limits<std::size_t>::max() / 1024 / 1024)) {
-            std::cerr << "The hash table size must be between " << 4 << " and "
-                      << std::numeric_limits<std::size_t>::max() / 1024 / 1024
+        const auto hashMax = std::min<std::int64_t>(std::numeric_limits<std::size_t>::max() / 1024
+                                                        / 1024,
+                                                    std::numeric_limits<std::int32_t>::max());
+
+        if ((hashSize < 4) || (hashSize > hashMax)) {
+            std::cerr << "The hash table size must be between " << 4 << " and " << hashMax
                       << "; provided value is '" << ttSize << "'" << std::endl;
             std::abort();
         }
