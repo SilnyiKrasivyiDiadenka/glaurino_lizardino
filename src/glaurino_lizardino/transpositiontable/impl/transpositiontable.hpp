@@ -84,7 +84,9 @@ private:
         auto isEp = static_cast<bool>((mVal & 0b0000'1000'0000'0000'0000) >> 15);
         auto isCastle = static_cast<bool>((mVal & 0b0001'0000'0000'0000'0000) >> 16);
 
-        if (promotionPieceType != 0) {
+        if (squareTo == squareFrom) {
+            return MoveFactory::CreateNone();
+        } else if (promotionPieceType != 0) {
             return MoveFactory::CreatePromotion(squareFrom, squareTo, promotionPieceType);
         } else if (isEp) {
             return MoveFactory::CreateEp(squareFrom, squareTo);
@@ -129,21 +131,24 @@ public:
         std::memset(static_cast<void *>(entries), 0, size * clusterSize_ * sizeof(TTEntry));
     }
 
-    void store(const Position &pos, Value v, Depth d, const IMove &m, ValueType type) override
+    void store(const Position &pos,
+               const Value v,
+               const Depth d,
+               const IMove &m,
+               const ValueType type) override
     {
         TTEntry *tte, *replace;
-
-        auto mTmp{m.Clone()};
 
         const auto posHash{posHasher_->ComputeHash(pos)};
 
         tte = replace = entries + int(posHash & (size - 1)) * clusterSize_;
         for (int i = 0; i < clusterSize_; i++) {
             if ((tte + i)->key() == posHash) {
-                if (mTmp->IsNone()) {
-                    mTmp = (tte + i)->move();
+                if (m.IsNone()) {
+                    *(tte + i) = TTEntry(posHash, v, type, d, *((tte + i)->move()), generation);
+                } else {
+                    *(tte + i) = TTEntry(posHash, v, type, d, m, generation);
                 }
-                *(tte + i) = TTEntry(posHash, v, type, d, m, generation);
                 return;
             }
             if (replace->generation() == generation) {
@@ -155,7 +160,7 @@ public:
                 replace = tte + i;
             }
         }
-        *replace = TTEntry(posHash, v, type, d, *mTmp, generation);
+        *replace = TTEntry(posHash, v, type, d, m, generation);
         writes++;
     }
 
