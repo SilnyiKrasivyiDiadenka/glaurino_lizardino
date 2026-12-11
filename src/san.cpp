@@ -61,7 +61,7 @@ const std::string move_to_san(const Position &pos, const IMove &m)
     std::string str;
 
     assert(pos.is_ok());
-    assert(m.move_is_ok());
+    assert(m.IsOk());
 
     if (m.IsNone()) {
         str = "(none)";

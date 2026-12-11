@@ -99,14 +99,19 @@ private:
                 return MOVE_NULL_;
             }
             return 0u;
-        }()) {};
+        }())
+    {
+        assert(IsOk());
+    };
 
     //Promotion
     Move(const Square from, const Square to, const PieceType promotion)
         : m_(std::uint32_t(to & BITMASK_TO_)
              | ((std::uint32_t(from) << SHIFT_FROM_) & BITMASK_FROM_)
              | ((std::uint32_t(promotion) << SHIFT_PROMOTION_) & BITMASK_PROMOTION_))
-    {}
+    {
+        assert(IsOk());
+    }
 
     Move(const Square from, const Square to, const IMove::MOVE_TYPE moveType)
         : m_([&from, &to, &moveType]() {
@@ -132,7 +137,9 @@ private:
             std::abort();
             return MOVE_NONE_;
         }())
-    {}
+    {
+        assert(IsOk());
+    }
 
     friend class MoveFactory;
 };

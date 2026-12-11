@@ -79,7 +79,10 @@ private:
         , isNull_(special == SPECIAL_MOVE::MOVE_NULL)
         , isPromotion_(false)
         , isEp_(false)
-        , isCastle_(false) {};
+        , isCastle_(false)
+    {
+        assert(IsOk());
+    };
 
     //Promotion
     MoveStructured(const Square from, const Square to, const PieceType promotion)
@@ -90,7 +93,10 @@ private:
         , isNull_(false)
         , isPromotion_(true)
         , isEp_(false)
-        , isCastle_(false) {};
+        , isCastle_(false)
+    {
+        assert(IsOk());
+    };
 
     MoveStructured(const Square from, const Square to, const IMove::MOVE_TYPE moveType)
         : squareFrom_(from)
@@ -106,7 +112,9 @@ private:
             std::cerr << "Move() constructor called with promotion move type;" << std::endl
                       << "This is wrong call, use separate promotion constructor instead."
                       << std::endl;
+            std::abort();
         }
+        assert(IsOk());
     };
 
     friend class MoveFactory;

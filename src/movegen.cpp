@@ -743,7 +743,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
 {
     assert(pos.is_ok());
     assert(!pos.is_check());
-    assert(m.move_is_ok());
+    assert(m.IsOk());
 
     const Color us = pos.side_to_move();
     const Color them = opposite_color(us);

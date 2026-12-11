@@ -648,7 +648,7 @@ bool Position::move_is_legal(const IMove &m, const Bitboard pinned) const
     Square ksq, from;
 
     assert(this->is_ok());
-    assert(m.move_is_ok());
+    assert(m.IsOk());
     assert(pinned == this->pinned_pieces(this->side_to_move()));
 
     // If we're in check, all pseudo-legal moves are legal, because our
@@ -723,7 +723,7 @@ bool Position::move_is_check(const IMove &m, const Bitboard dcCandidates) const
     Square ksq, from, to;
 
     assert(this->is_ok());
-    assert(m.move_is_ok());
+    assert(m.IsOk());
     assert(dcCandidates == this->discovered_check_candidates(this->side_to_move()));
 
     us = this->side_to_move();
@@ -864,7 +864,7 @@ bool Position::move_is_capture(const IMove &m) const
 
 bool Position::move_attacks_square(const IMove &m, const Square s) const
 {
-    assert(m.move_is_ok());
+    assert(m.IsOk());
     assert(square_is_ok(s));
 
     Square f = m.SquareFrom(), t = m.SquareTo();
@@ -915,7 +915,7 @@ void Position::do_move(const IMove &m)
 void Position::do_move(const IMove &m, const Bitboard dcCandidates)
 {
     assert(is_ok());
-    assert(m.move_is_ok());
+    assert(m.IsOk());
 
     // Save the current key to the history[] array, in order to be able to
     // detect repetition draws:
@@ -1105,7 +1105,7 @@ void Position::do_castle_move(const IMove &m)
     Square kfrom, kto, rfrom, rto;
 
     assert(this->is_ok());
-    assert(m.move_is_ok());
+    assert(m.IsOk());
     assert(m.IsCastle());
 
     us = this->side_to_move();
@@ -1195,7 +1195,7 @@ void Position::do_promotion_move(const IMove &m)
     PieceType capture, promotion;
 
     assert(this->is_ok());
-    assert(m.move_is_ok());
+    assert(m.IsOk());
     assert(m.IsPromotion());
 
     us = this->side_to_move();
@@ -1300,7 +1300,7 @@ void Position::do_ep_move(const IMove &m)
     Square from, to, capsq;
 
     assert(this->is_ok());
-    assert(m.move_is_ok());
+    assert(m.IsOk());
     assert(m.IsEp());
 
     us = this->side_to_move();
@@ -1485,7 +1485,7 @@ int Position::see(const Square from, const Square to) const
 
 int Position::see(const IMove &m) const
 {
-    assert(m.move_is_ok());
+    assert(m.IsOk());
     return see(m.SquareFrom(), m.SquareTo());
 }
 

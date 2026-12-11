@@ -54,7 +54,7 @@ void History::clear()
 void History::success(Piece p, const IMove &m, Depth d)
 {
     assert(piece_is_ok(p));
-    assert(m.move_is_ok());
+    assert(m.IsOk());
 
     history[p][m.SquareTo()] += int(d) * int(d);
     successCount[p][m.SquareTo()]++;
@@ -73,7 +73,7 @@ void History::success(Piece p, const IMove &m, Depth d)
 void History::failure(Piece p, const IMove &m)
 {
     assert(piece_is_ok(p));
-    assert(m.move_is_ok());
+    assert(m.IsOk());
 
     failureCount[p][m.SquareTo()]++;
 }
@@ -84,7 +84,7 @@ void History::failure(Piece p, const IMove &m)
 int History::move_ordering_score(Piece p, const IMove &m) const
 {
     assert(piece_is_ok(p));
-    assert(m.move_is_ok());
+    assert(m.IsOk());
 
     return history[p][m.SquareTo()];
 }
@@ -95,7 +95,7 @@ int History::move_ordering_score(Piece p, const IMove &m) const
 bool History::ok_to_prune(Piece p, const IMove &m, Depth d) const
 {
     assert(piece_is_ok(p));
-    assert(m.move_is_ok());
+    assert(m.IsOk());
 
     return (int(d) * successCount[p][m.SquareTo()] < failureCount[p][m.SquareTo()]);
 }

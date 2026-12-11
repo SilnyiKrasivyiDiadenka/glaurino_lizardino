@@ -54,10 +54,12 @@ public:
 
     virtual std::size_t SizeOf() const = 0;
 
-    // move_is_ok(), for debugging.
-    bool move_is_ok() const
+    // IsOk(), for debugging.
+    bool IsOk() const
     {
-        return IsNone() || IsNull() || (square_is_ok(SquareFrom()) && square_is_ok(SquareTo()));
+        return IsNone() || IsNull()
+               || (square_is_ok(SquareFrom()) && square_is_ok(SquareTo())
+                   && (SquareTo() != SquareFrom()));
     }
 };
 

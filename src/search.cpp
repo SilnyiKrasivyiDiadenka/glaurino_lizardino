@@ -919,7 +919,7 @@ Value search_pv(const Position &pos,
         bool moveIsCapture = pos.move_is_capture(*move);
         bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(*move);
 
-        assert(move->move_is_ok());
+        assert(move->IsOk());
         ss[ply].currentMove = move->Clone();
         movesSearched.push_back(move->Clone());
         ++moveCount;
@@ -1211,7 +1211,7 @@ Value search(const Position &pos,
         bool moveIsCapture = pos.move_is_capture(*move);
         bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(*move);
 
-        assert(move->move_is_ok());
+        assert(move->IsOk());
         ss[ply].currentMove = move->Clone();
         movesSearched.push_back(move->Clone());
         ++moveCount;
@@ -1411,7 +1411,7 @@ Value qsearch(const Position &pos,
         bool moveIsCheck = pos.move_is_check(*move, dcCandidates);
         bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(*move);
 
-        assert(move->move_is_ok());
+        assert(move->IsOk());
 
         moveCount++;
         ss[ply].currentMove = move->Clone();
@@ -1497,7 +1497,7 @@ void sp_search(SplitPoint *sp, int threadID)
         bool moveIsCapture = pos.move_is_capture(*move);
         bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(*move);
 
-        assert(move->move_is_ok());
+        assert(move->IsOk());
 
         sp->mtx.lock();
         sp->moves++;
@@ -1613,7 +1613,7 @@ void sp_search_pv(SplitPoint *sp, int threadID)
         bool moveIsCapture = pos.move_is_capture(*move);
         bool moveIsPassedPawnPush = pos.move_is_passed_pawn_push(*move);
 
-        assert(move->move_is_ok());
+        assert(move->IsOk());
 
         ss[sp->ply].currentMoveCaptureValue = move->IsEp()
                                                   ? PawnValueMidgame
@@ -1995,8 +1995,8 @@ void sp_update_pv(SearchStack &pss, SearchStack &ss, int ply)
 
 bool connected_moves(const Position &pos, const IMove &m1, const IMove &m2)
 {
-    assert(m1.move_is_ok());
-    assert(m2.move_is_ok());
+    assert(m1.IsOk());
+    assert(m2.IsOk());
 
     if (m2.IsNone()) {
         return false;
@@ -2103,8 +2103,8 @@ bool ok_to_prune(const Position &pos, const IMove &m, const IMove &threat, Depth
 {
     Square mfrom, mto, tfrom, tto;
 
-    assert(m.move_is_ok());
-    assert(threat.IsNone() || threat.move_is_ok());
+    assert(m.IsOk());
+    assert(threat.IsNone() || threat.IsOk());
     assert(!m.IsPromotion());
     assert(!pos.move_is_check(m));
     assert(!pos.move_is_capture(m));
