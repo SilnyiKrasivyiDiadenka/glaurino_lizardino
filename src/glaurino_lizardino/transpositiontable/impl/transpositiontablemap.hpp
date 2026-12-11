@@ -62,25 +62,40 @@ public:
                const IMove &m,
                const ValueType type) override
     {
-        retrieveStructure str;
-        str.found = true;
-        str.value = v;
-        str.depth = d;
-        str.move = m.Clone();
-        str.valueType = type;
+        assert(!m.IsNull());
 
-        map_.insert_or_assign(posHasher_->ComputeHash(pos), str);
+        const auto positionHash{ComputePositionHash(pos)};
 
-        while (map_.size() > maxSize_) {
-            map_.erase(map_.begin());
+        if (map_.contains(positionHash)) {
+            if (m.IsNone()) {
+                map_[positionHash].value = v;
+                map_[positionHash].depth = d;
+                map_[positionHash].valueType = type;
+                return;
+            }
+        }
+
+        if (!m.IsNone()) {
+            retrieveStructure str{};
+            str.found = true;
+            str.value = v;
+            str.depth = d;
+            str.move = m.Clone();
+            str.valueType = type;
+
+            map_.insert_or_assign(positionHash, str);
+
+            while (map_.size() > maxSize_) {
+                map_.erase(map_.begin());
+            }
         }
     }
 
     retrieveStructure retrieve(const Position &pos) override
     {
-        const auto posHash{posHasher_->ComputeHash(pos)};
-        if (map_.contains(posHash)) {
-            return map_.at(posHash);
+        const auto positionHash{ComputePositionHash(pos)};
+        if (map_.contains(positionHash)) {
+            return map_.at(positionHash);
         } else {
             retrieveStructure result{};
             result.found = false;
@@ -94,9 +109,9 @@ public:
     {
         auto p = pos.clone();
         for (const auto &nextMove : pv) {
-            if (!nextMove->IsNone()) {
-                store(*p.get(), VALUE_NONE, Depth(0), *nextMove, VALUE_TYPE_NONE);
-            }
+            assert(!nextMove->IsNone());
+            assert(!nextMove->IsNull());
+            store(*p, VALUE_NONE, Depth(0), *nextMove, VALUE_TYPE_NONE);
             p->do_move(*nextMove);
         }
     }
@@ -123,6 +138,11 @@ private:
         return (mbSize * 1024 * 1024)
                / (sizeof(IPositionHash::Hash) + sizeof(retrieveStructure) + sampleMove->SizeOf()
                   + overhead);
+    }
+
+    IPositionHash::Hash ComputePositionHash(const Position &pos) const
+    {
+        return posHasher_->ComputeHash(pos);
     }
 };
 
