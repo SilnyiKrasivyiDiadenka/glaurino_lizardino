@@ -30,13 +30,13 @@ namespace Glaurung {
 class TranspositionTableFactory
 {
 public:
-    enum class IMPL { G22, MAP, NUL };
+    enum class IMPL { G22, G22_SAFER, MAP, NUL };
 
-    inline static const std::set<IMPL> threadUnsafe{IMPL::G22, IMPL::MAP};
+    inline static const std::set<IMPL> threadUnsafeImpls_{IMPL::G22, IMPL::MAP};
 
     static std::unique_ptr<ITranspositionTable> Create(const std::size_t mbSize,
-                                                       const bool threadSafe = true,
-                                                       const IMPL impl = IMPL::NUL);
+                                                       const bool ensureThreadSafety = true,
+                                                       const IMPL impl = IMPL::G22_SAFER);
 };
 
 } // namespace Glaurung

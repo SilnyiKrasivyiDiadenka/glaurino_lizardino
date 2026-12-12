@@ -22,12 +22,13 @@
 #include "impl/transpositiontable.hpp"
 #include "impl/transpositiontablemap.hpp"
 #include "impl/transpositiontablenull.hpp"
-#include "impl/transpositiontablethreadsafe.hpp"
+#include "impl/transpositiontableproxythreadsafe.hpp"
+#include "impl/transpositiontablesafer.hpp"
 
 namespace Glaurung {
 
 std::unique_ptr<ITranspositionTable> TranspositionTableFactory::Create(const std::size_t mbSize,
-                                                                       const bool threadSafe,
+                                                                       const bool ensureThreadSafety,
                                                                        const IMPL impl)
 {
     std::unique_ptr<ITranspositionTable> inst;
@@ -35,6 +36,9 @@ std::unique_ptr<ITranspositionTable> TranspositionTableFactory::Create(const std
     switch (impl) {
     case IMPL::G22:
         inst = std::unique_ptr<ITranspositionTable>(new TranspositionTable(mbSize));
+        break;
+    case IMPL::G22_SAFER:
+        inst = std::unique_ptr<ITranspositionTable>(new TranspositionTableSafer(mbSize));
         break;
     case IMPL::MAP:
         inst = std::unique_ptr<ITranspositionTable>(new TranspositionTableMap(mbSize));
@@ -44,9 +48,9 @@ std::unique_ptr<ITranspositionTable> TranspositionTableFactory::Create(const std
         break;
     }
 
-    if (threadSafe && threadUnsafe.contains(impl)) {
+    if (ensureThreadSafety && threadUnsafeImpls_.contains(impl)) {
         return std::unique_ptr<ITranspositionTable>(
-            new TranspositionTableThreadsafe(std::move(inst)));
+            new TranspositionTableProxyThreadsafe(std::move(inst)));
     } else {
         return inst;
     }

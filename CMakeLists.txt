@@ -98,10 +98,11 @@ add_executable(
   src/glaurino_lizardino/transpositiontable/itranspositiontable.h
   src/glaurino_lizardino/transpositiontable/transpositiontablefactory.h
   src/glaurino_lizardino/transpositiontable/transpositiontablefactory.cpp
+  src/glaurino_lizardino/transpositiontable/impl/transpositiontableproxythreadsafe.hpp
   src/glaurino_lizardino/transpositiontable/impl/transpositiontable.hpp
+  src/glaurino_lizardino/transpositiontable/impl/transpositiontablesafer.hpp
   src/glaurino_lizardino/transpositiontable/impl/transpositiontablemap.hpp
   src/glaurino_lizardino/transpositiontable/impl/transpositiontablenull.hpp
-  src/glaurino_lizardino/transpositiontable/impl/transpositiontablethreadsafe.hpp
   src/uci/iuci.hpp)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")

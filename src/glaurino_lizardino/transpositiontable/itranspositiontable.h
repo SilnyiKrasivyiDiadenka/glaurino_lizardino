@@ -97,7 +97,7 @@ public:
     /// transposition table, and extracts the value, value type, depth and
     /// best move if the position is found.  The return value is true if
     /// the position is found, and false if it isn't.
-    virtual retrieveStructure retrieve(const Position &pos) = 0;
+    virtual retrieveStructure retrieve(const Position &pos) const = 0;
 
     /// TranspositionTable::new_search() is called at the beginning of every new
     /// search.  It increments the "generation" variable, which is used to
@@ -114,7 +114,7 @@ public:
     /// TranspositionTable::full() returns the permill of all transposition table
     /// entries which have received at least one write during the current search.
     /// It is used to display the "info hashfull ..." information in UCI.
-    virtual std::size_t full() = 0;
+    virtual std::size_t full() const = 0;
 };
 
 } // namespace Glaurung

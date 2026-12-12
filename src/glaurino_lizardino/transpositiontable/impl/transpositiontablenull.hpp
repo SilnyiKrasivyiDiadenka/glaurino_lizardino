@@ -43,13 +43,13 @@ public:
                const ValueType type) override
     {}
 
-    retrieveStructure retrieve(const Position &pos) override { return {}; }
+    retrieveStructure retrieve(const Position &pos) const override { return {}; }
 
     void new_search() override {}
 
     void insert_pv(const Position &pos, const MoveList &pv) override {}
 
-    std::size_t full() override { return 1000; }
+    std::size_t full() const override { return 1000; }
 
 private:
     TranspositionTableNull() = default;

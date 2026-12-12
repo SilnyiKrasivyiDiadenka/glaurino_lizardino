@@ -36,16 +36,16 @@ public:
 
     void set_size(const std::size_t mbSize) override
     {
-        maxSize_ = EstimateMapSizeForTargetMb(mbSize);
-        if (map_.size() <= maxSize_) {
-            map_.reserve(maxSize_);
+        mapMaxSize_ = EstimateMapSizeForTargetMb(mbSize);
+        if (map_.size() <= mapMaxSize_) {
+            map_.reserve(mapMaxSize_);
             return;
         }
         std::unordered_map<IPositionHash::Hash, retrieveStructure> smaller;
-        smaller.reserve(maxSize_);
+        smaller.reserve(mapMaxSize_);
         std::size_t kept{0};
         for (auto &[k, v] : map_) {
-            if (kept >= maxSize_) {
+            if (kept >= mapMaxSize_) {
                 break;
             }
             smaller.emplace(std::move(k), std::move(v));
@@ -65,7 +65,6 @@ public:
         assert(!m.IsNull());
 
         const auto positionHash{ComputePositionHash(pos)};
-
         if (map_.contains(positionHash)) {
             if (m.IsNone()) {
                 map_[positionHash].value = v;
@@ -85,13 +84,13 @@ public:
 
             map_.insert_or_assign(positionHash, str);
 
-            while (map_.size() > maxSize_) {
+            while (map_.size() > mapMaxSize_) {
                 map_.erase(map_.begin());
             }
         }
     }
 
-    retrieveStructure retrieve(const Position &pos) override
+    retrieveStructure retrieve(const Position &pos) const override
     {
         const auto positionHash{ComputePositionHash(pos)};
         if (map_.contains(positionHash)) {
@@ -116,14 +115,15 @@ public:
         }
     }
 
-    std::size_t full() override
+    std::size_t full() const override
     {
-        return static_cast<std::size_t>(1000.0 * map_.size() / maxSize_);
+        return static_cast<std::size_t>(1000.0 * map_.size() / mapMaxSize_);
     }
 
 private:
     std::unordered_map<IPositionHash::Hash, retrieveStructure> map_{};
-    std::size_t maxSize_{0};
+    std::size_t mapMaxSize_{0};
+
     std::unique_ptr<IPositionHash> posHasher_{
         PositionHashFactory::Create(PositionHashFactory::IMPL::G22_ZOBRIST)};
 

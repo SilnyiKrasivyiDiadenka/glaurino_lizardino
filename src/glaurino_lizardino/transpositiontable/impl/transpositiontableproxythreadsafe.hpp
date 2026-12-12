@@ -18,29 +18,30 @@
     https://github.com/SilnyiKrasivyiDiadenka/glaurino_lizardino
 */
 
-#ifndef TRANSPOSITIONTABLETHREADSAFE_HPP
-#define TRANSPOSITIONTABLETHREADSAFE_HPP
+#ifndef TRANSPOSITIONTABLEPROXYTHREADSAFE_HPP
+#define TRANSPOSITIONTABLEPROXYTHREADSAFE_HPP
 
 #include "../itranspositiontable.h"
 #include <memory>
 #include <mutex>
+#include <shared_mutex>
 
 namespace Glaurung {
 
-class TranspositionTableThreadsafe final : public ITranspositionTable
+class TranspositionTableProxyThreadsafe final : public ITranspositionTable
 {
 public:
-    virtual ~TranspositionTableThreadsafe() = default;
+    virtual ~TranspositionTableProxyThreadsafe() = default;
 
     void set_size(const std::size_t mbSize) override
     {
-        std::lock_guard<std::mutex> lock(mtx_);
+        std::lock_guard<std::shared_mutex> lock(mtx_);
         return ttInst_->set_size(mbSize);
     }
 
     void clear() override
     {
-        std::lock_guard<std::mutex> lock(mtx_);
+        std::lock_guard<std::shared_mutex> lock(mtx_);
         return ttInst_->clear();
     }
 
@@ -50,39 +51,39 @@ public:
                const IMove &m,
                const ValueType type) override
     {
-        std::lock_guard<std::mutex> lock(mtx_);
+        std::lock_guard<std::shared_mutex> lock(mtx_);
         return ttInst_->store(pos, v, d, m, type);
     }
 
-    retrieveStructure retrieve(const Position &pos) override
+    retrieveStructure retrieve(const Position &pos) const override
     {
-        std::lock_guard<std::mutex> lock(mtx_);
+        std::shared_lock<std::shared_mutex> lock(mtx_);
         return ttInst_->retrieve(pos);
     }
 
     void new_search() override
     {
-        std::lock_guard<std::mutex> lock(mtx_);
+        std::lock_guard<std::shared_mutex> lock(mtx_);
         return ttInst_->new_search();
     }
 
     void insert_pv(const Position &pos, const MoveList &pv) override
     {
-        std::lock_guard<std::mutex> lock(mtx_);
+        std::lock_guard<std::shared_mutex> lock(mtx_);
         return ttInst_->insert_pv(pos, pv);
     }
 
-    std::size_t full() override
+    std::size_t full() const override
     {
-        std::lock_guard<std::mutex> lock(mtx_);
+        std::shared_lock<std::shared_mutex> lock(mtx_);
         return ttInst_->full();
     }
 
 private:
     const std::unique_ptr<ITranspositionTable> ttInst_;
-    std::mutex mtx_{};
+    mutable std::shared_mutex mtx_{};
 
-    TranspositionTableThreadsafe(std::unique_ptr<ITranspositionTable> inst)
+    TranspositionTableProxyThreadsafe(std::unique_ptr<ITranspositionTable> inst)
         : ttInst_(std::move(inst))
     {}
 
@@ -91,4 +92,4 @@ private:
 
 } // namespace Glaurung
 
-#endif // TRANSPOSITIONTABLETHREADSAFE_HPP
+#endif // TRANSPOSITIONTABLEPROXYTHREADSAFE_HPP

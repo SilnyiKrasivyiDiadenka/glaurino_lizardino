@@ -21,10 +21,8 @@
 
 #include "../../positionhash/positionhashfactory.h"
 #include "../itranspositiontable.h"
-#include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstring>
 #include <iostream>
 #include <vector>
 
@@ -34,6 +32,7 @@ namespace Glaurung {
 class TTEntry
 {
     friend class TranspositionTable;
+    friend class TranspositionTableSafer;
 
 public:
     virtual ~TTEntry() = default;
@@ -115,7 +114,12 @@ public:
     {
         assert(mbSize >= 4);
 
-        const std::size_t newSize{std::bit_ceil((mbSize * 1024 * 1024) / sizeof(TTCluster)) / 2};
+        const std::size_t newSize{[&mbSize]() {
+            const std::uint64_t sizeBytes{mbSize * 1024 * 1024};
+            const std::uint64_t sizePerVectorItem{sizeof(TTCluster)};
+            return std::bit_floor(
+                static_cast<std::size_t>(sizeBytes / sizePerVectorItem)); //must be power of 2
+        }()};
 
         if (newSize != size_) {
             size_ = newSize;
@@ -167,11 +171,11 @@ public:
         writes_++;
     }
 
-    TranspositionTable::retrieveStructure retrieve(const Position &pos) override
+    TranspositionTable::retrieveStructure retrieve(const Position &pos) const override
     {
         const auto posHash{posHasher_->ComputeHash(pos)};
 
-        for (const auto &ttClusterEntry : entries_[HashToIndex(posHash)]) {
+        for (const auto &ttClusterEntry : entries_.at(HashToIndex(posHash))) {
             if (ttClusterEntry.key() == posHash) {
                 return retrieveStructure(true,
                                          ttClusterEntry.value(),
@@ -201,9 +205,9 @@ public:
         }
     }
 
-    std::size_t full() override
+    std::size_t full() const override
     {
-        double N = double(size_) * clusterSize_;
+        const double N{1.0 * size_ * clusterSize_};
         return static_cast<std::size_t>(1000.0
                                         * (1.0 - std::exp(writes_ * std::log(1.0 - 1.0 / N))));
     }
@@ -224,7 +228,7 @@ private:
 
     TranspositionTable(std::size_t mbSize) { set_size(mbSize); }
 
-    std::size_t HashToIndex(const IPositionHash::Hash hash)
+    std::size_t HashToIndex(const IPositionHash::Hash hash) const
     {
         assert(size_ == std::bit_ceil(size_));
         const auto indexBitMask = size_ - 1;
