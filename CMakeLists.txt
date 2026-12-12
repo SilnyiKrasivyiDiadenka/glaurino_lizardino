@@ -21,8 +21,6 @@ add_executable(
   src/bitbase.cpp
   src/bitboard.h
   src/bitboard.cpp
-  src/book.h
-  src/book.cpp
   src/color.h
   src/color.cpp
   src/depth.h
@@ -65,6 +63,12 @@ add_executable(
   src/ucioption.cpp
   src/value.h
   src/value.cpp
+  src/glaurino_lizardino/book/ibook.h
+  src/glaurino_lizardino/book/bookfactory.h
+  src/glaurino_lizardino/book/bookfactory.cpp
+  src/glaurino_lizardino/book/impl/polyglotbase.hpp
+  src/glaurino_lizardino/book/impl/bookpolyglot.hpp
+  src/glaurino_lizardino/book/impl/bookpolyglotinmemory.hpp
   src/glaurino_lizardino/genrand/igenrand.h
   src/glaurino_lizardino/genrand/genrandfactory.h
   src/glaurino_lizardino/genrand/genrandfactory.cpp

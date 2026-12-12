@@ -66,7 +66,7 @@ struct Option
 std::vector<Option> Options
     = {{"Use Search Log", "false", "false", OptionType::CHECK, 0, 0, {""}},
        {"Search Log Filename", "SearchLog.txt", "SearchLog.txt", OptionType::STRING, 0, 0, {""}},
-       {"Book File", "book.bin", "book.bin", OptionType::STRING, 0, 0, {""}},
+       {"Book File", "", "", OptionType::STRING, 0, 0, {""}},
        {"Mobility (Middle Game)", "100", "100", OptionType::SPIN, 0, 200, {""}},
        {"Mobility (Endgame)", "100", "100", OptionType::SPIN, 0, 200, {""}},
        {"Pawn Structure (Middle Game)", "100", "100", OptionType::SPIN, 0, 200, {""}},
@@ -131,7 +131,6 @@ std::vector<Option> Options
         {""}},
        {"Clear Hash", "false", "false", OptionType::BUTTON, 0, 0, {""}},
        {"Ponder", "true", "true", OptionType::CHECK, 0, 0, {""}},
-       {"OwnBook", "true", "true", OptionType::CHECK, 0, 0, {""}},
        {"MultiPV", "1", "1", OptionType::SPIN, 1, 500, {""}},
        {"UCI_ShowCurrLine", "false", "false", OptionType::CHECK, 0, 0, {""}},
        {"UCI_Chess960", "false", "false", OptionType::CHECK, 0, 0, {""}}};

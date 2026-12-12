@@ -87,7 +87,7 @@ void benchmark(const std::string &ttSize, const std::string &threads)
 
     set_option_value("Hash", ttSize);
     set_option_value("Threads", threads);
-    set_option_value("OwnBook", "false");
+    set_option_value("Book File", "");
     set_option_value("Use Search Log", "true");
     set_option_value("Search Log Filename", "bench.txt");
 

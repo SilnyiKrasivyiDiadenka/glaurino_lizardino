@@ -21,7 +21,6 @@
 ////
 
 #include "uci.h"
-#include "book.h"
 #include "evaluate.h"
 #include "misc.h"
 #include "position.h"
@@ -194,7 +193,7 @@ void handle_command(const std::string &command)
     std::string s = uip.get_next_token();
 
     if (s == "quit") {
-        OpeningBook.close();
+        OpeningBook->Close();
         stop_threads();
         quit_eval();
         std::exit(0);
