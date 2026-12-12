@@ -23,6 +23,7 @@
 
 #include "itranspositiontable.h"
 #include <memory>
+#include <set>
 
 namespace Glaurung {
 
@@ -30,6 +31,8 @@ class TranspositionTableFactory
 {
 public:
     enum class IMPL { G22, MAP, NUL };
+
+    inline static const std::set<IMPL> threadUnsafe{IMPL::G22, IMPL::MAP};
 
     static std::unique_ptr<ITranspositionTable> Create(const std::size_t mbSize,
                                                        const bool threadSafe = true,

@@ -44,7 +44,7 @@ std::unique_ptr<ITranspositionTable> TranspositionTableFactory::Create(const std
         break;
     }
 
-    if (threadSafe && (impl != IMPL::NUL)) {
+    if (threadSafe && threadUnsafe.contains(impl)) {
         return std::unique_ptr<ITranspositionTable>(
             new TranspositionTableThreadsafe(std::move(inst)));
     } else {

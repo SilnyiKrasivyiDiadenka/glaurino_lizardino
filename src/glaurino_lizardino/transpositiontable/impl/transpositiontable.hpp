@@ -21,9 +21,12 @@
 
 #include "../../positionhash/positionhashfactory.h"
 #include "../itranspositiontable.h"
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <iostream>
+#include <vector>
 
 namespace Glaurung {
 
@@ -103,32 +106,31 @@ private:
 /// and reading new ones.
 class TranspositionTable final : public ITranspositionTable
 {
+    friend class TranspositionTableFactory;
+
 public:
-    virtual ~TranspositionTable() { delete[] entries; }
+    virtual ~TranspositionTable() = default;
 
     void set_size(const std::size_t mbSize) override
     {
-        assert(mbSize >= 4 && mbSize <= 1024);
+        assert(mbSize >= 4);
 
-        const std::size_t newSize{
-            std::bit_ceil((mbSize * 1024 * 1024) / (clusterSize_ * (sizeof(TTEntry)))) / 2};
+        const std::size_t newSize{std::bit_ceil((mbSize * 1024 * 1024) / sizeof(TTCluster)) / 2};
 
-        if (newSize != size) {
-            size = newSize;
-            delete[] entries;
-            entries = new TTEntry[size * clusterSize_];
-            if (entries == NULL) {
+        if (newSize != size_) {
+            size_ = newSize;
+            entries_.resize(newSize, {});
+            if (entries_.size() != newSize) {
                 std::cerr << "Failed to allocate " << mbSize << " MB for transposition table."
                           << std::endl;
-                exit(EXIT_FAILURE);
+                std::abort();
             }
-            this->clear();
         }
     }
 
     void clear() override
     {
-        std::memset(static_cast<void *>(entries), 0, size * clusterSize_ * sizeof(TTEntry));
+        std::ranges::for_each(entries_ | std::views::join, [](auto &it) { it = {}; });
     }
 
     void store(const Position &pos,
@@ -137,105 +139,97 @@ public:
                const IMove &m,
                const ValueType type) override
     {
-        TTEntry *tte, *replace;
-
         const auto posHash{posHasher_->ComputeHash(pos)};
+        auto &ttCluster = entries_[HashToIndex(posHash)];
 
-        tte = replace = entries + int(posHash & (size - 1)) * clusterSize_;
-        for (int i = 0; i < clusterSize_; i++) {
-            if ((tte + i)->key() == posHash) {
+        TTEntry *replace = &ttCluster[0];
+        for (auto &ttClusterEntry : ttCluster) {
+            if (ttClusterEntry.key() == posHash) {
                 if (m.IsNone()) {
-                    *(tte + i) = TTEntry(posHash, v, type, d, *((tte + i)->move()), generation);
+                    ttClusterEntry
+                        = TTEntry(posHash, v, type, d, *(ttClusterEntry.move()), generation_);
                 } else {
-                    *(tte + i) = TTEntry(posHash, v, type, d, m, generation);
+                    ttClusterEntry = TTEntry(posHash, v, type, d, m, generation_);
                 }
                 return;
             }
-            if (replace->generation() == generation) {
-                if ((tte + i)->generation() != generation || (tte + i)->depth() < replace->depth()) {
-                    replace = tte + i;
+            if (replace->generation() == generation_) {
+                if ((ttClusterEntry.generation() != generation_)
+                    || (ttClusterEntry.depth() < replace->depth())) {
+                    replace = &ttClusterEntry;
                 }
-            } else if ((tte + i)->generation() != generation
-                       && (tte + i)->depth() < replace->depth()) {
-                replace = tte + i;
+            } else if ((ttClusterEntry.generation() != generation_)
+                       && (ttClusterEntry.depth() < replace->depth())) {
+                replace = &ttClusterEntry;
             }
         }
-        *replace = TTEntry(posHash, v, type, d, m, generation);
-        writes++;
+        *replace = TTEntry(posHash, v, type, d, m, generation_);
+        writes_++;
     }
 
     TranspositionTable::retrieveStructure retrieve(const Position &pos) override
     {
-        TTEntry *tte;
-        retrieveStructure result{};
-        result.found = false;
-
         const auto posHash{posHasher_->ComputeHash(pos)};
 
-        tte = entries + int(posHash & (size - 1)) * clusterSize_;
-        for (int i = 0; i < clusterSize_ && !result.found; i++) {
-            if ((tte + i)->key() == posHash) {
-                tte = tte + i;
-                result.found = true;
+        for (const auto &ttClusterEntry : entries_[HashToIndex(posHash)]) {
+            if (ttClusterEntry.key() == posHash) {
+                return retrieveStructure(true,
+                                         ttClusterEntry.value(),
+                                         ttClusterEntry.depth(),
+                                         *ttClusterEntry.move(),
+                                         ttClusterEntry.type());
             }
         }
-        if (!result.found) {
-            return result;
-        }
 
-        result.value = tte->value();
-        result.valueType = tte->type();
-        result.depth = tte->depth();
-        result.move = tte->move();
-
-        return result;
+        return retrieveStructure();
     }
 
     void new_search() override
     {
-        generation++;
-        writes = 0;
+        generation_++;
+        writes_ = 0;
     }
 
     void insert_pv(const Position &pos, const MoveList &pv) override
     {
         auto p = pos.clone();
         for (const auto &nextMove : pv) {
-            if (!nextMove->IsNone()) {
-                store(*p.get(), VALUE_NONE, Depth(0), *nextMove, VALUE_TYPE_NONE);
-            }
+            assert(!nextMove->IsNone());
+            assert(!nextMove->IsNull());
+            store(*p, VALUE_NONE, Depth(0), *nextMove, VALUE_TYPE_NONE);
             p->do_move(*nextMove);
         }
     }
 
     std::size_t full() override
     {
-        double N = double(size) * clusterSize_;
-        return static_cast<std::size_t>(1000.0 * (1.0 - std::exp(writes * std::log(1.0 - 1.0 / N))));
+        double N = double(size_) * clusterSize_;
+        return static_cast<std::size_t>(1000.0
+                                        * (1.0 - std::exp(writes_ * std::log(1.0 - 1.0 / N))));
     }
 
 private:
     static constexpr std::size_t clusterSize_{4};
 
-    std::size_t size{0};
-    std::size_t writes{0};
-    TTEntry *entries{nullptr};
-    std::uint8_t generation{0};
+    typedef std::array<TTEntry, clusterSize_> TTCluster;
+
+    std::size_t size_{0};
+    std::uint64_t writes_{0};
+    std::vector<TTCluster> entries_{};
+    std::uint8_t generation_{0};
     std::unique_ptr<IPositionHash> posHasher_{
         PositionHashFactory::Create(PositionHashFactory::IMPL::G22_ZOBRIST)};
 
     TranspositionTable() = delete;
 
-    TranspositionTable(std::size_t mbSize)
-    {
-        size = 0;
-        generation = 0;
-        writes = 0;
-        entries = 0;
-        set_size(mbSize);
-    }
+    TranspositionTable(std::size_t mbSize) { set_size(mbSize); }
 
-    friend class TranspositionTableFactory;
+    std::size_t HashToIndex(const IPositionHash::Hash hash)
+    {
+        assert(size_ == std::bit_ceil(size_));
+        const auto indexBitMask = size_ - 1;
+        return static_cast<std::size_t>(hash & indexBitMask);
+    }
 };
 
 } // namespace Glaurung

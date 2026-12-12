@@ -38,6 +38,18 @@ public:
 
         retrieveStructure() = default;
 
+        retrieveStructure(const bool found,
+                          const Value value,
+                          const Depth depth,
+                          const IMove &move,
+                          const ValueType valueType)
+            : found(found)
+            , value(value)
+            , depth(depth)
+            , move(move.Clone())
+            , valueType(valueType)
+        {}
+
         retrieveStructure(const retrieveStructure &other)
             : found(other.found)
             , value(other.value)
