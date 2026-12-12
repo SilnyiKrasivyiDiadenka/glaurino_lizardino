@@ -21,8 +21,8 @@
 ////
 
 #include "search.h"
-#include "book.h"
 #include "evaluate.h"
+#include "glaurino_lizardino/book/bookfactory.h"
 #include "glaurino_lizardino/transpositiontable/transpositiontablefactory.h"
 #include "history.h"
 #include "misc.h"
@@ -327,6 +327,8 @@ std::mutex IOLock;
 
 History H; // Should be made local?
 
+std::unique_ptr<IBook> OpeningBook = BookFactory::Create();
+
 ////
 //// Functions
 ////
@@ -348,11 +350,11 @@ void think(const Position &pos,
 {
     // Look for a book move:
     if (!infinite && !ponder && get_option_value_bool("OwnBook")) {
-        if (get_option_value_string("Book File") != OpeningBook.file_name()) {
-            OpeningBook.close();
-            OpeningBook.open("book.bin");
+        if (get_option_value_string("Book File") != OpeningBook->FileName()) {
+            OpeningBook->Close();
+            OpeningBook->Open("book.bin");
         }
-        const auto bookMove{OpeningBook.get_move(pos)};
+        const auto bookMove{OpeningBook->GetMove(pos)};
         if (!bookMove->IsNone()) {
             std::cout << "bestmove " << IUci::move_to_string(*bookMove, Chess960) << std::endl;
             return;
@@ -496,7 +498,7 @@ void think(const Position &pos,
     }
 
     if (Quit) {
-        OpeningBook.close();
+        OpeningBook->Close();
         stop_threads();
         quit_eval();
         std::exit(0);
@@ -2304,7 +2306,7 @@ void wait_for_stop_or_ponderhit()
         }
 
         if (command == "quit") {
-            OpeningBook.close();
+            OpeningBook->Close();
             stop_threads();
             quit_eval();
             std::exit(0);

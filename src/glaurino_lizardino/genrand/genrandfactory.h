@@ -25,7 +25,6 @@
 #include <memory>
 
 namespace Glaurung {
-enum class IMPL { STD };
 
 class GenRandFactory
 {

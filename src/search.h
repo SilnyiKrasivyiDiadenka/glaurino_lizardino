@@ -24,6 +24,7 @@
 ////
 
 #include "depth.h"
+#include "glaurino_lizardino/book/ibook.h"
 #include "glaurino_lizardino/move/movefactory.h"
 #include "glaurino_lizardino/transpositiontable/itranspositiontable.h"
 #include "history.h"
@@ -101,6 +102,8 @@ extern std::mutex SMPLock;
 
 // Perhaps better to make H local, and pass as parameter to MovePicker?
 extern History H;
+
+extern std::unique_ptr<IBook> OpeningBook;
 
 ////
 //// Prototypes
