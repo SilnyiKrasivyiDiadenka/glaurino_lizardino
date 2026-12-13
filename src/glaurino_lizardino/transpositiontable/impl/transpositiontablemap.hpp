@@ -63,30 +63,35 @@ public:
                const ValueType type) override
     {
         assert(!m.IsNull());
+        assert(!m.IsNone());
 
         const auto positionHash{ComputePositionHash(pos)};
-        if (map_.contains(positionHash)) {
-            if (m.IsNone()) {
-                map_[positionHash].value = v;
-                map_[positionHash].depth = d;
-                map_[positionHash].valueType = type;
-                return;
-            }
+
+        retrieveStructure str{};
+        str.found = true;
+        str.value = v;
+        str.depth = d;
+        str.move = m.Clone();
+        str.valueType = type;
+
+        map_.insert_or_assign(positionHash, str);
+
+        while (map_.size() > mapMaxSize_) {
+            map_.erase(map_.begin());
         }
+    }
 
-        if (!m.IsNone()) {
-            retrieveStructure str{};
-            str.found = true;
-            str.value = v;
-            str.depth = d;
-            str.move = m.Clone();
-            str.valueType = type;
-
-            map_.insert_or_assign(positionHash, str);
-
-            while (map_.size() > mapMaxSize_) {
-                map_.erase(map_.begin());
-            }
+    void update_value(const Position &pos,
+                      const Value v,
+                      const Depth d,
+                      const ValueType type) override
+    {
+        const auto positionHash{ComputePositionHash(pos)};
+        if (map_.contains(positionHash)) {
+            map_[positionHash].value = v;
+            map_[positionHash].depth = d;
+            map_[positionHash].valueType = type;
+            return;
         }
     }
 

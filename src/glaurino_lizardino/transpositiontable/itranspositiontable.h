@@ -93,6 +93,12 @@ public:
         const Position &pos, const Value v, const Depth d, const IMove &m, const ValueType type)
         = 0;
 
+    virtual void update_value(const Position &pos,
+                              const Value v,
+                              const Depth d,
+                              const ValueType type)
+        = 0;
+
     /// TranspositionTable::retrieve looks up the current position in the
     /// transposition table, and extracts the value, value type, depth and
     /// best move if the position is found.  The return value is true if

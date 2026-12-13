@@ -43,6 +43,12 @@ public:
                const ValueType type) override
     {}
 
+    void update_value(const Position &pos,
+                      const Value v,
+                      const Depth d,
+                      const ValueType type) override
+    {}
+
     retrieveStructure retrieve(const Position &pos) const override { return {}; }
 
     void new_search() override {}

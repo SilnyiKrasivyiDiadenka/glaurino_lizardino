@@ -1042,8 +1042,7 @@ Value search_pv(const Position &pos,
     // and definitely needs to be cleaned up.  FIXME
     if (!AbortSearch && !thread_should_stop(threadID)) {
         if (bestValue <= oldAlpha) {
-            const auto moveNone = MoveFactory::CreateNone();
-            TT->store(pos, value_to_tt(bestValue, ply), depth, *moveNone, VALUE_TYPE_UPPER);
+            TT->update_value(pos, value_to_tt(bestValue, ply), depth, VALUE_TYPE_UPPER);
         } else if (bestValue >= beta) {
             const auto &m{ss[ply].pv[ply]};
             if (pos.square_is_empty(m->SquareTo()) && !m->IsPromotion() && !m->IsEp()) {
@@ -1323,8 +1322,7 @@ Value search(const Position &pos,
     // and definitely needs to be cleaned up.  FIXME
     if (!AbortSearch && !thread_should_stop(threadID)) {
         if (bestValue < beta) {
-            const auto moveNone = MoveFactory::CreateNone();
-            TT->store(pos, value_to_tt(bestValue, ply), depth, *moveNone, VALUE_TYPE_UPPER);
+            TT->update_value(pos, value_to_tt(bestValue, ply), depth, VALUE_TYPE_UPPER);
         } else {
             const auto &m{ss[ply].pv[ply]};
 

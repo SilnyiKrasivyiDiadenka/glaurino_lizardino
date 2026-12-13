@@ -71,6 +71,9 @@ public:
                const IMove &m,
                const ValueType type) override
     {
+        assert(!m.IsNull());
+        assert(!m.IsNone());
+
         const auto posHash{posHasher_->ComputeHash(pos)};
         auto &ttCluster = entries_.at(HashToIndex(posHash));
 
@@ -79,12 +82,7 @@ public:
         TTEntry *replace = &ttCluster.data[0];
         for (auto &ttClusterEntry : ttCluster.data) {
             if (ttClusterEntry.key() == posHash) {
-                if (m.IsNone()) {
-                    ttClusterEntry
-                        = TTEntry(posHash, v, type, d, *(ttClusterEntry.move()), generation_);
-                } else {
-                    ttClusterEntry = TTEntry(posHash, v, type, d, m, generation_);
-                }
+                ttClusterEntry = TTEntry(posHash, v, type, d, m, generation_);
                 return;
             }
             if (replace->generation() == generation_) {
@@ -99,6 +97,24 @@ public:
         }
         *replace = TTEntry(posHash, v, type, d, m, generation_);
         writes_++;
+    }
+
+    void update_value(const Position &pos,
+                      const Value v,
+                      const Depth d,
+                      const ValueType type) override
+    {
+        const auto posHash{posHasher_->ComputeHash(pos)};
+        auto &ttCluster = entries_.at(HashToIndex(posHash));
+
+        std::lock_guard<std::shared_mutex> lock(ttCluster.mtx);
+
+        for (auto &ttClusterEntry : ttCluster.data) {
+            if (ttClusterEntry.key() == posHash) {
+                ttClusterEntry = TTEntry(posHash, v, type, d, *(ttClusterEntry.move()), generation_);
+                return;
+            }
+        }
     }
 
     TranspositionTable::retrieveStructure retrieve(const Position &pos) const override

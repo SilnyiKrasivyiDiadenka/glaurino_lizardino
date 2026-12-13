@@ -55,6 +55,15 @@ public:
         return ttInst_->store(pos, v, d, m, type);
     }
 
+    void update_value(const Position &pos,
+                      const Value v,
+                      const Depth d,
+                      const ValueType type) override
+    {
+        std::lock_guard<std::shared_mutex> lock(mtx_);
+        return ttInst_->update_value(pos, v, d, type);
+    }
+
     retrieveStructure retrieve(const Position &pos) const override
     {
         std::shared_lock<std::shared_mutex> lock(mtx_);
