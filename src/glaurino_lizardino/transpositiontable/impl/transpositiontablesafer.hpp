@@ -79,23 +79,27 @@ public:
 
         std::lock_guard<std::shared_mutex> lock(ttCluster.mtx);
 
-        TTEntry *replace = &ttCluster.data[0];
-        for (auto &ttClusterEntry : ttCluster.data) {
-            if (ttClusterEntry.key() == posHash) {
-                ttClusterEntry = TTEntry(posHash, v, type, d, m, generation_);
+        ITTEntry::packedData *replaceEntryPacked = &ttCluster.data[0];
+        auto replaceEntry = ttEntryHandler_->Unpack(*replaceEntryPacked);
+        for (auto &ttClusterEntryPacked : ttCluster.data) {
+            const auto ttClusterEntry{ttEntryHandler_->Unpack(ttClusterEntryPacked)};
+            if (ttClusterEntry.key == posHash) {
+                ttClusterEntryPacked = ttEntryHandler_->Pack(posHash, v, type, d, m, generation_);
                 return;
             }
-            if (replace->generation() == generation_) {
-                if ((ttClusterEntry.generation() != generation_)
-                    || (ttClusterEntry.depth() < replace->depth())) {
-                    replace = &ttClusterEntry;
+            if (replaceEntry.generation == generation_) {
+                if ((ttClusterEntry.generation != generation_)
+                    || (ttClusterEntry.depth < replaceEntry.depth)) {
+                    replaceEntryPacked = &ttClusterEntryPacked;
+                    replaceEntry = ttClusterEntry;
                 }
-            } else if ((ttClusterEntry.generation() != generation_)
-                       && (ttClusterEntry.depth() < replace->depth())) {
-                replace = &ttClusterEntry;
+            } else if ((ttClusterEntry.generation != generation_)
+                       && (ttClusterEntry.depth < replaceEntry.depth)) {
+                replaceEntryPacked = &ttClusterEntryPacked;
+                replaceEntry = ttClusterEntry;
             }
         }
-        *replace = TTEntry(posHash, v, type, d, m, generation_);
+        *replaceEntryPacked = ttEntryHandler_->Pack(posHash, v, type, d, m, generation_);
         writes_++;
     }
 
@@ -109,9 +113,14 @@ public:
 
         std::lock_guard<std::shared_mutex> lock(ttCluster.mtx);
 
-        for (auto &ttClusterEntry : ttCluster.data) {
-            if (ttClusterEntry.key() == posHash) {
-                ttClusterEntry = TTEntry(posHash, v, type, d, *(ttClusterEntry.move()), generation_);
+        for (auto &ttClusterEntryPacked : ttCluster.data) {
+            auto ttClusterEntry{ttEntryHandler_->Unpack(ttClusterEntryPacked)};
+            if (ttClusterEntry.key == posHash) {
+                ttClusterEntry.value = v;
+                ttClusterEntry.depth = d;
+                ttClusterEntry.valueType = type;
+                ttClusterEntry.generation = generation_;
+                ttClusterEntryPacked = ttEntryHandler_->Pack(ttClusterEntry);
                 return;
             }
         }
@@ -124,13 +133,14 @@ public:
 
         std::shared_lock<std::shared_mutex> lock(ttCluster.mtx);
 
-        for (const auto &ttClusterEntry : ttCluster.data) {
-            if (ttClusterEntry.key() == posHash) {
+        for (const auto &ttClusterEntryPacked : ttCluster.data) {
+            const auto ttClusterEntry{ttEntryHandler_->Unpack(ttClusterEntryPacked)};
+            if (ttClusterEntry.key == posHash) {
                 return retrieveStructure(true,
-                                         ttClusterEntry.value(),
-                                         ttClusterEntry.depth(),
-                                         *ttClusterEntry.move(),
-                                         ttClusterEntry.type());
+                                         ttClusterEntry.value,
+                                         ttClusterEntry.depth,
+                                         *(ttEntryHandler_->MoveUnpack(ttClusterEntry.movePacked)),
+                                         ttClusterEntry.valueType);
             }
         }
 
@@ -167,7 +177,7 @@ private:
     struct TTCluster
     {
         mutable std::shared_mutex mtx{};
-        std::array<TTEntry, clusterSize_> data{};
+        std::array<ITTEntry::packedData, clusterSize_> data{};
 
         TTCluster() = default;
         TTCluster(const TTCluster &other) { data = other.data; }
@@ -176,10 +186,11 @@ private:
     std::size_t size_{0};
     std::atomic_uint64_t writes_{0};
     std::vector<TTCluster> entries_{};
-    std::atomic_uint8_t generation_{0};
+    std::atomic_uint16_t generation_{0};
     std::unique_ptr<IPositionHash> posHasher_{
         PositionHashFactory::Create(PositionHashFactory::IMPL::G22_ZOBRIST)};
     std::mutex resizeMtx_;
+    std::unique_ptr<ITTEntry> ttEntryHandler_{TTEntryFactory::Create(TTEntryFactory::IMPL::G22)};
 
     TranspositionTableSafer() = delete;
 

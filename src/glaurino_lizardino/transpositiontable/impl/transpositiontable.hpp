@@ -21,84 +21,14 @@
 
 #include "../../positionhash/positionhashfactory.h"
 #include "../itranspositiontable.h"
-#include <array>
+#include "ttentry/ttentryfactory.h"
+#include <bit>
 #include <cmath>
+#include <cstdint>
 #include <iostream>
 #include <vector>
 
 namespace Glaurung {
-
-/// The TTEntry class is the class of transposition table entries.
-class TTEntry
-{
-    friend class TranspositionTable;
-    friend class TranspositionTableSafer;
-
-public:
-    virtual ~TTEntry() = default;
-
-    IPositionHash::Hash key() const { return key_; }
-
-    Depth depth() const { return Depth(depth_); }
-
-    std::unique_ptr<IMove> move() const { return MoveFromUint(data_); }
-
-    Value value() const { return static_cast<Value>(value_); }
-
-    ValueType type() const { return static_cast<ValueType>((data_ >> 20) & 3); }
-
-    std::uint8_t generation() const { return (data_ >> 23); }
-
-private:
-    IPositionHash::Hash key_{0};
-    std::uint32_t data_{0};
-    std::int16_t value_{0};
-    std::int16_t depth_{0};
-
-    TTEntry() = default;
-
-    TTEntry(const IPositionHash::Hash k,
-            const Value v,
-            const ValueType t,
-            const Depth d,
-            const IMove &m,
-            const std::uint8_t generation)
-    {
-        key_ = k;
-        data_ = MoveToUint(m) | (std::to_underlying(t) << 20) | (generation << 23);
-        value_ = v;
-        depth_ = static_cast<std::int16_t>(d);
-    }
-
-    std::uint32_t MoveToUint(const IMove &m) const
-    {
-        std::uint32_t result = (m.SquareTo() & 0b0011'1111) | ((m.SquareFrom() & 0b0011'1111) << 6)
-                               | ((m.PromotionPieceType() & 0b0111) << 12)
-                               | ((m.IsEp() & 0b0001) << 15) | ((m.IsCastle() & 0b0001) << 16);
-        return result;
-    }
-
-    std::unique_ptr<IMove> MoveFromUint(const std::uint32_t mVal) const
-    {
-        auto squareTo = static_cast<Square>(mVal & 0b0000'0000'0000'0011'1111);
-        auto squareFrom = static_cast<Square>((mVal & 0b0000'0000'1111'1100'0000) >> 6);
-        auto promotionPieceType = static_cast<PieceType>((mVal & 0b0000'0111'0000'0000'0000) >> 12);
-        auto isEp = static_cast<bool>((mVal & 0b0000'1000'0000'0000'0000) >> 15);
-        auto isCastle = static_cast<bool>((mVal & 0b0001'0000'0000'0000'0000) >> 16);
-
-        if (squareTo == squareFrom) {
-            return MoveFactory::CreateNone();
-        } else if (promotionPieceType != 0) {
-            return MoveFactory::CreatePromotion(squareFrom, squareTo, promotionPieceType);
-        } else if (isEp) {
-            return MoveFactory::CreateEp(squareFrom, squareTo);
-        } else if (isCastle) {
-            return MoveFactory::CreateCastle(squareFrom, squareTo);
-        } else {
-            return MoveFactory::Create(squareFrom, squareTo);
-        }
-    }
-};
 
 /// The transposition table class.  This is basically just a huge array
 /// containing TTEntry objects, and a few methods for writing new entries
@@ -149,23 +79,27 @@ public:
         const auto posHash{posHasher_->ComputeHash(pos)};
         auto &ttCluster = entries_[HashToIndex(posHash)];
 
-        TTEntry *replace = &ttCluster[0];
-        for (auto &ttClusterEntry : ttCluster) {
-            if (ttClusterEntry.key() == posHash) {
-                ttClusterEntry = TTEntry(posHash, v, type, d, m, generation_);
+        ITTEntry::packedData *replaceEntryPacked = &ttCluster[0];
+        auto replaceEntry = ttEntryHandler_->Unpack(*replaceEntryPacked);
+        for (auto &ttClusterEntryPacked : ttCluster) {
+            const auto ttClusterEntry{ttEntryHandler_->Unpack(ttClusterEntryPacked)};
+            if (ttClusterEntry.key == posHash) {
+                ttClusterEntryPacked = ttEntryHandler_->Pack(posHash, v, type, d, m, generation_);
                 return;
             }
-            if (replace->generation() == generation_) {
-                if ((ttClusterEntry.generation() != generation_)
-                    || (ttClusterEntry.depth() < replace->depth())) {
-                    replace = &ttClusterEntry;
+            if (replaceEntry.generation == generation_) {
+                if ((ttClusterEntry.generation != generation_)
+                    || (ttClusterEntry.depth < replaceEntry.depth)) {
+                    replaceEntryPacked = &ttClusterEntryPacked;
+                    replaceEntry = ttClusterEntry;
                 }
-            } else if ((ttClusterEntry.generation() != generation_)
-                       && (ttClusterEntry.depth() < replace->depth())) {
-                replace = &ttClusterEntry;
+            } else if ((ttClusterEntry.generation != generation_)
+                       && (ttClusterEntry.depth < replaceEntry.depth)) {
+                replaceEntryPacked = &ttClusterEntryPacked;
+                replaceEntry = ttClusterEntry;
             }
         }
-        *replace = TTEntry(posHash, v, type, d, m, generation_);
+        *replaceEntryPacked = ttEntryHandler_->Pack(posHash, v, type, d, m, generation_);
         writes_++;
     }
 
@@ -177,9 +111,14 @@ public:
         const auto posHash{posHasher_->ComputeHash(pos)};
         auto &ttCluster = entries_[HashToIndex(posHash)];
 
-        for (auto &ttClusterEntry : ttCluster) {
-            if (ttClusterEntry.key() == posHash) {
-                ttClusterEntry = TTEntry(posHash, v, type, d, *(ttClusterEntry.move()), generation_);
+        for (auto &ttClusterEntryPacked : ttCluster) {
+            auto ttClusterEntry{ttEntryHandler_->Unpack(ttClusterEntryPacked)};
+            if (ttClusterEntry.key == posHash) {
+                ttClusterEntry.value = v;
+                ttClusterEntry.depth = d;
+                ttClusterEntry.valueType = type;
+                ttClusterEntry.generation = generation_;
+                ttClusterEntryPacked = ttEntryHandler_->Pack(ttClusterEntry);
                 return;
             }
         }
@@ -190,21 +129,23 @@ public:
     {
         const auto posHash{posHasher_->ComputeHash(pos)};
 
-        for (const auto &ttClusterEntry : entries_.at(HashToIndex(posHash))) {
-            if (ttClusterEntry.key() == posHash) {
+        for (const auto &ttClusterEntryPacked : entries_.at(HashToIndex(posHash))) {
+            const auto ttClusterEntry{ttEntryHandler_->Unpack(ttClusterEntryPacked)};
+            if (ttClusterEntry.key == posHash) {
                 return retrieveStructure(true,
-                                         ttClusterEntry.value(),
-                                         ttClusterEntry.depth(),
-                                         *ttClusterEntry.move(),
-                                         ttClusterEntry.type());
+                                         ttClusterEntry.value,
+                                         ttClusterEntry.depth,
+                                         *(ttEntryHandler_->MoveUnpack(ttClusterEntry.movePacked)),
+                                         ttClusterEntry.valueType);
             }
         }
 
-        return retrieveStructure();
+        return {};
     }
 
     void new_search() override
     {
+        assert(generation_ < std::numeric_limits<std::uint16_t>::max());
         generation_++;
         writes_ = 0;
     }
@@ -230,14 +171,15 @@ public:
 private:
     static constexpr std::size_t clusterSize_{4};
 
-    typedef std::array<TTEntry, clusterSize_> TTCluster;
+    typedef std::array<ITTEntry::packedData, clusterSize_> TTCluster;
 
     std::size_t size_{0};
     std::uint64_t writes_{0};
     std::vector<TTCluster> entries_{};
-    std::uint8_t generation_{0};
+    std::uint16_t generation_{0};
     std::unique_ptr<IPositionHash> posHasher_{
         PositionHashFactory::Create(PositionHashFactory::IMPL::G22_ZOBRIST)};
+    std::unique_ptr<ITTEntry> ttEntryHandler_{TTEntryFactory::Create(TTEntryFactory::IMPL::CSUM)};
 
     TranspositionTable() = delete;
 

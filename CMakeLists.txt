@@ -107,6 +107,11 @@ add_executable(
   src/glaurino_lizardino/transpositiontable/impl/transpositiontablesafer.hpp
   src/glaurino_lizardino/transpositiontable/impl/transpositiontablemap.hpp
   src/glaurino_lizardino/transpositiontable/impl/transpositiontablenull.hpp
+  src/glaurino_lizardino/transpositiontable/impl/ttentry/ittentry.h
+  src/glaurino_lizardino/transpositiontable/impl/ttentry/ttentryfactory.h
+  src/glaurino_lizardino/transpositiontable/impl/ttentry/ttentryfactory.cpp
+  src/glaurino_lizardino/transpositiontable/impl/ttentry/impl/ttentry.hpp
+  src/glaurino_lizardino/transpositiontable/impl/ttentry/impl/ttentrycsum.hpp
   src/uci/iuci.hpp)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
