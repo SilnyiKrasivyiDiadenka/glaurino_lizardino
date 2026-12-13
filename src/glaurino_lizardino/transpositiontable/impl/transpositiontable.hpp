@@ -65,7 +65,7 @@ private:
             const std::uint8_t generation)
     {
         key_ = k;
-        data_ = MoveToUint(m) | (t << 20) | (generation << 23);
+        data_ = MoveToUint(m) | (std::to_underlying(t) << 20) | (generation << 23);
         value_ = v;
         depth_ = static_cast<std::int16_t>(d);
     }
@@ -215,7 +215,7 @@ public:
         for (const auto &nextMove : pv) {
             assert(!nextMove->IsNone());
             assert(!nextMove->IsNull());
-            store(*p, VALUE_NONE, Depth(0), *nextMove, VALUE_TYPE_NONE);
+            store(*p, VALUE_NONE, Depth(0), *nextMove, ValueType::VALUE_TYPE_NONE);
             p->do_move(*nextMove);
         }
     }

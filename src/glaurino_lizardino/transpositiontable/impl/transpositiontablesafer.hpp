@@ -149,7 +149,7 @@ public:
         for (const auto &nextMove : pv) {
             assert(!nextMove->IsNone());
             assert(!nextMove->IsNull());
-            store(*p, VALUE_NONE, Depth(0), *nextMove, VALUE_TYPE_NONE);
+            store(*p, VALUE_NONE, Depth(0), *nextMove, ValueType::VALUE_TYPE_NONE);
             p->do_move(*nextMove);
         }
     }

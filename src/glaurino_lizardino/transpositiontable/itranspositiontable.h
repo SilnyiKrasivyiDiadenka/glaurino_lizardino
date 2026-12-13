@@ -34,7 +34,7 @@ public:
         Value value{VALUE_NONE};
         Depth depth{0};
         std::unique_ptr<IMove> move{MoveFactory::CreateNone()};
-        ValueType valueType{VALUE_TYPE_NONE};
+        ValueType valueType{ValueType::VALUE_TYPE_NONE};
 
         retrieveStructure() = default;
 

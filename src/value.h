@@ -32,19 +32,19 @@ namespace Glaurung {
 //// Types
 ////
 
-enum ValueType {
-    VALUE_TYPE_NONE = 0,
-    VALUE_TYPE_UPPER = 1, // Upper bound
-    VALUE_TYPE_LOWER = 2, // Lower bound
-    VALUE_TYPE_EXACT = 3  // Exact score
+enum class ValueType {
+    VALUE_TYPE_NONE,
+    VALUE_TYPE_UPPER, // Upper bound
+    VALUE_TYPE_LOWER, // Lower bound
+    VALUE_TYPE_EXACT  // Exact score
 };
 
-typedef std::int32_t Value;
-inline constexpr std::int32_t VALUE_DRAW = 0;
-inline constexpr std::int32_t VALUE_KNOWN_WIN = 15000;
-inline constexpr std::int32_t VALUE_MATE = 30000;
-inline constexpr std::int32_t VALUE_INFINITE = 30001;
-inline constexpr std::int32_t VALUE_NONE = 30002;
+typedef std::int16_t Value;
+inline constexpr Value VALUE_DRAW = 0;
+inline constexpr Value VALUE_KNOWN_WIN = 15000;
+inline constexpr Value VALUE_MATE = 30000;
+inline constexpr Value VALUE_INFINITE = 30001;
+inline constexpr Value VALUE_NONE = 30002;
 
 ////
 //// Constants and variables
@@ -124,12 +124,12 @@ inline Value value_mated_in(int ply)
 
 inline bool is_upper_bound(ValueType vt)
 {
-    return (int(vt) & int(VALUE_TYPE_UPPER)) != 0;
+    return ((vt == ValueType::VALUE_TYPE_UPPER) || (vt == ValueType::VALUE_TYPE_EXACT));
 }
 
 inline bool is_lower_bound(ValueType vt)
 {
-    return (int(vt) & int(VALUE_TYPE_LOWER)) != 0;
+    return ((vt == ValueType::VALUE_TYPE_LOWER) || (vt == ValueType::VALUE_TYPE_EXACT));
 }
 
 inline Value piece_value_midgame(PieceType pt)

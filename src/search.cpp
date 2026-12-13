@@ -1042,7 +1042,7 @@ Value search_pv(const Position &pos,
     // and definitely needs to be cleaned up.  FIXME
     if (!AbortSearch && !thread_should_stop(threadID)) {
         if (bestValue <= oldAlpha) {
-            TT->update_value(pos, value_to_tt(bestValue, ply), depth, VALUE_TYPE_UPPER);
+            TT->update_value(pos, value_to_tt(bestValue, ply), depth, ValueType::VALUE_TYPE_UPPER);
         } else if (bestValue >= beta) {
             const auto &m{ss[ply].pv[ply]};
             if (pos.square_is_empty(m->SquareTo()) && !m->IsPromotion() && !m->IsEp()) {
@@ -1060,9 +1060,13 @@ Value search_pv(const Position &pos,
                     ss[ply].killer1 = m->Clone();
                 }
             }
-            TT->store(pos, value_to_tt(bestValue, ply), depth, *m, VALUE_TYPE_LOWER);
+            TT->store(pos, value_to_tt(bestValue, ply), depth, *m, ValueType::VALUE_TYPE_LOWER);
         } else {
-            TT->store(pos, value_to_tt(bestValue, ply), depth, *ss[ply].pv[ply], VALUE_TYPE_EXACT);
+            TT->store(pos,
+                      value_to_tt(bestValue, ply),
+                      depth,
+                      *ss[ply].pv[ply],
+                      ValueType::VALUE_TYPE_EXACT);
         }
     }
 
@@ -1322,7 +1326,7 @@ Value search(const Position &pos,
     // and definitely needs to be cleaned up.  FIXME
     if (!AbortSearch && !thread_should_stop(threadID)) {
         if (bestValue < beta) {
-            TT->update_value(pos, value_to_tt(bestValue, ply), depth, VALUE_TYPE_UPPER);
+            TT->update_value(pos, value_to_tt(bestValue, ply), depth, ValueType::VALUE_TYPE_UPPER);
         } else {
             const auto &m{ss[ply].pv[ply]};
 
@@ -1340,7 +1344,7 @@ Value search(const Position &pos,
                     ss[ply].killer1 = m->Clone();
                 }
             }
-            TT->store(pos, value_to_tt(bestValue, ply), depth, *m, VALUE_TYPE_LOWER);
+            TT->store(pos, value_to_tt(bestValue, ply), depth, *m, ValueType::VALUE_TYPE_LOWER);
         }
     }
 
