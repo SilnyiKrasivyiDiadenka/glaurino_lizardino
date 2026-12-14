@@ -43,7 +43,7 @@ namespace {
 auto bitCounter = PopCountFactory::Create();
 auto popBit = PopBitFactory::Create();
 
-const int Sign[2] = {1, -1};
+constexpr std::array<int, 2> Sign{1, -1};
 
 // Evaluation grain size, must be a power of 2.
 const int GrainSize = 4;
@@ -353,8 +353,8 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
     ei.mgValue += ei.mi->mg_value();
     ei.egValue += ei.mi->eg_value();
 
-    factor[WHITE] = ei.mi->scale_factor(pos, WHITE);
-    factor[BLACK] = ei.mi->scale_factor(pos, BLACK);
+    factor[std::to_underlying(Color::WHITE)] = ei.mi->scale_factor(pos, Color::WHITE);
+    factor[std::to_underlying(Color::BLACK)] = ei.mi->scale_factor(pos, Color::BLACK);
 
     // If we have a specialized evaluation function for the current material
     // configuration, call it and return:
@@ -370,22 +370,34 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
     ei.egValue += apply_weight(ei.pi->eg_value(), WeightPawnStructureEndgame);
 
     // Initialize king attack bitboards and king attack zones for both sides:
-    ei.attackedBy[WHITE][KING] = pos.king_attacks(pos.king_square(WHITE));
-    ei.attackedBy[BLACK][KING] = pos.king_attacks(pos.king_square(BLACK));
-    ei.attackZone[WHITE] = ei.attackedBy[BLACK][KING] | (ei.attackedBy[BLACK][KING] >> 8);
-    ei.attackZone[BLACK] = ei.attackedBy[WHITE][KING] | (ei.attackedBy[WHITE][KING] << 8);
+    ei.attackedBy[std::to_underlying(Color::WHITE)][KING] = pos.king_attacks(
+        pos.king_square(Color::WHITE));
+    ei.attackedBy[std::to_underlying(Color::BLACK)][KING] = pos.king_attacks(
+        pos.king_square(Color::BLACK));
+    ei.attackZone[std::to_underlying(Color::WHITE)]
+        = ei.attackedBy[std::to_underlying(Color::BLACK)][KING]
+          | (ei.attackedBy[std::to_underlying(Color::BLACK)][KING] >> 8);
+    ei.attackZone[std::to_underlying(Color::BLACK)]
+        = ei.attackedBy[std::to_underlying(Color::WHITE)][KING]
+          | (ei.attackedBy[std::to_underlying(Color::WHITE)][KING] << 8);
 
     // Initialize pawn attack bitboards for both sides:
-    ei.attackedBy[WHITE][PAWN] = ((pos.pawns(WHITE) << 9) & ~FileABB)
-                                 | ((pos.pawns(WHITE) << 7) & ~FileHBB);
-    ei.attackCount[WHITE] += bitCounter->count_1s_max_15(ei.attackedBy[WHITE][PAWN]
-                                                         & ei.attackedBy[BLACK][KING])
-                             / 2;
-    ei.attackedBy[BLACK][PAWN] = ((pos.pawns(BLACK) >> 7) & ~FileABB)
-                                 | ((pos.pawns(BLACK) >> 9) & ~FileHBB);
-    ei.attackCount[BLACK] += bitCounter->count_1s_max_15(ei.attackedBy[BLACK][PAWN]
-                                                         & ei.attackedBy[WHITE][KING])
-                             / 2;
+    ei.attackedBy[std::to_underlying(Color::WHITE)][PAWN] = ((pos.pawns(Color::WHITE) << 9)
+                                                             & ~FileABB)
+                                                            | ((pos.pawns(Color::WHITE) << 7)
+                                                               & ~FileHBB);
+    ei.attackCount[std::to_underlying(Color::WHITE)]
+        += bitCounter->count_1s_max_15(ei.attackedBy[std::to_underlying(Color::WHITE)][PAWN]
+                                       & ei.attackedBy[std::to_underlying(Color::BLACK)][KING])
+           / 2;
+    ei.attackedBy[std::to_underlying(Color::BLACK)][PAWN] = ((pos.pawns(Color::BLACK) >> 7)
+                                                             & ~FileABB)
+                                                            | ((pos.pawns(Color::BLACK) >> 9)
+                                                               & ~FileHBB);
+    ei.attackCount[std::to_underlying(Color::BLACK)]
+        += bitCounter->count_1s_max_15(ei.attackedBy[std::to_underlying(Color::BLACK)][PAWN]
+                                       & ei.attackedBy[std::to_underlying(Color::WHITE)][KING])
+           / 2;
 
     // Evaluate pieces:
     for (const auto c : GetAllColorsRange()) {
@@ -412,7 +424,7 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
         // Some special patterns:
         {
             // Trapped bishops on a7/h7/a2/h2
-            const Bitboard b = pos.bishops(c) & MaskA7H7[c];
+            const Bitboard b = pos.bishops(c) & MaskA7H7[std::to_underlying(c)];
             std::ranges::for_each(GetAllFlaggedSquares(b), [&pos, &c, &ei](const Square &sq) {
                 evaluate_trapped_bishop_a7h7(pos, sq, c, ei);
             });
@@ -420,15 +432,18 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
 
         // Trapped bishops on a1/h1/a8/h8 in Chess960:
         if (Chess960) {
-            const Bitboard b = pos.bishops(c) & MaskA1H1[c];
+            const Bitboard b = pos.bishops(c) & MaskA1H1[std::to_underlying(c)];
             std::ranges::for_each(GetAllFlaggedSquares(b), [&pos, &c, &ei](const Square &sq) {
                 evaluate_trapped_bishop_a1h1(pos, sq, c, ei);
             });
         }
 
-        ei.attackedBy[c][0] = ei.attackedBy[c][PAWN] | ei.attackedBy[c][KNIGHT]
-                              | ei.attackedBy[c][BISHOP] | ei.attackedBy[c][ROOK]
-                              | ei.attackedBy[c][QUEEN] | ei.attackedBy[c][KING];
+        ei.attackedBy[std::to_underlying(c)][0] = ei.attackedBy[std::to_underlying(c)][PAWN]
+                                                  | ei.attackedBy[std::to_underlying(c)][KNIGHT]
+                                                  | ei.attackedBy[std::to_underlying(c)][BISHOP]
+                                                  | ei.attackedBy[std::to_underlying(c)][ROOK]
+                                                  | ei.attackedBy[std::to_underlying(c)][QUEEN]
+                                                  | ei.attackedBy[std::to_underlying(c)][KING];
     }
 
     // Kings.  Kings are evaluated after all other pieces for both sides,
@@ -447,17 +462,19 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
     // Middle-game specific evaluation terms
     if (phase > PHASE_ENDGAME) {
         // Pawn storms in positions with opposite castling.
-        if (square_file(pos.king_square(WHITE)) >= FILE_E
-            && square_file(pos.king_square(BLACK)) <= FILE_D)
-            ei.mgValue += ei.pi->queenside_storm_value(WHITE) - ei.pi->kingside_storm_value(BLACK);
-        else if (square_file(pos.king_square(WHITE)) <= FILE_D
-                 && square_file(pos.king_square(BLACK)) >= FILE_E)
-            ei.mgValue += ei.pi->kingside_storm_value(WHITE) - ei.pi->queenside_storm_value(BLACK);
+        if (square_file(pos.king_square(Color::WHITE)) >= FILE_E
+            && square_file(pos.king_square(Color::BLACK)) <= FILE_D)
+            ei.mgValue += ei.pi->queenside_storm_value(Color::WHITE)
+                          - ei.pi->kingside_storm_value(Color::BLACK);
+        else if (square_file(pos.king_square(Color::WHITE)) <= FILE_D
+                 && square_file(pos.king_square(Color::BLACK)) >= FILE_E)
+            ei.mgValue += ei.pi->kingside_storm_value(Color::WHITE)
+                          - ei.pi->queenside_storm_value(Color::BLACK);
 
         // Evaluate space for both sides.
         if (ei.mi->space_weight() > 0) {
-            evaluate_space(pos, WHITE, ei);
-            evaluate_space(pos, BLACK, ei);
+            evaluate_space(pos, Color::WHITE, ei);
+            evaluate_space(pos, Color::BLACK, ei);
         }
     }
 
@@ -468,32 +485,35 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
     // If we don't already have an unusual scale factor, check for opposite
     // colored bishop endgames, and use a lower scale for those:
     if (phase < PHASE_MIDGAME && pos.opposite_colored_bishops()
-        && ((factor[WHITE] == SCALE_FACTOR_NORMAL && ei.egValue > Value(0))
-            || (factor[BLACK] == SCALE_FACTOR_NORMAL && ei.egValue < Value(0)))) {
-        if (pos.non_pawn_material(WHITE) + pos.non_pawn_material(BLACK) == 2 * BishopValueMidgame) {
+        && ((factor[std::to_underlying(Color::WHITE)] == SCALE_FACTOR_NORMAL
+             && ei.egValue > Value(0))
+            || (factor[std::to_underlying(Color::BLACK)] == SCALE_FACTOR_NORMAL
+                && ei.egValue < Value(0)))) {
+        if (pos.non_pawn_material(Color::WHITE) + pos.non_pawn_material(Color::BLACK)
+            == 2 * BishopValueMidgame) {
             // Only the two bishops
-            if (pos.pawn_count(WHITE) + pos.pawn_count(BLACK) == 1) {
+            if (pos.pawn_count(Color::WHITE) + pos.pawn_count(Color::BLACK) == 1) {
                 // KBP vs KB with only a single pawn; almost certainly a draw.
-                if (factor[WHITE] == SCALE_FACTOR_NORMAL)
-                    factor[WHITE] = ScaleFactor(8);
-                if (factor[BLACK] == SCALE_FACTOR_NORMAL)
-                    factor[BLACK] = ScaleFactor(8);
+                if (factor[std::to_underlying(Color::WHITE)] == SCALE_FACTOR_NORMAL)
+                    factor[std::to_underlying(Color::WHITE)] = ScaleFactor(8);
+                if (factor[std::to_underlying(Color::BLACK)] == SCALE_FACTOR_NORMAL)
+                    factor[std::to_underlying(Color::BLACK)] = ScaleFactor(8);
             } else {
                 // At least two pawns
-                if (factor[WHITE] == SCALE_FACTOR_NORMAL)
-                    factor[WHITE] = ScaleFactor(32);
-                if (factor[BLACK] == SCALE_FACTOR_NORMAL)
-                    factor[BLACK] = ScaleFactor(32);
+                if (factor[std::to_underlying(Color::WHITE)] == SCALE_FACTOR_NORMAL)
+                    factor[std::to_underlying(Color::WHITE)] = ScaleFactor(32);
+                if (factor[std::to_underlying(Color::BLACK)] == SCALE_FACTOR_NORMAL)
+                    factor[std::to_underlying(Color::BLACK)] = ScaleFactor(32);
             }
         } else {
             // Endgame with opposite-colored bishops, but also other pieces.
             // Still a bit drawish, but not as drawish as with only the two
             // bishops.
-            if (factor[WHITE] == SCALE_FACTOR_NORMAL) {
-                factor[WHITE] = static_cast<ScaleFactor>(50);
+            if (factor[std::to_underlying(Color::WHITE)] == SCALE_FACTOR_NORMAL) {
+                factor[std::to_underlying(Color::WHITE)] = static_cast<ScaleFactor>(50);
             }
-            if (factor[BLACK] == SCALE_FACTOR_NORMAL) {
-                factor[BLACK] = static_cast<ScaleFactor>(50);
+            if (factor[std::to_underlying(Color::BLACK)] == SCALE_FACTOR_NORMAL) {
+                factor[std::to_underlying(Color::BLACK)] = static_cast<ScaleFactor>(50);
             }
         }
     }
@@ -502,10 +522,10 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
     // return:
     Value value = scale_by_game_phase(ei.mgValue, ei.egValue, phase, factor);
 
-    if (!ei.mateThreat[stm]->IsNone()) {
-        return 8 * QueenValueMidgame - Sign[stm] * value;
+    if (!ei.mateThreat[std::to_underlying(stm)]->IsNone()) {
+        return 8 * QueenValueMidgame - Sign[std::to_underlying(stm)] * value;
     } else {
-        return Sign[stm] * value;
+        return Sign[std::to_underlying(stm)] * value;
     }
 }
 
@@ -530,7 +550,7 @@ Value quick_evaluate(const Position &pos)
 
     Value value = scale_by_game_phase(mgValue, egValue, phase, factor);
 
-    return Sign[stm] * value;
+    return Sign[std::to_underlying(stm)] * value;
 }
 
 /// init_eval() initializes various tables used by the evaluation function.
@@ -588,11 +608,11 @@ void read_weights(Color sideToMove)
                                               WeightPassedPawnsMidgameInternal);
     WeightPassedPawnsEndgame = compute_weight(get_option_value_int("Passed Pawns (Endgame)"),
                                               WeightPassedPawnsEndgameInternal);
-    WeightKingSafety[sideToMove] = compute_weight(get_option_value_int("Cowardice"),
-                                                  WeightKingSafetyInternal);
-    WeightKingSafety[opposite_color(sideToMove)] = compute_weight(get_option_value_int(
-                                                                      "Aggressiveness"),
-                                                                  WeightKingSafetyInternal);
+    WeightKingSafety[std::to_underlying(sideToMove)] = compute_weight(get_option_value_int(
+                                                                          "Cowardice"),
+                                                                      WeightKingSafetyInternal);
+    WeightKingSafety[std::to_underlying(opposite_color(sideToMove))]
+        = compute_weight(get_option_value_int("Aggressiveness"), WeightKingSafetyInternal);
     WeightSpace = compute_weight(get_option_value_int("Space"), WeightSpaceInternal);
 
     init_safety();
@@ -607,21 +627,21 @@ void evaluate_knight(const Position &p, Square s, Color us, EvalInfo &ei)
 {
     Color them = opposite_color(us);
     Bitboard b = p.knight_attacks(s);
-    ei.attackedBy[us][KNIGHT] |= b;
+    ei.attackedBy[std::to_underlying(us)][KNIGHT] |= b;
 
     // King attack
-    if (b & ei.attackZone[us]) {
-        ei.attackCount[us]++;
-        ei.attackWeight[us] += KnightAttackWeight;
-        Bitboard bb = (b & ei.attackedBy[them][KING]);
+    if (b & ei.attackZone[std::to_underlying(us)]) {
+        ei.attackCount[std::to_underlying(us)]++;
+        ei.attackWeight[std::to_underlying(us)] += KnightAttackWeight;
+        Bitboard bb = (b & ei.attackedBy[std::to_underlying(them)][KING]);
         if (bb)
-            ei.attacked[us] += bitCounter->count_1s_max_15(bb);
+            ei.attacked[std::to_underlying(us)] += bitCounter->count_1s_max_15(bb);
     }
 
     // Mobility
     int mob = bitCounter->count_1s_max_15(b & ~p.pieces_of_color(us));
-    ei.mgMobility += Sign[us] * MidgameKnightMobilityBonus[mob];
-    ei.egMobility += Sign[us] * EndgameKnightMobilityBonus[mob];
+    ei.mgMobility += Sign[std::to_underlying(us)] * MidgameKnightMobilityBonus[mob];
+    ei.egMobility += Sign[std::to_underlying(us)] * EndgameKnightMobilityBonus[mob];
 
     // Knight outposts:
     if (p.square_is_weak(s, them)) {
@@ -635,13 +655,14 @@ void evaluate_knight(const Position &p, Square s, Color us, EvalInfo &ei)
         if (v && p.pawn_attacks(them, s) & p.pawns(us)) {
             bonus += v / 2;
             if (p.knight_count(them) == 0
-                && (SquaresByColorBB[square_color(s)] & p.bishops(them)) == EmptyBoardBB) {
+                && (SquaresByColorBB[std::to_underlying(square_color(s))] & p.bishops(them))
+                       == EmptyBoardBB) {
                 bonus += v;
             }
         }
 
-        ei.mgValue += Sign[us] * bonus;
-        ei.egValue += Sign[us] * bonus;
+        ei.mgValue += Sign[std::to_underlying(us)] * bonus;
+        ei.egValue += Sign[std::to_underlying(us)] * bonus;
     }
 }
 
@@ -653,21 +674,21 @@ void evaluate_bishop(const Position &p, Square s, Color us, EvalInfo &ei)
     Color them = opposite_color(us);
     Bitboard b = bishop_attacks_bb(s, p.occupied_squares() & ~p.queens(us));
 
-    ei.attackedBy[us][BISHOP] |= b;
+    ei.attackedBy[std::to_underlying(us)][BISHOP] |= b;
 
     // King attack
-    if (b & ei.attackZone[us]) {
-        ei.attackCount[us]++;
-        ei.attackWeight[us] += BishopAttackWeight;
-        Bitboard bb = (b & ei.attackedBy[them][KING]);
+    if (b & ei.attackZone[std::to_underlying(us)]) {
+        ei.attackCount[std::to_underlying(us)]++;
+        ei.attackWeight[std::to_underlying(us)] += BishopAttackWeight;
+        Bitboard bb = (b & ei.attackedBy[std::to_underlying(them)][KING]);
         if (bb)
-            ei.attacked[us] += bitCounter->count_1s_max_15(bb);
+            ei.attacked[std::to_underlying(us)] += bitCounter->count_1s_max_15(bb);
     }
 
     // Mobility:
     int mob = bitCounter->count_1s_max_15(b & ~p.pieces_of_color(us));
-    ei.mgMobility += Sign[us] * MidgameBishopMobilityBonus[mob];
-    ei.egMobility += Sign[us] * EndgameBishopMobilityBonus[mob];
+    ei.mgMobility += Sign[std::to_underlying(us)] * MidgameBishopMobilityBonus[mob];
+    ei.egMobility += Sign[std::to_underlying(us)] * EndgameBishopMobilityBonus[mob];
 
     // Bishop outposts:
     if (p.square_is_weak(s, them)) {
@@ -681,13 +702,14 @@ void evaluate_bishop(const Position &p, Square s, Color us, EvalInfo &ei)
         if (v && p.pawn_attacks(them, s) & p.pawns(us)) {
             bonus += v / 2;
             if (p.knight_count(them) == 0
-                && (SquaresByColorBB[square_color(s)] & p.bishops(them)) == EmptyBoardBB) {
+                && (SquaresByColorBB[std::to_underlying(square_color(s))] & p.bishops(them))
+                       == EmptyBoardBB) {
                 bonus += v;
             }
         }
 
-        ei.mgValue += Sign[us] * bonus;
-        ei.egValue += Sign[us] * bonus;
+        ei.mgValue += Sign[std::to_underlying(us)] * bonus;
+        ei.egValue += Sign[std::to_underlying(us)] * bonus;
     }
 }
 
@@ -702,36 +724,36 @@ void evaluate_rook(const Position &p, Square s, Color us, EvalInfo &ei)
     File f = square_file(s);
     if (ei.pi->file_is_half_open(us, f)) {
         if (ei.pi->file_is_half_open(them, f)) {
-            ei.mgValue += Sign[us] * RookOpenFileBonus;
-            ei.egValue += Sign[us] * RookOpenFileBonus;
+            ei.mgValue += Sign[std::to_underlying(us)] * RookOpenFileBonus;
+            ei.egValue += Sign[std::to_underlying(us)] * RookOpenFileBonus;
         } else {
-            ei.mgValue += Sign[us] * RookHalfOpenFileBonus;
-            ei.egValue += Sign[us] * RookHalfOpenFileBonus;
+            ei.mgValue += Sign[std::to_underlying(us)] * RookHalfOpenFileBonus;
+            ei.egValue += Sign[std::to_underlying(us)] * RookHalfOpenFileBonus;
         }
     }
 
     // Rook on 7th rank:
     if (pawn_rank(us, s) == RANK_7 && pawn_rank(us, p.king_square(them)) == RANK_8) {
-        ei.mgValue += Sign[us] * MidgameRookOn7thBonus;
-        ei.egValue += Sign[us] * EndgameRookOn7thBonus;
+        ei.mgValue += Sign[std::to_underlying(us)] * MidgameRookOn7thBonus;
+        ei.egValue += Sign[std::to_underlying(us)] * EndgameRookOn7thBonus;
     }
 
     Bitboard b = rook_attacks_bb(s, p.occupied_squares() & ~p.rooks_and_queens(us));
-    ei.attackedBy[us][ROOK] |= b;
+    ei.attackedBy[std::to_underlying(us)][ROOK] |= b;
 
     // King attack
-    if (b & ei.attackZone[us]) {
-        ei.attackCount[us]++;
-        ei.attackWeight[us] += RookAttackWeight;
-        Bitboard bb = (b & ei.attackedBy[them][KING]);
+    if (b & ei.attackZone[std::to_underlying(us)]) {
+        ei.attackCount[std::to_underlying(us)]++;
+        ei.attackWeight[std::to_underlying(us)] += RookAttackWeight;
+        Bitboard bb = (b & ei.attackedBy[std::to_underlying(them)][KING]);
         if (bb)
-            ei.attacked[us] += bitCounter->count_1s_max_15(bb);
+            ei.attacked[std::to_underlying(us)] += bitCounter->count_1s_max_15(bb);
     }
 
     // Mobility
     int mob = bitCounter->count_1s_max_15(b & ~p.pieces_of_color(us));
-    ei.mgMobility += Sign[us] * MidgameRookMobilityBonus[mob];
-    ei.egMobility += Sign[us] * EndgameRookMobilityBonus[mob];
+    ei.mgMobility += Sign[std::to_underlying(us)] * MidgameRookMobilityBonus[mob];
+    ei.egMobility += Sign[std::to_underlying(us)] * EndgameRookMobilityBonus[mob];
 
     // Penalize rooks which are trapped inside a king which has lost the
     // right to castle:
@@ -742,16 +764,20 @@ void evaluate_rook(const Position &p, Square s, Color us, EvalInfo &ei)
             // Is there a half-open file between the king and the edge of the
             // board?
             if (!(ei.pi->has_open_file_to_right(us, square_file(ksq)))) {
-                ei.mgValue -= p.can_castle(us) ? Sign[us] * ((TrappedRookPenalty - mob * 16) / 2)
-                                               : Sign[us] * (TrappedRookPenalty - mob * 16);
+                ei.mgValue -= p.can_castle(us)
+                                  ? Sign[std::to_underlying(us)]
+                                        * ((TrappedRookPenalty - mob * 16) / 2)
+                                  : Sign[std::to_underlying(us)] * (TrappedRookPenalty - mob * 16);
             }
         } else if (square_file(ksq) <= FILE_D && square_file(s) < square_file(ksq)
                    && (pawn_rank(us, ksq) == RANK_1 || square_rank(ksq) == square_rank(s))) {
             // Is there a half-open file between the king and the edge of the
             // board?
             if (!(ei.pi->has_open_file_to_left(us, square_file(ksq)))) {
-                ei.mgValue -= p.can_castle(us) ? Sign[us] * ((TrappedRookPenalty - mob * 16) / 2)
-                                               : Sign[us] * (TrappedRookPenalty - mob * 16);
+                ei.mgValue -= p.can_castle(us)
+                                  ? Sign[std::to_underlying(us)]
+                                        * ((TrappedRookPenalty - mob * 16) / 2)
+                                  : Sign[std::to_underlying(us)] * (TrappedRookPenalty - mob * 16);
             }
         }
     }
@@ -766,26 +792,26 @@ void evaluate_queen(const Position &p, Square s, Color us, EvalInfo &ei)
 
     // Queen on 7th rank:
     if (pawn_rank(us, s) == RANK_7 && pawn_rank(us, p.king_square(them)) == RANK_8) {
-        ei.mgValue += Sign[us] * MidgameQueenOn7thBonus;
-        ei.egValue += Sign[us] * EndgameQueenOn7thBonus;
+        ei.mgValue += Sign[std::to_underlying(us)] * MidgameQueenOn7thBonus;
+        ei.egValue += Sign[std::to_underlying(us)] * EndgameQueenOn7thBonus;
     }
 
     Bitboard b = p.queen_attacks(s);
-    ei.attackedBy[us][QUEEN] |= b;
+    ei.attackedBy[std::to_underlying(us)][QUEEN] |= b;
 
     // King attack
-    if (b & ei.attackZone[us]) {
-        ei.attackCount[us]++;
-        ei.attackWeight[us] += QueenAttackWeight;
-        Bitboard bb = (b & ei.attackedBy[them][KING]);
+    if (b & ei.attackZone[std::to_underlying(us)]) {
+        ei.attackCount[std::to_underlying(us)]++;
+        ei.attackWeight[std::to_underlying(us)] += QueenAttackWeight;
+        Bitboard bb = (b & ei.attackedBy[std::to_underlying(them)][KING]);
         if (bb)
-            ei.attacked[us] += bitCounter->count_1s_max_15(bb);
+            ei.attacked[std::to_underlying(us)] += bitCounter->count_1s_max_15(bb);
     }
 
     // Mobility
     int mob = bitCounter->count_1s(b & ~p.pieces_of_color(us));
-    ei.mgMobility += Sign[us] * MidgameQueenMobilityBonus[mob];
-    ei.egMobility += Sign[us] * EndgameQueenMobilityBonus[mob];
+    ei.mgMobility += Sign[std::to_underlying(us)] * MidgameQueenMobilityBonus[mob];
+    ei.egMobility += Sign[std::to_underlying(us)] * EndgameQueenMobilityBonus[mob];
 }
 
 // evaluate_king() assigns bonuses and penalties to a king of a given
@@ -793,7 +819,7 @@ void evaluate_queen(const Position &p, Square s, Color us, EvalInfo &ei)
 
 void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei)
 {
-    int shelter = 0, sign = Sign[us];
+    int shelter = 0, sign = Sign[std::to_underlying(us)];
 
     // King shelter.
     if (pawn_rank(us, s) <= RANK_4) {
@@ -807,8 +833,9 @@ void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei)
     // King safety.  This is quite complicated, and is almost certainly far
     // from optimally tuned.
     Color them = opposite_color(us);
-    if (p.queen_count(them) >= 1 && ei.attackCount[them] >= 2
-        && p.non_pawn_material(them) >= QueenValueMidgame + RookValueMidgame && ei.attacked[them]) {
+    if (p.queen_count(them) >= 1 && ei.attackCount[std::to_underlying(them)] >= 2
+        && p.non_pawn_material(them) >= QueenValueMidgame + RookValueMidgame
+        && ei.attacked[std::to_underlying(them)]) {
         // Is it the attackers turn to move?
         bool sente = (them == p.side_to_move());
 
@@ -825,8 +852,13 @@ void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei)
         // number and types of the attacking pieces, the number of attacked and
         // undefended squares around the king, the square of the king, and the
         // quality of the pawn shelter.
-        int attackUnits = std::min((ei.attackCount[them] * ei.attackWeight[them]) / 2, 25)
-                          + (ei.attacked[them] + bitCounter->count_1s_max_15(undefended)) * 3
+        int attackUnits = std::min((ei.attackCount[std::to_underlying(them)]
+                                    * ei.attackWeight[std::to_underlying(them)])
+                                       / 2,
+                                   25)
+                          + (ei.attacked[std::to_underlying(them)]
+                             + bitCounter->count_1s_max_15(undefended))
+                                * 3
                           + InitKingDanger[relative_square(us, s)] - (shelter >> 5);
 
         // Analyse safe queen contact checks:
@@ -858,7 +890,8 @@ void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei)
                                          & p.rooks_and_queens(us))
                                     && !(rook_attacks_bb(to, occ & clear_mask_bb(from))
                                          & p.rooks_and_queens(us)))
-                                    ei.mateThreat[them] = MoveFactory::Create(from, to);
+                                    ei.mateThreat[std::to_underlying(them)]
+                                        = MoveFactory::Create(from, to);
                             }
                         }
                     }
@@ -913,7 +946,7 @@ void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei)
         // side with the mating move is the side to move, because in that
         // case the mating side will get a huge bonus at the end of the main
         // evaluation function instead.
-        if (!ei.mateThreat[them]->IsNone()) {
+        if (!ei.mateThreat[std::to_underlying(them)]->IsNone()) {
             attackUnits += MateThreatBonus;
         }
 
@@ -930,7 +963,7 @@ void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei)
         // that the king safety scores can sometimes be very big, and that
         // capturing a single attacking piece can therefore result in a score
         // change far bigger than the value of the captured piece.
-        Value v = apply_weight(SafetyTable[attackUnits], WeightKingSafety[us]);
+        Value v = apply_weight(SafetyTable[attackUnits], WeightKingSafety[std::to_underlying(us)]);
         ei.mgValue -= sign * v;
         if (us == p.side_to_move())
             ei.futilityMargin += v;
@@ -1034,8 +1067,9 @@ void evaluate_passed_pawns(const Position &pos, EvalInfo &ei)
                     mtg += blockerCount;
                     d += blockerCount;
                     if (d < 0) {
-                        hasUnstoppable[us] = true;
-                        movesToGo[us] = std::min(movesToGo[us], mtg);
+                        hasUnstoppable[std::to_underlying(us)] = true;
+                        movesToGo[std::to_underlying(us)]
+                            = std::min(movesToGo[std::to_underlying(us)], mtg);
                     }
                 }
             }
@@ -1055,30 +1089,41 @@ void evaluate_passed_pawns(const Position &pos, EvalInfo &ei)
             }
 
             // Add the scores for this pawn to the middle game and endgame eval.
-            ei.mgValue += apply_weight(Sign[us] * mbonus, WeightPassedPawnsMidgame);
-            ei.egValue += apply_weight(Sign[us] * ebonus, WeightPassedPawnsEndgame);
+            ei.mgValue += apply_weight(Sign[std::to_underlying(us)] * mbonus,
+                                       WeightPassedPawnsMidgame);
+            ei.egValue += apply_weight(Sign[std::to_underlying(us)] * ebonus,
+                                       WeightPassedPawnsEndgame);
         }
     }
 
     // Does either side have an unstoppable passed pawn?
-    if (hasUnstoppable[WHITE] && !hasUnstoppable[BLACK]) {
-        ei.egValue += UnstoppablePawnValue - Value(0x40 * movesToGo[WHITE]);
-    } else if (hasUnstoppable[BLACK] && !hasUnstoppable[WHITE]) {
-        ei.egValue -= UnstoppablePawnValue - Value(0x40 * movesToGo[BLACK]);
-    } else if (hasUnstoppable[BLACK] && hasUnstoppable[WHITE]) {
+    if (hasUnstoppable[std::to_underlying(Color::WHITE)]
+        && !hasUnstoppable[std::to_underlying(Color::BLACK)]) {
+        ei.egValue += UnstoppablePawnValue
+                      - Value(0x40 * movesToGo[std::to_underlying(Color::WHITE)]);
+    } else if (hasUnstoppable[std::to_underlying(Color::BLACK)]
+               && !hasUnstoppable[std::to_underlying(Color::WHITE)]) {
+        ei.egValue -= UnstoppablePawnValue
+                      - Value(0x40 * movesToGo[std::to_underlying(Color::BLACK)]);
+    } else if (hasUnstoppable[std::to_underlying(Color::BLACK)]
+               && hasUnstoppable[std::to_underlying(Color::WHITE)]) {
         // Both sides have unstoppable pawns!  Try to find out who queens
         // first.  We begin by transforming 'movesToGo' to the number of
         // plies until the pawn queens for both sides:
-        movesToGo[WHITE] *= 2;
-        movesToGo[BLACK] *= 2;
-        movesToGo[pos.side_to_move()]--;
+        movesToGo[std::to_underlying(Color::WHITE)] *= 2;
+        movesToGo[std::to_underlying(Color::BLACK)] *= 2;
+        movesToGo[std::to_underlying(pos.side_to_move())]--;
 
         // If one side queens at least three plies before the other, that
         // side wins:
-        if (movesToGo[WHITE] <= movesToGo[BLACK] - 3) {
-            ei.egValue += UnstoppablePawnValue - Value(0x40 * (movesToGo[WHITE] / 2));
-        } else if (movesToGo[BLACK] <= movesToGo[WHITE] - 3) {
-            ei.egValue -= UnstoppablePawnValue - Value(0x40 * (movesToGo[BLACK] / 2));
+        if (movesToGo[std::to_underlying(Color::WHITE)]
+            <= movesToGo[std::to_underlying(Color::BLACK)] - 3) {
+            ei.egValue += UnstoppablePawnValue
+                          - Value(0x40 * (movesToGo[std::to_underlying(Color::WHITE)] / 2));
+        } else if (movesToGo[std::to_underlying(Color::BLACK)]
+                   <= movesToGo[std::to_underlying(Color::WHITE)] - 3) {
+            ei.egValue -= UnstoppablePawnValue
+                          - Value(0x40 * (movesToGo[std::to_underlying(Color::BLACK)] / 2));
         }
 
         // We could also add some rules about the situation when one side
@@ -1107,8 +1152,8 @@ void evaluate_trapped_bishop_a7h7(const Position &pos, Square s, Color us, EvalI
                                                : relative_square(us, SQ_G8)};
 
     if (pos.piece_on(b6) == pawn && pos.see(s, b6) < 0 && pos.see(s, b8) < 0) {
-        ei.mgValue -= Sign[us] * TrappedBishopA7H7Penalty;
-        ei.egValue -= Sign[us] * TrappedBishopA7H7Penalty;
+        ei.mgValue -= Sign[std::to_underlying(us)] * TrappedBishopA7H7Penalty;
+        ei.egValue -= Sign[std::to_underlying(us)] * TrappedBishopA7H7Penalty;
     }
 }
 
@@ -1146,8 +1191,8 @@ void evaluate_trapped_bishop_a1h1(const Position &pos, Square s, Color us, EvalI
         else
             penalty = TrappedBishopA1H1Penalty / 2;
 
-        ei.mgValue -= Sign[us] * penalty;
-        ei.egValue -= Sign[us] * penalty;
+        ei.mgValue -= Sign[std::to_underlying(us)] * penalty;
+        ei.egValue -= Sign[std::to_underlying(us)] * penalty;
     }
 }
 
@@ -1166,13 +1211,14 @@ void evaluate_space(const Position &pos, Color us, EvalInfo &ei)
     // SpaceMask[us].  A square is unsafe it is attacked by an enemy
     // pawn, or if it is undefended and attacked by an enemy piece.
 
-    Bitboard safeSquares = SpaceMask[us] & ~pos.pawns(us) & ~ei.attacked_by(them, PAWN)
+    Bitboard safeSquares = SpaceMask[std::to_underlying(us)] & ~pos.pawns(us)
+                           & ~ei.attacked_by(them, PAWN)
                            & ~(~ei.attacked_by(us) & ei.attacked_by(them));
 
     // Find all squares which are at most three squares behind some friendly
     // pawn.
     Bitboard behindFriendlyPawns = pos.pawns(us);
-    if (us == WHITE) {
+    if (us == Color::WHITE) {
         behindFriendlyPawns |= (behindFriendlyPawns >> 8);
         behindFriendlyPawns |= (behindFriendlyPawns >> 16);
     } else {
@@ -1183,7 +1229,8 @@ void evaluate_space(const Position &pos, Color us, EvalInfo &ei)
     int space = bitCounter->count_1s_max_15(safeSquares)
                 + bitCounter->count_1s_max_15(behindFriendlyPawns & safeSquares);
 
-    ei.mgValue += Sign[us] * apply_weight(Value(space * ei.mi->space_weight()), WeightSpace);
+    ei.mgValue += Sign[std::to_underlying(us)]
+                  * apply_weight(Value(space * ei.mi->space_weight()), WeightSpace);
 }
 
 // apply_weight applies() an evaluation weight to a value.
@@ -1204,9 +1251,9 @@ Value scale_by_game_phase(Value mv, Value ev, Phase ph, const std::array<ScaleFa
     assert(ph >= PHASE_ENDGAME && ph <= PHASE_MIDGAME);
 
     if (ev > Value(0)) {
-        ev = apply_scale_factor(ev, sf[WHITE]);
+        ev = apply_scale_factor(ev, sf[std::to_underlying(Color::WHITE)]);
     } else {
-        ev = apply_scale_factor(ev, sf[BLACK]);
+        ev = apply_scale_factor(ev, sf[std::to_underlying(Color::BLACK)]);
     }
 
     Value result = Value(int((mv * ph + ev * (128 - ph)) / 128));

@@ -104,36 +104,39 @@ inline Bitboard PawnInfo::passed_pawns() const
 
 inline Value PawnInfo::kingside_storm_value(Color c) const
 {
-    return Value(ksStormValue[c]);
+    return Value(ksStormValue[std::to_underlying(c)]);
 }
 
 inline Value PawnInfo::queenside_storm_value(Color c) const
 {
-    return Value(qsStormValue[c]);
+    return Value(qsStormValue[std::to_underlying(c)]);
 }
 
 inline bool PawnInfo::file_is_half_open(Color c, File f) const
 {
-    return (halfOpenFiles[c] & (1 << int(f)));
+    return (halfOpenFiles[std::to_underlying(c)] & (1 << int(f)));
 }
 
 inline bool PawnInfo::has_open_file_to_left(Color c, File f) const
 {
-    return halfOpenFiles[c] & ((1 << int(f)) - 1);
+    return halfOpenFiles[std::to_underlying(c)] & ((1 << int(f)) - 1);
 }
 
 inline bool PawnInfo::has_open_file_to_right(Color c, File f) const
 {
-    return halfOpenFiles[c] & ~((1 << int(f + 1)) - 1);
+    return halfOpenFiles[std::to_underlying(c)] & ~((1 << int(f + 1)) - 1);
 }
 
 inline void PawnInfo::clear()
 {
     mgValue = egValue = 0;
     passedPawns = EmptyBoardBB;
-    ksStormValue[WHITE] = ksStormValue[BLACK] = 0;
-    qsStormValue[WHITE] = qsStormValue[BLACK] = 0;
-    halfOpenFiles[WHITE] = halfOpenFiles[BLACK] = 0xFF;
+    ksStormValue[std::to_underlying(Color::WHITE)] = ksStormValue[std::to_underlying(Color::BLACK)]
+        = 0;
+    qsStormValue[std::to_underlying(Color::WHITE)] = qsStormValue[std::to_underlying(Color::BLACK)]
+        = 0;
+    halfOpenFiles[std::to_underlying(Color::WHITE)]
+        = halfOpenFiles[std::to_underlying(Color::BLACK)] = 0xFF;
 }
 
 } // namespace Glaurung

@@ -110,10 +110,12 @@ inline Value MaterialInfo::eg_value() const
 inline void MaterialInfo::clear()
 {
     mgValue = egValue = 0;
-    factor[WHITE] = factor[BLACK] = uint8_t(SCALE_FACTOR_NORMAL);
+    factor[std::to_underlying(Color::WHITE)] = factor[std::to_underlying(Color::BLACK)] = uint8_t(
+        SCALE_FACTOR_NORMAL);
     spaceWeight = 0;
     evaluationFunction = NULL;
-    scalingFunction[WHITE] = scalingFunction[BLACK] = NULL;
+    scalingFunction[std::to_underlying(Color::WHITE)]
+        = scalingFunction[std::to_underlying(Color::BLACK)] = NULL;
 }
 
 /// MaterialInfo::scale_factor takes a position and a color as input, and
@@ -125,12 +127,13 @@ inline void MaterialInfo::clear()
 
 inline ScaleFactor MaterialInfo::scale_factor(const Position &pos, Color c) const
 {
-    if (scalingFunction[c] != NULL) {
-        ScaleFactor sf = scalingFunction[c]->apply(pos);
-        if (sf != SCALE_FACTOR_NONE)
+    if (scalingFunction[std::to_underlying(c)] != NULL) {
+        ScaleFactor sf = scalingFunction[std::to_underlying(c)]->apply(pos);
+        if (sf != SCALE_FACTOR_NONE) {
             return sf;
+        }
     }
-    return ScaleFactor(factor[c]);
+    return ScaleFactor(factor[std::to_underlying(c)]);
 }
 
 /// MaterialInfo::space_weight() simply returns the weight for the space

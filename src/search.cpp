@@ -2078,7 +2078,7 @@ Depth extension(
     if (mateThreat)
         result += MateThreatExtension[pvNode];
     if (pos.midgame_value_of_piece_on(m.SquareTo()) >= RookValueMidgame
-        && (pos.non_pawn_material(WHITE) + pos.non_pawn_material(BLACK)
+        && (pos.non_pawn_material(Color::WHITE) + pos.non_pawn_material(Color::BLACK)
                 - pos.midgame_value_of_piece_on(m.SquareTo())
             == Value(0))
         && !m.IsPromotion())

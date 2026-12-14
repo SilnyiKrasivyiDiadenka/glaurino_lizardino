@@ -36,7 +36,7 @@ public:
         for (const auto c : GetAllColorsRange()) {
             const Bitboard b = pos.pawns(c);
             for (const auto s : GetAllFlaggedSquares(b)) {
-                result ^= zobrist_[c][PAWN][s];
+                result ^= zobrist_[std::to_underlying(c)][PAWN][s];
             }
         }
         return result;

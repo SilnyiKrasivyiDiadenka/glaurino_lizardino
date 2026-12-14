@@ -115,7 +115,7 @@ bool KPKPosition::is_legal() const
     if (whiteKingSquare == pawnSquare || whiteKingSquare == blackKingSquare
         || pawnSquare == blackKingSquare)
         return false;
-    if (sideToMove == WHITE) {
+    if (sideToMove == Color::WHITE) {
         if (bit_is_set(this->wk_attacks(), blackKingSquare))
             return false;
         if (bit_is_set(this->pawn_attacks(), blackKingSquare))
@@ -129,7 +129,7 @@ bool KPKPosition::is_legal() const
 
 bool KPKPosition::is_immediate_draw() const
 {
-    if (sideToMove == BLACK) {
+    if (sideToMove == Color::BLACK) {
         Bitboard wka = this->wk_attacks();
         Bitboard bka = this->bk_attacks();
 
@@ -154,7 +154,7 @@ bool KPKPosition::is_immediate_win() const
 {
     // The position is an immediate win if it is white to move and the white
     // pawn can be promoted without getting captured:
-    return (sideToMove == WHITE && square_rank(pawnSquare) == RANK_7)
+    return ((sideToMove == Color::WHITE) && square_rank(pawnSquare) == RANK_7)
            && ((square_distance(blackKingSquare, pawnSquare + SquareDelta::N) > 1)
                || (bit_is_set(this->wk_attacks(), pawnSquare + SquareDelta::N)));
 }
@@ -201,7 +201,7 @@ bool next_iteration()
         if (Bitbase[i] == RESULT_UNKNOWN) {
             p.from_index(i);
 
-            Bitbase[i] = (p.sideToMove == WHITE) ? classify_wtm(p) : classify_btm(p);
+            Bitbase[i] = (p.sideToMove == Color::WHITE) ? classify_wtm(p) : classify_btm(p);
 
             if (Bitbase[i] == RESULT_WIN || Bitbase[i] == RESULT_LOSS || Bitbase[i] == RESULT_DRAW)
                 UnknownCount--;
@@ -226,7 +226,7 @@ Result classify_wtm(const KPKPosition &p)
     b = p.wk_attacks();
     while (b) {
         s = popBit->pop_1st_bit(b);
-        switch (Bitbase[compute_index(s, p.blackKingSquare, p.pawnSquare, BLACK)]) {
+        switch (Bitbase[compute_index(s, p.blackKingSquare, p.pawnSquare, Color::BLACK)]) {
         case RESULT_LOSS:
             return RESULT_WIN;
 
@@ -246,7 +246,7 @@ Result classify_wtm(const KPKPosition &p)
     // Pawn moves
     if (square_rank(p.pawnSquare) < RANK_7) {
         s = p.pawnSquare + SquareDelta::N;
-        switch (Bitbase[compute_index(p.whiteKingSquare, p.blackKingSquare, s, BLACK)]) {
+        switch (Bitbase[compute_index(p.whiteKingSquare, p.blackKingSquare, s, Color::BLACK)]) {
         case RESULT_LOSS:
             return RESULT_WIN;
 
@@ -264,7 +264,7 @@ Result classify_wtm(const KPKPosition &p)
 
         if (square_rank(s) == RANK_3 && s != p.whiteKingSquare && s != p.blackKingSquare) {
             s += SquareDelta::N;
-            switch (Bitbase[compute_index(p.whiteKingSquare, p.blackKingSquare, s, BLACK)]) {
+            switch (Bitbase[compute_index(p.whiteKingSquare, p.blackKingSquare, s, Color::BLACK)]) {
             case RESULT_LOSS:
                 return RESULT_WIN;
 
@@ -301,7 +301,7 @@ Result classify_btm(const KPKPosition &p)
     b = p.bk_attacks();
     while (b) {
         s = popBit->pop_1st_bit(b);
-        switch (Bitbase[compute_index(p.whiteKingSquare, s, p.pawnSquare, WHITE)]) {
+        switch (Bitbase[compute_index(p.whiteKingSquare, s, p.pawnSquare, Color::WHITE)]) {
         case RESULT_DRAW:
             return RESULT_DRAW;
 

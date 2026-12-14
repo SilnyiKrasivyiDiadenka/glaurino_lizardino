@@ -202,7 +202,7 @@ inline Bitboard this_and_neighboring_files_bb(Square s)
 
 inline Bitboard relative_rank_bb(Color c, Rank r)
 {
-    return RelativeRankBB[c][r];
+    return RelativeRankBB[std::to_underlying(c)][r];
 }
 
 /// in_front_bb() takes a color and a rank or square as input, and returns a
@@ -213,7 +213,7 @@ inline Bitboard relative_rank_bb(Color c, Rank r)
 
 inline Bitboard in_front_bb(Color c, Rank r)
 {
-    return InFrontBB[c][r];
+    return InFrontBB[std::to_underlying(c)][r];
 }
 
 inline Bitboard in_front_bb(Color c, Square s)
@@ -333,7 +333,7 @@ inline Bitboard squares_behind(Color c, Square s)
 
 inline Bitboard passed_pawn_mask(Color c, Square s)
 {
-    return PassedPawnMask[c][s];
+    return PassedPawnMask[std::to_underlying(c)][s];
 }
 
 /// outpost_mask takes a color and a square as input, and returns a bitboard
@@ -342,7 +342,7 @@ inline Bitboard passed_pawn_mask(Color c, Square s)
 
 inline Bitboard outpost_mask(Color c, Square s)
 {
-    return OutpostMask[c][s];
+    return OutpostMask[std::to_underlying(c)][s];
 }
 
 /// isolated_pawn_mask takes a square as input, and returns a bitboard mask

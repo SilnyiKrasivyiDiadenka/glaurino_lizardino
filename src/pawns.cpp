@@ -167,8 +167,8 @@ PawnInfo *PawnInfoTable::get_pawn_info(const Position &pos)
         // Initialize pawn storm scores by giving bonuses for open files:
         for (const auto f : GetAllFilesRange()) {
             if (pos.file_is_half_open(us, f)) {
-                pi->ksStormValue[us] += KStormOpenFileBonus[f];
-                pi->qsStormValue[us] += QStormOpenFileBonus[f];
+                pi->ksStormValue[std::to_underlying(us)] += KStormOpenFileBonus[f];
+                pi->qsStormValue[std::to_underlying(us)] += QStormOpenFileBonus[f];
             }
         }
 
@@ -183,7 +183,7 @@ PawnInfo *PawnInfoTable::get_pawn_info(const Position &pos)
             assert(pos.piece_on(s) == pawn_of_color(us));
 
             // The file containing the pawn is not half open:
-            pi->halfOpenFiles[us] &= ~(1 << f);
+            pi->halfOpenFiles[std::to_underlying(us)] &= ~(1 << f);
 
             // Passed, isolated or doubled pawn?
             passed = pos.pawn_is_passed(us, s);
@@ -221,7 +221,7 @@ PawnInfo *PawnInfoTable::get_pawn_info(const Position &pos)
                     break;
                 }
             }
-            pi->ksStormValue[us] += bonus;
+            pi->ksStormValue[std::to_underlying(us)] += bonus;
 
             // Queenside pawn storms:
             bonus = QStormTable[relative_square(us, s)];
@@ -243,13 +243,13 @@ PawnInfo *PawnInfoTable::get_pawn_info(const Position &pos)
                     break;
                 }
             }
-            pi->qsStormValue[us] += bonus;
+            pi->qsStormValue[std::to_underlying(us)] += bonus;
 
             // Member of a pawn chain?  We could speed up the test a little by
             // introducing an array of masks indexed by color and square for doing
             // the test, but because everything is hashed, it probably won't make
             // any noticable difference.
-            chain = (us == WHITE)
+            chain = (us == Color::WHITE)
                         ? (ourPawns & neighboring_files_bb(f) & (rank_bb(r) | rank_bb(r - 1)))
                         : (ourPawns & neighboring_files_bb(f) & (rank_bb(r) | rank_bb(r + 1)));
 
@@ -271,7 +271,7 @@ PawnInfo *PawnInfoTable::get_pawn_info(const Position &pos)
                 // backward by looking in the forward direction on the neighboring
                 // files, and seeing whether we meet a friendly or an enemy pawn first.
                 Bitboard b;
-                if (us == WHITE) {
+                if (us == Color::WHITE) {
                     for (b = pos.pawn_attacks(us, s); !(b & (ourPawns | theirPawns)); b <<= 8)
                         ;
                     backward = (b | (b << 8)) & theirPawns;
@@ -330,8 +330,8 @@ PawnInfo *PawnInfoTable::get_pawn_info(const Position &pos)
                 ev += CandidateEndgameBonus[pawn_rank(us, s)];
             }
 
-            mgValue[us] += mv;
-            egValue[us] += ev;
+            mgValue[std::to_underlying(us)] += mv;
+            egValue[std::to_underlying(us)] += ev;
 
             // If the pawn is passed, set the square of the pawn in the passedPawns
             // bitboard:
@@ -340,8 +340,10 @@ PawnInfo *PawnInfoTable::get_pawn_info(const Position &pos)
         }
     }
 
-    pi->mgValue = int16_t(mgValue[WHITE] - mgValue[BLACK]);
-    pi->egValue = int16_t(egValue[WHITE] - egValue[BLACK]);
+    pi->mgValue = int16_t(mgValue[std::to_underlying(Color::WHITE)]
+                          - mgValue[std::to_underlying(Color::BLACK)]);
+    pi->egValue = int16_t(egValue[std::to_underlying(Color::WHITE)]
+                          - egValue[std::to_underlying(Color::BLACK)]);
 
     return pi;
 }

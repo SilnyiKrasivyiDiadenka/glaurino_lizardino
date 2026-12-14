@@ -97,16 +97,16 @@ private:
     {
         std::uint64_t result = 0ULL;
 
-        if (pos.can_castle_kingside(WHITE)) {
+        if (pos.can_castle_kingside(Color::WHITE)) {
             result ^= randomValues_[randomValuesShiftCastle_ + 0];
         }
-        if (pos.can_castle_queenside(WHITE)) {
+        if (pos.can_castle_queenside(Color::WHITE)) {
             result ^= randomValues_[randomValuesShiftCastle_ + 1];
         }
-        if (pos.can_castle_kingside(BLACK)) {
+        if (pos.can_castle_kingside(Color::BLACK)) {
             result ^= randomValues_[randomValuesShiftCastle_ + 2];
         }
-        if (pos.can_castle_queenside(BLACK)) {
+        if (pos.can_castle_queenside(Color::BLACK)) {
             result ^= randomValues_[randomValuesShiftCastle_ + 3];
         }
         return result;
@@ -121,7 +121,7 @@ private:
 
     std::uint64_t book_color_key(const Position &pos) const
     {
-        return (pos.side_to_move() == WHITE) ? randomValues_[randomValuesShiftTurn_] : 0ULL;
+        return (pos.side_to_move() == Color::WHITE) ? randomValues_[randomValuesShiftTurn_] : 0ULL;
     }
 };
 

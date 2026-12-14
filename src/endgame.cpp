@@ -38,77 +38,77 @@ auto bitCounter = PopCountFactory::Create();
 /// Evaluation functions
 
 // Generic "mate lone king" eval:
-KXKEvaluationFunction EvaluateKXK = KXKEvaluationFunction(WHITE);
-KXKEvaluationFunction EvaluateKKX = KXKEvaluationFunction(BLACK);
+KXKEvaluationFunction EvaluateKXK = KXKEvaluationFunction(Color::WHITE);
+KXKEvaluationFunction EvaluateKKX = KXKEvaluationFunction(Color::BLACK);
 
 // KBN vs K:
-KBNKEvaluationFunction EvaluateKBNK = KBNKEvaluationFunction(WHITE);
-KBNKEvaluationFunction EvaluateKKBN = KBNKEvaluationFunction(BLACK);
+KBNKEvaluationFunction EvaluateKBNK = KBNKEvaluationFunction(Color::WHITE);
+KBNKEvaluationFunction EvaluateKKBN = KBNKEvaluationFunction(Color::BLACK);
 
 // KP vs K:
-KPKEvaluationFunction EvaluateKPK = KPKEvaluationFunction(WHITE);
-KPKEvaluationFunction EvaluateKKP = KPKEvaluationFunction(BLACK);
+KPKEvaluationFunction EvaluateKPK = KPKEvaluationFunction(Color::WHITE);
+KPKEvaluationFunction EvaluateKKP = KPKEvaluationFunction(Color::BLACK);
 
 // KR vs KP:
-KRKPEvaluationFunction EvaluateKRKP = KRKPEvaluationFunction(WHITE);
-KRKPEvaluationFunction EvaluateKPKR = KRKPEvaluationFunction(BLACK);
+KRKPEvaluationFunction EvaluateKRKP = KRKPEvaluationFunction(Color::WHITE);
+KRKPEvaluationFunction EvaluateKPKR = KRKPEvaluationFunction(Color::BLACK);
 
 // KR vs KB:
-KRKBEvaluationFunction EvaluateKRKB = KRKBEvaluationFunction(WHITE);
-KRKBEvaluationFunction EvaluateKBKR = KRKBEvaluationFunction(BLACK);
+KRKBEvaluationFunction EvaluateKRKB = KRKBEvaluationFunction(Color::WHITE);
+KRKBEvaluationFunction EvaluateKBKR = KRKBEvaluationFunction(Color::BLACK);
 
 // KR vs KN:
-KRKNEvaluationFunction EvaluateKRKN = KRKNEvaluationFunction(WHITE);
-KRKNEvaluationFunction EvaluateKNKR = KRKNEvaluationFunction(BLACK);
+KRKNEvaluationFunction EvaluateKRKN = KRKNEvaluationFunction(Color::WHITE);
+KRKNEvaluationFunction EvaluateKNKR = KRKNEvaluationFunction(Color::BLACK);
 
 // KQ vs KR:
-KQKREvaluationFunction EvaluateKQKR = KQKREvaluationFunction(WHITE);
-KQKREvaluationFunction EvaluateKRKQ = KQKREvaluationFunction(BLACK);
+KQKREvaluationFunction EvaluateKQKR = KQKREvaluationFunction(Color::WHITE);
+KQKREvaluationFunction EvaluateKRKQ = KQKREvaluationFunction(Color::BLACK);
 
 // KBB vs KN:
-KBBKNEvaluationFunction EvaluateKBBKN = KBBKNEvaluationFunction(WHITE);
-KBBKNEvaluationFunction EvaluateKNKBB = KBBKNEvaluationFunction(BLACK);
+KBBKNEvaluationFunction EvaluateKBBKN = KBBKNEvaluationFunction(Color::WHITE);
+KBBKNEvaluationFunction EvaluateKNKBB = KBBKNEvaluationFunction(Color::BLACK);
 
 // K and two minors vs K and one or two minors:
-KmmKmEvaluationFunction EvaluateKmmKm = KmmKmEvaluationFunction(WHITE);
+KmmKmEvaluationFunction EvaluateKmmKm = KmmKmEvaluationFunction(Color::WHITE);
 
 /// Scaling functions
 
 // KBP vs K:
-KBPKScalingFunction ScaleKBPK = KBPKScalingFunction(WHITE);
-KBPKScalingFunction ScaleKKBP = KBPKScalingFunction(BLACK);
+KBPKScalingFunction ScaleKBPK = KBPKScalingFunction(Color::WHITE);
+KBPKScalingFunction ScaleKKBP = KBPKScalingFunction(Color::BLACK);
 
 // KQ vs KRP:
-KQKRPScalingFunction ScaleKQKRP = KQKRPScalingFunction(WHITE);
-KQKRPScalingFunction ScaleKRPKQ = KQKRPScalingFunction(BLACK);
+KQKRPScalingFunction ScaleKQKRP = KQKRPScalingFunction(Color::WHITE);
+KQKRPScalingFunction ScaleKRPKQ = KQKRPScalingFunction(Color::BLACK);
 
 // KRP vs KR:
-KRPKRScalingFunction ScaleKRPKR = KRPKRScalingFunction(WHITE);
-KRPKRScalingFunction ScaleKRKRP = KRPKRScalingFunction(BLACK);
+KRPKRScalingFunction ScaleKRPKR = KRPKRScalingFunction(Color::WHITE);
+KRPKRScalingFunction ScaleKRKRP = KRPKRScalingFunction(Color::BLACK);
 
 // KRPP vs KRP:
-KRPPKRPScalingFunction ScaleKRPPKRP = KRPPKRPScalingFunction(WHITE);
-KRPPKRPScalingFunction ScaleKRPKRPP = KRPPKRPScalingFunction(BLACK);
+KRPPKRPScalingFunction ScaleKRPPKRP = KRPPKRPScalingFunction(Color::WHITE);
+KRPPKRPScalingFunction ScaleKRPKRPP = KRPPKRPScalingFunction(Color::BLACK);
 
 // King and pawns vs king:
-KPsKScalingFunction ScaleKPsK = KPsKScalingFunction(WHITE);
-KPsKScalingFunction ScaleKKPs = KPsKScalingFunction(BLACK);
+KPsKScalingFunction ScaleKPsK = KPsKScalingFunction(Color::WHITE);
+KPsKScalingFunction ScaleKKPs = KPsKScalingFunction(Color::BLACK);
 
 // KBP vs KB:
-KBPKBScalingFunction ScaleKBPKB = KBPKBScalingFunction(WHITE);
-KBPKBScalingFunction ScaleKBKBP = KBPKBScalingFunction(BLACK);
+KBPKBScalingFunction ScaleKBPKB = KBPKBScalingFunction(Color::WHITE);
+KBPKBScalingFunction ScaleKBKBP = KBPKBScalingFunction(Color::BLACK);
 
 // KBP vs KN:
-KBPKNScalingFunction ScaleKBPKN = KBPKNScalingFunction(WHITE);
-KBPKNScalingFunction ScaleKNKBP = KBPKNScalingFunction(BLACK);
+KBPKNScalingFunction ScaleKBPKN = KBPKNScalingFunction(Color::WHITE);
+KBPKNScalingFunction ScaleKNKBP = KBPKNScalingFunction(Color::BLACK);
 
 // KNP vs K:
-KNPKScalingFunction ScaleKNPK = KNPKScalingFunction(WHITE);
-KNPKScalingFunction ScaleKKNP = KNPKScalingFunction(BLACK);
+KNPKScalingFunction ScaleKNPK = KNPKScalingFunction(Color::WHITE);
+KNPKScalingFunction ScaleKKNP = KNPKScalingFunction(Color::BLACK);
 
 // KPKP
-KPKPScalingFunction ScaleKPKPw = KPKPScalingFunction(WHITE);
-KPKPScalingFunction ScaleKPKPb = KPKPScalingFunction(BLACK);
+KPKPScalingFunction ScaleKPKPw = KPKPScalingFunction(Color::WHITE);
+KPKPScalingFunction ScaleKPKPb = KPKPScalingFunction(Color::BLACK);
 
 ////
 //// Local definitions
@@ -285,7 +285,7 @@ Value KBNKEvaluationFunction::apply(const Position &pos)
     Square loserKSq = pos.king_square(weakerSide);
     Square bishopSquare = pos.bishop_list(strongerSide, 0);
 
-    if (square_color(bishopSquare) == BLACK) {
+    if (square_color(bishopSquare) == Color::BLACK) {
         winnerKSq = flop_square(winnerKSq);
         loserKSq = flop_square(loserKSq);
     }
@@ -308,15 +308,15 @@ Value KPKEvaluationFunction::apply(const Position &pos)
     Square wksq, bksq, wpsq;
     Color stm;
 
-    if (strongerSide == WHITE) {
-        wksq = pos.king_square(WHITE);
-        bksq = pos.king_square(BLACK);
-        wpsq = pos.pawn_list(WHITE, 0);
+    if (strongerSide == Color::WHITE) {
+        wksq = pos.king_square(Color::WHITE);
+        bksq = pos.king_square(Color::BLACK);
+        wpsq = pos.pawn_list(Color::WHITE, 0);
         stm = pos.side_to_move();
     } else {
-        wksq = flip_square(pos.king_square(BLACK));
-        bksq = flip_square(pos.king_square(WHITE));
-        wpsq = flip_square(pos.pawn_list(BLACK, 0));
+        wksq = flip_square(pos.king_square(Color::BLACK));
+        bksq = flip_square(pos.king_square(Color::WHITE));
+        wpsq = flip_square(pos.pawn_list(Color::BLACK, 0));
         stm = opposite_color(pos.side_to_move());
     }
 
@@ -354,7 +354,7 @@ Value KRKPEvaluationFunction::apply(const Position &pos)
     bksq = pos.king_square(weakerSide);
     bpsq = pos.pawn_list(weakerSide, 0);
 
-    if (strongerSide == BLACK) {
+    if (strongerSide == Color::BLACK) {
         wksq = flip_square(wksq);
         wrsq = flip_square(wrsq);
         bksq = flip_square(bksq);
@@ -506,7 +506,7 @@ ScaleFactor KBPKScalingFunction::apply(const Position &pos)
             // frontmost pawn:
 
             Rank rank;
-            if (strongerSide == WHITE) {
+            if (strongerSide == Color::WHITE) {
                 for (rank = RANK_7; (rank_bb(rank) & pawns) == EmptyBoardBB; rank = rank - 1) {
                     ;
                 }
@@ -578,7 +578,7 @@ ScaleFactor KRPKRScalingFunction::apply(const Position &pos)
 
     // Orient the board in such a way that the stronger side is white, and the
     // pawn is on the left half of the board:
-    if (strongerSide == BLACK) {
+    if (strongerSide == Color::BLACK) {
         wksq = flip_square(wksq);
         wrsq = flip_square(wrsq);
         wpsq = flip_square(wpsq);
@@ -786,7 +786,8 @@ ScaleFactor KBPKBScalingFunction::apply(const Position &pos)
             return ScaleFactor(0);
         else {
             Bitboard ray = ray_bb(pawnSq,
-                                  (strongerSide == WHITE) ? QUEEN_ATTACK_RAY_N : QUEEN_ATTACK_RAY_S);
+                                  (strongerSide == Color::WHITE) ? QUEEN_ATTACK_RAY_N
+                                                                 : QUEEN_ATTACK_RAY_S);
             if (ray & pos.kings(weakerSide))
                 return ScaleFactor(0);
             if ((pos.bishop_attacks(weakerBishopSq) & ray)
@@ -861,21 +862,21 @@ ScaleFactor KPKPScalingFunction::apply(const Position &pos)
 {
     assert(pos.non_pawn_material(strongerSide) == Value(0));
     assert(pos.non_pawn_material(weakerSide) == Value(0));
-    assert(pos.pawn_count(WHITE) == 1);
-    assert(pos.pawn_count(BLACK) == 1);
+    assert(pos.pawn_count(Color::WHITE) == 1);
+    assert(pos.pawn_count(Color::BLACK) == 1);
 
     Square wksq, bksq, wpsq;
     Color stm;
 
-    if (strongerSide == WHITE) {
-        wksq = pos.king_square(WHITE);
-        bksq = pos.king_square(BLACK);
-        wpsq = pos.pawn_list(WHITE, 0);
+    if (strongerSide == Color::WHITE) {
+        wksq = pos.king_square(Color::WHITE);
+        bksq = pos.king_square(Color::BLACK);
+        wpsq = pos.pawn_list(Color::WHITE, 0);
         stm = pos.side_to_move();
     } else {
-        wksq = flip_square(pos.king_square(BLACK));
-        bksq = flip_square(pos.king_square(WHITE));
-        wpsq = flip_square(pos.pawn_list(BLACK, 0));
+        wksq = flip_square(pos.king_square(Color::BLACK));
+        bksq = flip_square(pos.king_square(Color::WHITE));
+        wpsq = flip_square(pos.pawn_list(Color::BLACK, 0));
         stm = opposite_color(pos.side_to_move());
     }
 

@@ -128,7 +128,7 @@ inline Color color_of_piece(Piece p)
 
 inline Piece piece_of_color_and_type(Color c, PieceType pt)
 {
-    return static_cast<Piece>((static_cast<PieceBaseType>(c & 1) << 3) | pt);
+    return static_cast<Piece>((static_cast<PieceBaseType>(std::to_underlying(c) & 1) << 3) | pt);
 }
 
 inline Piece pawn_of_color(Color c)
@@ -173,7 +173,7 @@ inline int piece_type_is_slider(PieceType pt)
 
 inline squareDeltaType pawn_push(Color c)
 {
-    return PawnPush[c];
+    return PawnPush[std::to_underlying(c)];
 }
 
 ////

@@ -22,7 +22,6 @@ add_executable(
   src/bitboard.h
   src/bitboard.cpp
   src/color.h
-  src/color.cpp
   src/depth.h
   src/direction.h
   src/endgame.h

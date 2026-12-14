@@ -297,8 +297,9 @@ void init_masks()
     }
     for (const auto c : GetAllColorsRange()) {
         for (const auto s : GetAllSquaresRange()) {
-            PassedPawnMask[c][s] = in_front_bb(c, s) & this_and_neighboring_files_bb(s);
-            OutpostMask[c][s] = in_front_bb(c, s) & neighboring_files_bb(s);
+            PassedPawnMask[std::to_underlying(c)][s] = in_front_bb(c, s)
+                                                       & this_and_neighboring_files_bb(s);
+            OutpostMask[std::to_underlying(c)][s] = in_front_bb(c, s) & neighboring_files_bb(s);
         }
     }
 }

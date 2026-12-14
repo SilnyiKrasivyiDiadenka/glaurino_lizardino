@@ -67,7 +67,7 @@ MoveList generate_captures(const Position &pos)
     assert(pos.is_ok());
     assert(!pos.is_check());
 
-    if (us == WHITE) {
+    if (us == Color::WHITE) {
         result.append_range(std::views::as_rvalue(generate_white_pawn_captures(pos)));
     } else {
         result.append_range(std::views::as_rvalue(generate_black_pawn_captures(pos)));
@@ -94,7 +94,7 @@ MoveList generate_noncaptures(const Position &pos)
     assert(pos.is_ok());
     assert(!pos.is_check());
 
-    if (us == WHITE) {
+    if (us == Color::WHITE) {
         result.append_range(std::views::as_rvalue(generate_white_pawn_noncaptures(pos)));
     } else {
         result.append_range(std::views::as_rvalue(generate_black_pawn_noncaptures(pos)));
@@ -131,7 +131,7 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
     // Pawn moves.  This is somewhat messy, and we use separate code for white
     // and black, because we can't shift by negative numbers in C/C++.  :-(
 
-    if (us == WHITE) {
+    if (us == Color::WHITE) {
         // Pawn moves which give discovered check.  This is possible only if the
         // pawn is not on the same file as the enemy king, because we don't
         // generate captures.
@@ -519,9 +519,9 @@ MoveList generate_evasions(const Position &pos)
             // Pawn moves.  Because a blocking evasion can never be a capture, we
             // only generate pawn pushes.  As so often, the code for pawns is a bit
             // ugly, and uses separate clauses for white and black pawns. :-(
-            if (us == WHITE) {
+            if (us == Color::WHITE) {
                 // Find non-pinned pawns:
-                const Bitboard b1 = pos.pawns(WHITE) & ~pinned;
+                const Bitboard b1 = pos.pawns(Color::WHITE) & ~pinned;
 
                 {
                     // Single pawn pushes.  We don't have to AND with empty squares here,
@@ -562,7 +562,7 @@ MoveList generate_evasions(const Position &pos)
                 }
             } else { // (us == BLACK)
                 // Find non-pinned pawns:
-                const Bitboard b1 = pos.pawns(BLACK) & ~pinned;
+                const Bitboard b1 = pos.pawns(Color::BLACK) & ~pinned;
 
                 {
                     // Single pawn pushes.  We don't have to AND with empty squares here,
@@ -885,7 +885,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
         switch (type_of_piece(pc)) {
         case PAWN:
             // Pawn moves, as usual, are somewhat messy.
-            if (us == WHITE) {
+            if (us == Color::WHITE) {
                 // If the destination square is on the 8th rank, the move must be a
                 // promotion.
                 if ((square_rank(to) == RANK_8) && (!m.IsPromotion())) {
@@ -1026,8 +1026,8 @@ namespace {
 MoveList generate_white_pawn_captures(const Position &pos)
 {
     MoveList result{};
-    const Bitboard pawns = pos.pawns(WHITE);
-    const Bitboard enemyPieces = pos.pieces_of_color(BLACK);
+    const Bitboard pawns = pos.pawns(Color::WHITE);
+    const Bitboard enemyPieces = pos.pieces_of_color(Color::BLACK);
 
     {
         // Captures in the a1-h8 direction:
@@ -1107,8 +1107,8 @@ MoveList generate_white_pawn_captures(const Position &pos)
 MoveList generate_black_pawn_captures(const Position &pos)
 {
     MoveList result{};
-    const Bitboard pawns = pos.pawns(BLACK);
-    const Bitboard enemyPieces = pos.pieces_of_color(WHITE);
+    const Bitboard pawns = pos.pawns(Color::BLACK);
+    const Bitboard enemyPieces = pos.pieces_of_color(Color::WHITE);
 
     {
         // Captures in the a8-h1 direction:
@@ -1188,8 +1188,8 @@ MoveList generate_black_pawn_captures(const Position &pos)
 MoveList generate_white_pawn_noncaptures(const Position &pos)
 {
     MoveList result{};
-    const Bitboard pawns = pos.pawns(WHITE);
-    const Bitboard enemyPieces = pos.pieces_of_color(BLACK);
+    const Bitboard pawns = pos.pawns(Color::WHITE);
+    const Bitboard enemyPieces = pos.pieces_of_color(Color::BLACK);
     const Bitboard emptySquares = pos.empty_squares();
 
     {
@@ -1262,8 +1262,8 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
 MoveList generate_black_pawn_noncaptures(const Position &pos)
 {
     MoveList result{};
-    const Bitboard pawns = pos.pawns(BLACK);
-    const Bitboard enemyPieces = pos.pieces_of_color(WHITE);
+    const Bitboard pawns = pos.pawns(Color::BLACK);
+    const Bitboard enemyPieces = pos.pieces_of_color(Color::WHITE);
     const Bitboard emptySquares = pos.empty_squares();
 
     {

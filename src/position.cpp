@@ -200,9 +200,9 @@ void Position::from_fen(const std::string &fen)
     // Side to move
     i++;
     if (fen[i] == 'w') {
-        sideToMove = WHITE;
+        sideToMove = Color::WHITE;
     } else if (fen[i] == 'b') {
-        sideToMove = BLACK;
+        sideToMove = Color::BLACK;
     } else {
         std::cout << "Error in FEN at character " << i << std::endl;
         return;
@@ -222,13 +222,13 @@ void Position::from_fen(const std::string &fen)
             i++;
             break;
         } else if (fen[i] == 'K')
-            this->allow_oo(WHITE);
+            this->allow_oo(Color::WHITE);
         else if (fen[i] == 'Q')
-            this->allow_ooo(WHITE);
+            this->allow_ooo(Color::WHITE);
         else if (fen[i] == 'k')
-            this->allow_oo(BLACK);
+            this->allow_oo(Color::BLACK);
         else if (fen[i] == 'q')
-            this->allow_ooo(BLACK);
+            this->allow_ooo(Color::BLACK);
         else if (fen[i] >= 'A' && fen[i] <= 'H') {
             File kingFile{FILE_NONE};
             for (const auto square : GetAllSquaresRange() | std::views::filter([](const auto &it) {
@@ -245,10 +245,10 @@ void Position::from_fen(const std::string &fen)
             initialKFile = kingFile;
             File rookFile{File(fen[i] - 'A') + FILE_A};
             if (rookFile < initialKFile) {
-                this->allow_ooo(WHITE);
+                this->allow_ooo(Color::WHITE);
                 initialQRFile = rookFile;
             } else {
-                this->allow_oo(WHITE);
+                this->allow_oo(Color::WHITE);
                 initialKRFile = rookFile;
             }
         } else if (fen[i] >= 'a' && fen[i] <= 'h') {
@@ -267,10 +267,10 @@ void Position::from_fen(const std::string &fen)
             initialKFile = kingFile;
             File rookFile{File(fen[i] - 'a') + FILE_A};
             if (rookFile < initialKFile) {
-                this->allow_ooo(BLACK);
+                this->allow_ooo(Color::BLACK);
                 initialQRFile = rookFile;
             } else {
-                this->allow_oo(BLACK);
+                this->allow_oo(Color::BLACK);
                 initialKRFile = rookFile;
             }
         } else {
@@ -308,8 +308,8 @@ void Position::from_fen(const std::string &fen)
     materialKey = this->compute_material_key();
     mgValue = this->compute_mg_value();
     egValue = this->compute_eg_value();
-    npMaterial[WHITE] = this->compute_non_pawn_material(WHITE);
-    npMaterial[BLACK] = this->compute_non_pawn_material(BLACK);
+    npMaterial[std::to_underlying(Color::WHITE)] = this->compute_non_pawn_material(Color::WHITE);
+    npMaterial[std::to_underlying(Color::BLACK)] = this->compute_non_pawn_material(Color::BLACK);
 }
 
 /// Position::to_fen() converts the position object to a FEN string. This is
@@ -340,18 +340,18 @@ const std::string Position::to_fen() const
         result += (rank > RANK_1) ? '/' : ' ';
     }
 
-    result += (sideToMove == WHITE) ? 'w' : 'b';
+    result += (sideToMove == Color::WHITE) ? 'w' : 'b';
     result += ' ';
     if (castleRights == NO_CASTLES)
         result += '-';
     else {
-        if (this->can_castle_kingside(WHITE))
+        if (this->can_castle_kingside(Color::WHITE))
             result += 'K';
-        if (this->can_castle_queenside(WHITE))
+        if (this->can_castle_queenside(Color::WHITE))
             result += 'Q';
-        if (this->can_castle_kingside(BLACK))
+        if (this->can_castle_kingside(Color::BLACK))
             result += 'k';
-        if (this->can_castle_queenside(BLACK))
+        if (this->can_castle_queenside(Color::BLACK))
             result += 'q';
     }
 
@@ -391,7 +391,7 @@ void Position::print() const
             Square sq = make_square(file, rank);
             Piece piece = this->piece_on(sq);
             if (piece == EMPTY)
-                std::cout << ((square_color(sq) == WHITE) ? "|   " : "| . ");
+                std::cout << ((square_color(sq) == Color::WHITE) ? "|   " : "| . ");
             else
                 std::cout << pieceStrings[piece];
         }
@@ -431,17 +431,17 @@ std::unique_ptr<Position> Position::clone_flipped() const
     result->sideToMove = opposite_color(side_to_move());
 
     // Castling rights
-    if (can_castle_kingside(WHITE)) {
-        result->allow_oo(BLACK);
+    if (can_castle_kingside(Color::WHITE)) {
+        result->allow_oo(Color::BLACK);
     }
-    if (can_castle_queenside(WHITE)) {
-        result->allow_ooo(BLACK);
+    if (can_castle_queenside(Color::WHITE)) {
+        result->allow_ooo(Color::BLACK);
     }
-    if (can_castle_kingside(BLACK)) {
-        result->allow_oo(WHITE);
+    if (can_castle_kingside(Color::BLACK)) {
+        result->allow_oo(Color::WHITE);
     }
-    if (can_castle_queenside(BLACK)) {
-        result->allow_ooo(WHITE);
+    if (can_castle_queenside(Color::BLACK)) {
+        result->allow_ooo(Color::WHITE);
     }
 
     result->initialKFile = initialKFile;
@@ -474,8 +474,10 @@ std::unique_ptr<Position> Position::clone_flipped() const
     result->egValue = result->compute_eg_value();
 
     // Material
-    result->npMaterial[WHITE] = result->compute_non_pawn_material(WHITE);
-    result->npMaterial[BLACK] = result->compute_non_pawn_material(BLACK);
+    result->npMaterial[std::to_underlying(Color::WHITE)] = result->compute_non_pawn_material(
+        Color::WHITE);
+    result->npMaterial[std::to_underlying(Color::BLACK)] = result->compute_non_pawn_material(
+        Color::BLACK);
 
     assert(result->is_ok());
 
@@ -571,8 +573,8 @@ bool Position::square_is_attacked(const Square s, const Color c) const
 
 Bitboard Position::attacks_to(const Square s) const
 {
-    return (this->black_pawn_attacks(s) & this->pawns(WHITE))
-           | (this->white_pawn_attacks(s) & this->pawns(BLACK))
+    return (this->black_pawn_attacks(s) & this->pawns(Color::WHITE))
+           | (this->white_pawn_attacks(s) & this->pawns(Color::BLACK))
            | (this->knight_attacks(s) & this->pieces_of_type(KNIGHT))
            | (this->rook_attacks(s) & this->rooks_and_queens())
            | (this->bishop_attacks(s) & this->bishops_and_queens())
@@ -948,7 +950,7 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
             assert(capture != KING);
 
             // Remove captured piece:
-            clear_bit(&(byColorBB[them]), to);
+            clear_bit(&(byColorBB[std::to_underlying(them)]), to);
             clear_bit(&(byTypeBB[capture]), to);
 
             // Update incremental scores:
@@ -957,28 +959,30 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
 
             // Update material:
             if (capture != PAWN) {
-                npMaterial[them] -= piece_value_midgame(capture);
+                npMaterial[std::to_underlying(them)] -= piece_value_midgame(capture);
             }
 
             // Update material hash key:
-            materialKey ^= zobMaterial[them][capture][pieceCount[them][capture]];
+            materialKey ^= zobMaterial[std::to_underlying(them)][capture]
+                                      [pieceCount[std::to_underlying(them)][capture]];
 
             // Update piece count:
-            pieceCount[them][capture]--;
+            pieceCount[std::to_underlying(them)][capture]--;
 
             // Update piece list:
-            pieceList[them][capture][index[to]] = pieceList[them][capture][pieceCount[them][capture]];
-            index[pieceList[them][capture][index[to]]] = index[to];
+            pieceList[std::to_underlying(them)][capture][index[to]] = pieceList[std::to_underlying(
+                them)][capture][pieceCount[std::to_underlying(them)][capture]];
+            index[pieceList[std::to_underlying(them)][capture][index[to]]] = index[to];
 
             // Reset rule 50 counter:
             rule50 = 0;
         }
 
         // Move the piece:
-        clear_bit(&(byColorBB[us]), from);
+        clear_bit(&(byColorBB[std::to_underlying(us)]), from);
         clear_bit(&(byTypeBB[piece]), from);
         clear_bit(&(byTypeBB[0]), from); // HACK: byTypeBB[0] == occupied squares
-        set_bit(&(byColorBB[us]), to);
+        set_bit(&(byColorBB[std::to_underlying(us)]), to);
         set_bit(&(byTypeBB[piece]), to);
         set_bit(&(byTypeBB[0]), to); // HACK: byTypeBB[0] == occupied squares
         board[to] = board[from];
@@ -992,7 +996,7 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
 
         // If the moving piece was a king, update the king square:
         if (piece == KING) {
-            kingSquare[us] = to;
+            kingSquare[std::to_underlying(us)] = to;
         }
 
         // If the move was a double pawn push, set the en passant square.
@@ -1003,10 +1007,12 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
         }
         if (piece == PAWN) {
             if (abs(int(to) - int(from)) == 16) {
-                if ((us == WHITE
-                     && (this->white_pawn_attacks(from + SquareDelta::N) & this->pawns(BLACK)))
-                    || (us == BLACK
-                        && (this->black_pawn_attacks(from + SquareDelta::S) & this->pawns(WHITE)))) {
+                if ((us == Color::WHITE
+                     && (this->white_pawn_attacks(from + SquareDelta::N)
+                         & this->pawns(Color::BLACK)))
+                    || (us == Color::BLACK
+                        && (this->black_pawn_attacks(from + SquareDelta::S)
+                            & this->pawns(Color::WHITE)))) {
                     epSquare = Square((int(from) + int(to)) / 2);
                 }
             }
@@ -1015,7 +1021,7 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
         }
 
         // Update piece lists:
-        pieceList[us][piece][index[from]] = to;
+        pieceList[std::to_underlying(us)][piece][index[from]] = to;
         index[to] = index[from];
 
         // Update castle rights:
@@ -1088,8 +1094,8 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
     sideToMove = opposite_color(sideToMove);
     gamePly++;
 
-    mgValue += (sideToMove == WHITE) ? TempoValueMidgame : -TempoValueMidgame;
-    egValue += (sideToMove == WHITE) ? TempoValueEndgame : -TempoValueEndgame;
+    mgValue += (sideToMove == Color::WHITE) ? TempoValueMidgame : -TempoValueMidgame;
+    egValue += (sideToMove == Color::WHITE) ? TempoValueEndgame : -TempoValueEndgame;
 
     assert(this->is_ok());
 }
@@ -1128,18 +1134,18 @@ void Position::do_castle_move(const IMove &m)
     }
 
     // Remove pieces from source squares:
-    clear_bit(&(byColorBB[us]), kfrom);
+    clear_bit(&(byColorBB[std::to_underlying(us)]), kfrom);
     clear_bit(&(byTypeBB[KING]), kfrom);
     clear_bit(&(byTypeBB[0]), kfrom); // HACK: byTypeBB[0] == occupied squares
-    clear_bit(&(byColorBB[us]), rfrom);
+    clear_bit(&(byColorBB[std::to_underlying(us)]), rfrom);
     clear_bit(&(byTypeBB[ROOK]), rfrom);
     clear_bit(&(byTypeBB[0]), rfrom); // HACK: byTypeBB[0] == occupied squares
 
     // Put pieces on destination squares:
-    set_bit(&(byColorBB[us]), kto);
+    set_bit(&(byColorBB[std::to_underlying(us)]), kto);
     set_bit(&(byTypeBB[KING]), kto);
     set_bit(&(byTypeBB[0]), kto); // HACK: byTypeBB[0] == occupied squares
-    set_bit(&(byColorBB[us]), rto);
+    set_bit(&(byColorBB[std::to_underlying(us)]), rto);
     set_bit(&(byTypeBB[ROOK]), rto);
     set_bit(&(byTypeBB[0]), rto); // HACK: byTypeBB[0] == occupied squares
 
@@ -1149,11 +1155,11 @@ void Position::do_castle_move(const IMove &m)
     board[rto] = rook_of_color(us);
 
     // Update king square:
-    kingSquare[us] = kto;
+    kingSquare[std::to_underlying(us)] = kto;
 
     // Update piece lists:
-    pieceList[us][KING][index[kfrom]] = kto;
-    pieceList[us][ROOK][index[rfrom]] = rto;
+    pieceList[std::to_underlying(us)][KING][index[kfrom]] = kto;
+    pieceList[std::to_underlying(us)][ROOK][index[rfrom]] = rto;
     int tmp = index[rfrom];
     index[kto] = index[kfrom];
     index[rto] = tmp;
@@ -1214,7 +1220,7 @@ void Position::do_promotion_move(const IMove &m)
         assert(capture != KING);
 
         // Remove captured piece:
-        clear_bit(&(byColorBB[them]), to);
+        clear_bit(&(byColorBB[std::to_underlying(them)]), to);
         clear_bit(&(byTypeBB[capture]), to);
 
         // Update incremental scores:
@@ -1224,21 +1230,23 @@ void Position::do_promotion_move(const IMove &m)
         // Update material.  Because our move is a promotion, we know that the
         // captured piece is not a pawn.
         assert(capture != PAWN);
-        npMaterial[them] -= piece_value_midgame(capture);
+        npMaterial[std::to_underlying(them)] -= piece_value_midgame(capture);
 
         // Update material hash key:
-        materialKey ^= zobMaterial[them][capture][pieceCount[them][capture]];
+        materialKey ^= zobMaterial[std::to_underlying(them)][capture]
+                                  [pieceCount[std::to_underlying(them)][capture]];
 
         // Update piece count:
-        pieceCount[them][capture]--;
+        pieceCount[std::to_underlying(them)][capture]--;
 
         // Update piece list:
-        pieceList[them][capture][index[to]] = pieceList[them][capture][pieceCount[them][capture]];
-        index[pieceList[them][capture][index[to]]] = index[to];
+        pieceList[std::to_underlying(them)][capture][index[to]] = pieceList[std::to_underlying(
+            them)][capture][pieceCount[std::to_underlying(them)][capture]];
+        index[pieceList[std::to_underlying(them)][capture][index[to]]] = index[to];
     }
 
     // Remove pawn:
-    clear_bit(&(byColorBB[us]), from);
+    clear_bit(&(byColorBB[std::to_underlying(us)]), from);
     clear_bit(&(byTypeBB[PAWN]), from);
     clear_bit(&(byTypeBB[0]), from); // HACK: byTypeBB[0] == occupied squares
     board[from] = EMPTY;
@@ -1246,24 +1254,28 @@ void Position::do_promotion_move(const IMove &m)
     // Insert promoted piece:
     promotion = m.PromotionPieceType();
     assert(promotion >= KNIGHT && promotion <= QUEEN);
-    set_bit(&(byColorBB[us]), to);
+    set_bit(&(byColorBB[std::to_underlying(us)]), to);
     set_bit(&(byTypeBB[promotion]), to);
     set_bit(&(byTypeBB[0]), to); // HACK: byTypeBB[0] == occupied squares
     board[to] = piece_of_color_and_type(us, promotion);
 
     // Update material key:
-    materialKey ^= zobMaterial[us][PAWN][pieceCount[us][PAWN]];
-    materialKey ^= zobMaterial[us][promotion][pieceCount[us][promotion] + 1];
+    materialKey
+        ^= zobMaterial[std::to_underlying(us)][PAWN][pieceCount[std::to_underlying(us)][PAWN]];
+    materialKey ^= zobMaterial[std::to_underlying(us)][promotion]
+                              [pieceCount[std::to_underlying(us)][promotion] + 1];
 
     // Update piece counts:
-    pieceCount[us][PAWN]--;
-    pieceCount[us][promotion]++;
+    pieceCount[std::to_underlying(us)][PAWN]--;
+    pieceCount[std::to_underlying(us)][promotion]++;
 
     // Update piece lists:
-    pieceList[us][PAWN][index[from]] = pieceList[us][PAWN][pieceCount[us][PAWN]];
-    index[pieceList[us][PAWN][index[from]]] = index[from];
-    pieceList[us][promotion][pieceCount[us][promotion] - 1] = to;
-    index[to] = pieceCount[us][promotion] - 1;
+    pieceList[std::to_underlying(us)][PAWN][index[from]]
+        = pieceList[std::to_underlying(us)][PAWN][pieceCount[std::to_underlying(us)][PAWN]];
+    index[pieceList[std::to_underlying(us)][PAWN][index[from]]] = index[from];
+    pieceList[std::to_underlying(us)][promotion][pieceCount[std::to_underlying(us)][promotion] - 1]
+        = to;
+    index[to] = pieceCount[std::to_underlying(us)][promotion] - 1;
 
     // Update incremental scores:
     mgValue -= this->mg_pst(us, PAWN, from);
@@ -1272,7 +1284,7 @@ void Position::do_promotion_move(const IMove &m)
     egValue += this->eg_pst(us, promotion, to);
 
     // Update material:
-    npMaterial[us] += piece_value_midgame(promotion);
+    npMaterial[std::to_underlying(us)] += piece_value_midgame(promotion);
 
     // Clear the en passant square:
     if (epSquare != SQ_NONE) {
@@ -1309,7 +1321,7 @@ void Position::do_ep_move(const IMove &m)
     // Find from, to and capture squares:
     from = m.SquareFrom();
     to = m.SquareTo();
-    capsq = (us == WHITE) ? (to - SquareDelta::N) : (to - SquareDelta::S);
+    capsq = (us == Color::WHITE) ? (to - SquareDelta::N) : (to - SquareDelta::S);
 
     assert(to == epSquare);
     assert(pawn_rank(us, to) == RANK_6);
@@ -1318,34 +1330,36 @@ void Position::do_ep_move(const IMove &m)
     assert(this->piece_on(capsq) == pawn_of_color(them));
 
     // Remove captured piece:
-    clear_bit(&(byColorBB[them]), capsq);
+    clear_bit(&(byColorBB[std::to_underlying(them)]), capsq);
     clear_bit(&(byTypeBB[PAWN]), capsq);
     clear_bit(&(byTypeBB[0]), capsq); // HACK: byTypeBB[0] == occupied squares
     board[capsq] = EMPTY;
 
     // Remove moving piece from source square:
-    clear_bit(&(byColorBB[us]), from);
+    clear_bit(&(byColorBB[std::to_underlying(us)]), from);
     clear_bit(&(byTypeBB[PAWN]), from);
     clear_bit(&(byTypeBB[0]), from); // HACK: byTypeBB[0] == occupied squares
 
     // Put moving piece on destination square:
-    set_bit(&(byColorBB[us]), to);
+    set_bit(&(byColorBB[std::to_underlying(us)]), to);
     set_bit(&(byTypeBB[PAWN]), to);
     set_bit(&(byTypeBB[0]), to); // HACK: byTypeBB[0] == occupied squares
     board[to] = board[from];
     board[from] = EMPTY;
 
     // Update material hash key:
-    materialKey ^= zobMaterial[them][PAWN][pieceCount[them][PAWN]];
+    materialKey
+        ^= zobMaterial[std::to_underlying(them)][PAWN][pieceCount[std::to_underlying(them)][PAWN]];
 
     // Update piece count:
-    pieceCount[them][PAWN]--;
+    pieceCount[std::to_underlying(them)][PAWN]--;
 
     // Update piece list:
-    pieceList[us][PAWN][index[from]] = to;
+    pieceList[std::to_underlying(us)][PAWN][index[from]] = to;
     index[to] = index[from];
-    pieceList[them][PAWN][index[capsq]] = pieceList[them][PAWN][pieceCount[them][PAWN]];
-    index[pieceList[them][PAWN][index[capsq]]] = index[capsq];
+    pieceList[std::to_underlying(them)][PAWN][index[capsq]]
+        = pieceList[std::to_underlying(them)][PAWN][pieceCount[std::to_underlying(them)][PAWN]];
+    index[pieceList[std::to_underlying(them)][PAWN][index[capsq]]] = index[capsq];
 
     // Update incremental scores:
     mgValue -= this->mg_pst(them, PAWN, capsq);
@@ -1383,8 +1397,8 @@ void Position::do_null_move()
     rule50++;
     gamePly++;
 
-    mgValue += (sideToMove == WHITE) ? TempoValueMidgame : -TempoValueMidgame;
-    egValue += (sideToMove == WHITE) ? TempoValueEndgame : -TempoValueEndgame;
+    mgValue += (sideToMove == Color::WHITE) ? TempoValueMidgame : -TempoValueMidgame;
+    egValue += (sideToMove == Color::WHITE) ? TempoValueEndgame : -TempoValueEndgame;
 
     assert(this->is_ok());
 }
@@ -1418,8 +1432,8 @@ int Position::see(const Square from, const Square to) const
     Bitboard attackers{(rook_attacks_bb(to, occ) & rooks_and_queens())
                        | (bishop_attacks_bb(to, occ) & bishops_and_queens())
                        | (knight_attacks(to) & knights()) | (king_attacks(to) & kings())
-                       | (white_pawn_attacks(to) & pawns(BLACK))
-                       | (black_pawn_attacks(to) & pawns(WHITE))};
+                       | (white_pawn_attacks(to) & pawns(Color::BLACK))
+                       | (black_pawn_attacks(to) & pawns(Color::WHITE))};
     attackers &= occ;
 
     // If the opponent has no attackers, we are finished:
@@ -1515,7 +1529,7 @@ void Position::clear()
 
     lastMove.move = MoveFactory::CreateNone();
 
-    sideToMove = WHITE;
+    sideToMove = Color::WHITE;
     castleRights = NO_CASTLES;
     initialKFile = FILE_E;
     initialKRFile = FILE_H;
@@ -1545,17 +1559,18 @@ void Position::put_piece(const Piece p, const Square s)
     PieceType pt = type_of_piece(p);
 
     board[s] = p;
-    index[s] = pieceCount[c][pt];
-    pieceList[c][pt][index[s]] = s;
+    index[s] = pieceCount[std::to_underlying(c)][pt];
+    pieceList[std::to_underlying(c)][pt][index[s]] = s;
 
     set_bit(&(byTypeBB[pt]), s);
-    set_bit(&(byColorBB[c]), s);
+    set_bit(&(byColorBB[std::to_underlying(c)]), s);
     set_bit(&byTypeBB[0], s); // HACK: byTypeBB[0] contains all occupied squares.
 
-    pieceCount[c][pt]++;
+    pieceCount[std::to_underlying(c)][pt]++;
 
-    if (pt == KING)
-        kingSquare[c] = s;
+    if (pt == KING) {
+        kingSquare[std::to_underlying(c)] = s;
+    }
 }
 
 /// Position::allow_oo() gives the given side the right to castle kingside.
@@ -1563,7 +1578,7 @@ void Position::put_piece(const Piece p, const Square s)
 
 void Position::allow_oo(const Color c)
 {
-    castleRights |= static_cast<CastleRights>(1 + (c & 1));
+    castleRights |= ((c == Color::WHITE) ? CastleRights::WHITE_OO : CastleRights::BLACK_OO);
 }
 
 /// Position::allow_ooo() gives the given side the right to castle queenside.
@@ -1571,7 +1586,7 @@ void Position::allow_oo(const Color c)
 
 void Position::allow_ooo(const Color c)
 {
-    castleRights |= static_cast<CastleRights>(4 + 4 * (c & 1));
+    castleRights |= ((c == Color::WHITE) ? CastleRights::WHITE_OOO : CastleRights::BLACK_OOO);
 }
 
 /// Position::compute_material_key() computes the hash key of the position.
@@ -1587,7 +1602,7 @@ Key Position::compute_material_key() const
         for (const auto pt : GetAllPieceTypesWithoutKingRange()) {
             int count = this->piece_count(c, pt);
             for (int i = 0; i <= count; i++)
-                result ^= zobMaterial[c][pt][i];
+                result ^= zobMaterial[std::to_underlying(c)][pt][i];
         }
     }
     return result;
@@ -1615,7 +1630,8 @@ Value Position::compute_mg_value() const
             }
         }
     }
-    result += (this->side_to_move() == WHITE) ? (TempoValueMidgame / 2) : -(TempoValueMidgame / 2);
+    result += (this->side_to_move() == Color::WHITE) ? (TempoValueMidgame / 2)
+                                                     : -(TempoValueMidgame / 2);
     return result;
 }
 
@@ -1682,7 +1698,8 @@ bool Position::is_draw() const
 {
     // Draw by material?
     if (!this->pawns()
-        && this->non_pawn_material(WHITE) + this->non_pawn_material(BLACK) <= BishopValueMidgame) {
+        && this->non_pawn_material(Color::WHITE) + this->non_pawn_material(Color::BLACK)
+               <= BishopValueMidgame) {
         return true;
     }
 
@@ -1798,10 +1815,10 @@ bool Position::is_ok() const
     }
 
     // Are the king squares in the position correct?
-    if (this->piece_on(this->king_square(WHITE)) != WK) {
+    if (this->piece_on(this->king_square(Color::WHITE)) != WK) {
         return false;
     }
-    if (this->piece_on(this->king_square(BLACK)) != BK) {
+    if (this->piece_on(this->king_square(Color::BLACK)) != BK) {
         return false;
     }
 
@@ -1818,7 +1835,7 @@ bool Position::is_ok() const
         int kingCount[2] = {0, 0};
         for (const auto s : GetAllSquaresRange()) {
             if (this->type_of_piece_on(s) == KING) {
-                kingCount[this->color_of_piece_on(s)]++;
+                kingCount[std::to_underlying(this->color_of_piece_on(s))]++;
             }
         }
         if (kingCount[0] != 1 || kingCount[1] != 1) {
@@ -1844,13 +1861,14 @@ bool Position::is_ok() const
     // Bitboards OK?
     if (debugBitboards) {
         // The intersection of the white and black pieces must be empty:
-        if ((this->pieces_of_color(WHITE) & this->pieces_of_color(BLACK)) != EmptyBoardBB) {
+        if ((this->pieces_of_color(Color::WHITE) & this->pieces_of_color(Color::BLACK))
+            != EmptyBoardBB) {
             return false;
         }
 
         // The union of the white and black pieces must be equal to all
         // occupied squares:
-        if ((this->pieces_of_color(WHITE) | this->pieces_of_color(BLACK))
+        if ((this->pieces_of_color(Color::WHITE) | this->pieces_of_color(Color::BLACK))
             != this->occupied_squares()) {
             return false;
         }
@@ -1890,10 +1908,12 @@ bool Position::is_ok() const
 
     // Non-pawn material OK?
     if (debugNonPawnMaterial) {
-        if (npMaterial[WHITE] != compute_non_pawn_material(WHITE)) {
+        if (npMaterial[std::to_underlying(Color::WHITE)]
+            != compute_non_pawn_material(Color::WHITE)) {
             return false;
         }
-        if (npMaterial[BLACK] != compute_non_pawn_material(BLACK)) {
+        if (npMaterial[std::to_underlying(Color::BLACK)]
+            != compute_non_pawn_material(Color::BLACK)) {
             return false;
         }
     }
@@ -1902,7 +1922,8 @@ bool Position::is_ok() const
     if (debugPieceCounts) {
         for (const auto [c, pt] :
              std::views::cartesian_product(GetAllColorsRange(), GetAllPieceTypesRange())) {
-            if (pieceCount[c][pt] != bitCounter->count_1s(this->pieces_of_color_and_type(c, pt))) {
+            if (pieceCount[std::to_underlying(c)][pt]
+                != bitCounter->count_1s(this->pieces_of_color_and_type(c, pt))) {
                 return false;
             }
         }
@@ -1911,7 +1932,7 @@ bool Position::is_ok() const
     if (debugPieceList) {
         for (const auto [c, pt] :
              std::views::cartesian_product(GetAllColorsRange(), GetAllPieceTypesRange())) {
-            for (int i = 0; i < pieceCount[c][pt]; i++) {
+            for (int i = 0; i < pieceCount[std::to_underlying(c)][pt]; i++) {
                 if (piece_on(piece_list(c, pt, i)) != piece_of_color_and_type(c, pt)) {
                     return false;
                 }

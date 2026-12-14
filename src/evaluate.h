@@ -56,8 +56,11 @@ struct EvalInfo
     // attacked by a given color and piece type.  attackedBy[color][0] contains
     // all squares attacked by the given color.
     Bitboard attackedBy[2][8];
-    Bitboard attacked_by(Color c) const { return attackedBy[c][0]; }
-    Bitboard attacked_by(Color c, PieceType pt) const { return attackedBy[c][pt]; }
+    Bitboard attacked_by(Color c) const { return attackedBy[std::to_underlying(c)][0]; }
+    Bitboard attacked_by(Color c, PieceType pt) const
+    {
+        return attackedBy[std::to_underlying(c)][pt];
+    }
     // attackZone[color] is the zone around the enemy king which is considered
     // by the king safety evaluation.  This consists of the squares directly
     // adjacent to the king, and the three (or two, for a king on an edge file)

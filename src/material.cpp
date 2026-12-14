@@ -63,65 +63,70 @@ Key KPKPMaterialKey;
 
 void MaterialInfo::init()
 {
-    KPKMaterialKey = Position::zobMaterial[WHITE][PAWN][1];
-    KKPMaterialKey = Position::zobMaterial[BLACK][PAWN][1];
-    KBNKMaterialKey = Position::zobMaterial[WHITE][BISHOP][1]
-                      ^ Position::zobMaterial[WHITE][KNIGHT][1];
-    KKBNMaterialKey = Position::zobMaterial[BLACK][BISHOP][1]
-                      ^ Position::zobMaterial[BLACK][KNIGHT][1];
-    KRKPMaterialKey = Position::zobMaterial[WHITE][ROOK][1] ^ Position::zobMaterial[BLACK][PAWN][1];
-    KPKRMaterialKey = Position::zobMaterial[WHITE][PAWN][1] ^ Position::zobMaterial[BLACK][ROOK][1];
-    KRKBMaterialKey = Position::zobMaterial[WHITE][ROOK][1]
-                      ^ Position::zobMaterial[BLACK][BISHOP][1];
-    KBKRMaterialKey = Position::zobMaterial[WHITE][BISHOP][1]
-                      ^ Position::zobMaterial[BLACK][ROOK][1];
-    KRKNMaterialKey = Position::zobMaterial[WHITE][ROOK][1]
-                      ^ Position::zobMaterial[BLACK][KNIGHT][1];
-    KNKRMaterialKey = Position::zobMaterial[WHITE][KNIGHT][1]
-                      ^ Position::zobMaterial[BLACK][ROOK][1];
-    KQKRMaterialKey = Position::zobMaterial[WHITE][QUEEN][1]
-                      ^ Position::zobMaterial[BLACK][ROOK][1];
-    KRKQMaterialKey = Position::zobMaterial[WHITE][ROOK][1]
-                      ^ Position::zobMaterial[BLACK][QUEEN][1];
-    KRPKRMaterialKey = Position::zobMaterial[WHITE][ROOK][1] ^ Position::zobMaterial[WHITE][PAWN][1]
-                       ^ Position::zobMaterial[BLACK][ROOK][1];
-    KRKRPMaterialKey = Position::zobMaterial[WHITE][ROOK][1] ^ Position::zobMaterial[BLACK][ROOK][1]
-                       ^ Position::zobMaterial[BLACK][PAWN][1];
-    KRPPKRPMaterialKey = Position::zobMaterial[WHITE][ROOK][1]
-                         ^ Position::zobMaterial[WHITE][PAWN][1]
-                         ^ Position::zobMaterial[WHITE][PAWN][2]
-                         ^ Position::zobMaterial[BLACK][ROOK][1]
-                         ^ Position::zobMaterial[BLACK][PAWN][1];
-    KRPKRPPMaterialKey = Position::zobMaterial[WHITE][ROOK][1]
-                         ^ Position::zobMaterial[WHITE][PAWN][1]
-                         ^ Position::zobMaterial[BLACK][ROOK][1]
-                         ^ Position::zobMaterial[BLACK][PAWN][1]
-                         ^ Position::zobMaterial[BLACK][PAWN][2];
-    KNNKMaterialKey = Position::zobMaterial[WHITE][KNIGHT][1]
-                      ^ Position::zobMaterial[WHITE][KNIGHT][2];
-    KKNNMaterialKey = Position::zobMaterial[BLACK][KNIGHT][1]
-                      ^ Position::zobMaterial[BLACK][KNIGHT][2];
-    KBPKBMaterialKey = Position::zobMaterial[WHITE][BISHOP][1]
-                       ^ Position::zobMaterial[WHITE][PAWN][1]
-                       ^ Position::zobMaterial[BLACK][BISHOP][1];
-    KBKBPMaterialKey = Position::zobMaterial[WHITE][BISHOP][1]
-                       ^ Position::zobMaterial[BLACK][BISHOP][1]
-                       ^ Position::zobMaterial[BLACK][PAWN][1];
-    KBPKNMaterialKey = Position::zobMaterial[WHITE][BISHOP][1]
-                       ^ Position::zobMaterial[WHITE][PAWN][1]
-                       ^ Position::zobMaterial[BLACK][KNIGHT][1];
-    KNKBPMaterialKey = Position::zobMaterial[WHITE][KNIGHT][1]
-                       ^ Position::zobMaterial[BLACK][BISHOP][1]
-                       ^ Position::zobMaterial[BLACK][PAWN][1];
-    KNPKMaterialKey = Position::zobMaterial[WHITE][KNIGHT][1]
-                      ^ Position::zobMaterial[WHITE][PAWN][1];
-    KKNPMaterialKey = Position::zobMaterial[BLACK][KNIGHT][1]
-                      ^ Position::zobMaterial[BLACK][PAWN][1];
-    KPKPMaterialKey = Position::zobMaterial[WHITE][PAWN][1] ^ Position::zobMaterial[BLACK][PAWN][1];
-    KBBKNMaterialKey = Position::zobMaterial[WHITE][BISHOP][2]
-                       ^ Position::zobMaterial[BLACK][KNIGHT][1];
-    KNKBBMaterialKey = Position::zobMaterial[WHITE][KNIGHT][1]
-                       ^ Position::zobMaterial[BLACK][BISHOP][2];
+    KPKMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][PAWN][1];
+    KKPMaterialKey = Position::zobMaterial[std::to_underlying(Color::BLACK)][PAWN][1];
+    KBNKMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][BISHOP][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::WHITE)][KNIGHT][1];
+    KKBNMaterialKey = Position::zobMaterial[std::to_underlying(Color::BLACK)][BISHOP][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][KNIGHT][1];
+    KRKPMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][ROOK][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][PAWN][1];
+    KPKRMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][PAWN][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][ROOK][1];
+    KRKBMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][ROOK][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][BISHOP][1];
+    KBKRMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][BISHOP][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][ROOK][1];
+    KRKNMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][ROOK][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][KNIGHT][1];
+    KNKRMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][KNIGHT][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][ROOK][1];
+    KQKRMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][QUEEN][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][ROOK][1];
+    KRKQMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][ROOK][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][QUEEN][1];
+    KRPKRMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][ROOK][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::WHITE)][PAWN][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][ROOK][1];
+    KRKRPMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][ROOK][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][ROOK][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][PAWN][1];
+    KRPPKRPMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][ROOK][1]
+                         ^ Position::zobMaterial[std::to_underlying(Color::WHITE)][PAWN][1]
+                         ^ Position::zobMaterial[std::to_underlying(Color::WHITE)][PAWN][2]
+                         ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][ROOK][1]
+                         ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][PAWN][1];
+    KRPKRPPMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][ROOK][1]
+                         ^ Position::zobMaterial[std::to_underlying(Color::WHITE)][PAWN][1]
+                         ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][ROOK][1]
+                         ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][PAWN][1]
+                         ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][PAWN][2];
+    KNNKMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][KNIGHT][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::WHITE)][KNIGHT][2];
+    KKNNMaterialKey = Position::zobMaterial[std::to_underlying(Color::BLACK)][KNIGHT][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][KNIGHT][2];
+    KBPKBMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][BISHOP][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::WHITE)][PAWN][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][BISHOP][1];
+    KBKBPMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][BISHOP][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][BISHOP][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][PAWN][1];
+    KBPKNMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][BISHOP][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::WHITE)][PAWN][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][KNIGHT][1];
+    KNKBPMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][KNIGHT][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][BISHOP][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][PAWN][1];
+    KNPKMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][KNIGHT][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::WHITE)][PAWN][1];
+    KKNPMaterialKey = Position::zobMaterial[std::to_underlying(Color::BLACK)][KNIGHT][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][PAWN][1];
+    KPKPMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][PAWN][1]
+                      ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][PAWN][1];
+    KBBKNMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][BISHOP][2]
+                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][KNIGHT][1];
+    KNKBBMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][KNIGHT][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][BISHOP][2];
 }
 
 /// Constructor for the MaterialInfoTable class.
@@ -178,7 +183,8 @@ MaterialInfo *MaterialInfoTable::get_material_info(const Position &pos)
     // A special case before looking for a specialized evaluation function:
     // KNN vs K is a draw:
     if (key == KNNKMaterialKey || key == KKNNMaterialKey) {
-        mi->factor[WHITE] = mi->factor[BLACK] = 0;
+        mi->factor[std::to_underlying(Color::WHITE)] = mi->factor[std::to_underlying(Color::BLACK)]
+            = 0;
         return mi;
     }
 
@@ -226,23 +232,23 @@ MaterialInfo *MaterialInfoTable::get_material_info(const Position &pos)
     } else if (key == KNKBBMaterialKey) {
         mi->evaluationFunction = &EvaluateKNKBB;
         return mi;
-    } else if (pos.non_pawn_material(BLACK) == Value(0) && pos.pawn_count(BLACK) == 0
-               && pos.non_pawn_material(WHITE) >= RookValueEndgame) {
+    } else if (pos.non_pawn_material(Color::BLACK) == Value(0) && pos.pawn_count(Color::BLACK) == 0
+               && pos.non_pawn_material(Color::WHITE) >= RookValueEndgame) {
         mi->evaluationFunction = &EvaluateKXK;
         return mi;
-    } else if (pos.non_pawn_material(WHITE) == Value(0) && pos.pawn_count(WHITE) == 0
-               && pos.non_pawn_material(BLACK) >= RookValueEndgame) {
+    } else if (pos.non_pawn_material(Color::WHITE) == Value(0) && pos.pawn_count(Color::WHITE) == 0
+               && pos.non_pawn_material(Color::BLACK) >= RookValueEndgame) {
         mi->evaluationFunction = &EvaluateKKX;
         return mi;
     } else if (pos.pawns() == EmptyBoardBB && pos.rooks() == EmptyBoardBB
                && pos.queens() == EmptyBoardBB) {
         // Minor piece endgame with at least one minor piece per side,
         // and no pawns.
-        assert(pos.knights(WHITE) | pos.bishops(WHITE));
-        assert(pos.knights(BLACK) | pos.bishops(BLACK));
+        assert(pos.knights(Color::WHITE) | pos.bishops(Color::WHITE));
+        assert(pos.knights(Color::BLACK) | pos.bishops(Color::BLACK));
 
-        if (pos.bishop_count(WHITE) + pos.knight_count(WHITE) <= 2
-            && pos.bishop_count(BLACK) + pos.knight_count(BLACK) <= 2) {
+        if (pos.bishop_count(Color::WHITE) + pos.knight_count(Color::WHITE) <= 2
+            && pos.bishop_count(Color::BLACK) + pos.knight_count(Color::BLACK) <= 2) {
             mi->evaluationFunction = &EvaluateKmmKm;
             return mi;
         }
@@ -257,78 +263,81 @@ MaterialInfo *MaterialInfoTable::get_material_info(const Position &pos)
     // decide which one to use.
 
     if (key == KRPKRMaterialKey) {
-        mi->scalingFunction[WHITE] = &ScaleKRPKR;
+        mi->scalingFunction[std::to_underlying(Color::WHITE)] = &ScaleKRPKR;
         return mi;
     }
     if (key == KRKRPMaterialKey) {
-        mi->scalingFunction[BLACK] = &ScaleKRKRP;
+        mi->scalingFunction[std::to_underlying(Color::BLACK)] = &ScaleKRKRP;
         return mi;
     }
     if (key == KRPPKRPMaterialKey) {
-        mi->scalingFunction[WHITE] = &ScaleKRPPKRP;
+        mi->scalingFunction[std::to_underlying(Color::WHITE)] = &ScaleKRPPKRP;
         return mi;
     } else if (key == KRPKRPPMaterialKey) {
-        mi->scalingFunction[BLACK] = &ScaleKRPKRPP;
+        mi->scalingFunction[std::to_underlying(Color::BLACK)] = &ScaleKRPKRPP;
         return mi;
     }
     if (key == KBPKBMaterialKey) {
-        mi->scalingFunction[WHITE] = &ScaleKBPKB;
+        mi->scalingFunction[std::to_underlying(Color::WHITE)] = &ScaleKBPKB;
         return mi;
     }
     if (key == KBKBPMaterialKey) {
-        mi->scalingFunction[BLACK] = &ScaleKBKBP;
+        mi->scalingFunction[std::to_underlying(Color::BLACK)] = &ScaleKBKBP;
         return mi;
     }
     if (key == KBPKNMaterialKey) {
-        mi->scalingFunction[WHITE] = &ScaleKBPKN;
+        mi->scalingFunction[std::to_underlying(Color::WHITE)] = &ScaleKBPKN;
         return mi;
     }
     if (key == KNKBPMaterialKey) {
-        mi->scalingFunction[BLACK] = &ScaleKNKBP;
+        mi->scalingFunction[std::to_underlying(Color::BLACK)] = &ScaleKNKBP;
         return mi;
     }
     if (key == KNPKMaterialKey) {
-        mi->scalingFunction[WHITE] = &ScaleKNPK;
+        mi->scalingFunction[std::to_underlying(Color::WHITE)] = &ScaleKNPK;
         return mi;
     }
     if (key == KKNPMaterialKey) {
-        mi->scalingFunction[BLACK] = &ScaleKKNP;
+        mi->scalingFunction[std::to_underlying(Color::BLACK)] = &ScaleKKNP;
         return mi;
     }
 
-    if (pos.non_pawn_material(WHITE) == BishopValueMidgame && pos.bishop_count(WHITE) == 1
-        && pos.pawn_count(WHITE) >= 1)
-        mi->scalingFunction[WHITE] = &ScaleKBPK;
-    if (pos.non_pawn_material(BLACK) == BishopValueMidgame && pos.bishop_count(BLACK) == 1
-        && pos.pawn_count(BLACK) >= 1)
-        mi->scalingFunction[BLACK] = &ScaleKKBP;
+    if (pos.non_pawn_material(Color::WHITE) == BishopValueMidgame
+        && pos.bishop_count(Color::WHITE) == 1 && pos.pawn_count(Color::WHITE) >= 1)
+        mi->scalingFunction[std::to_underlying(Color::WHITE)] = &ScaleKBPK;
+    if (pos.non_pawn_material(Color::BLACK) == BishopValueMidgame
+        && pos.bishop_count(Color::BLACK) == 1 && pos.pawn_count(Color::BLACK) >= 1)
+        mi->scalingFunction[std::to_underlying(Color::BLACK)] = &ScaleKKBP;
 
-    if (pos.pawn_count(WHITE) == 0 && pos.non_pawn_material(WHITE) == QueenValueMidgame
-        && pos.queen_count(WHITE) == 1 && pos.rook_count(BLACK) == 1 && pos.pawn_count(BLACK) >= 1)
-        mi->scalingFunction[WHITE] = &ScaleKQKRP;
-    else if (pos.pawn_count(BLACK) == 0 && pos.non_pawn_material(BLACK) == QueenValueMidgame
-             && pos.queen_count(BLACK) == 1 && pos.rook_count(WHITE) == 1
-             && pos.pawn_count(WHITE) >= 1)
-        mi->scalingFunction[BLACK] = &ScaleKRPKQ;
+    if (pos.pawn_count(Color::WHITE) == 0
+        && pos.non_pawn_material(Color::WHITE) == QueenValueMidgame
+        && pos.queen_count(Color::WHITE) == 1 && pos.rook_count(Color::BLACK) == 1
+        && pos.pawn_count(Color::BLACK) >= 1)
+        mi->scalingFunction[std::to_underlying(Color::WHITE)] = &ScaleKQKRP;
+    else if (pos.pawn_count(Color::BLACK) == 0
+             && pos.non_pawn_material(Color::BLACK) == QueenValueMidgame
+             && pos.queen_count(Color::BLACK) == 1 && pos.rook_count(Color::WHITE) == 1
+             && pos.pawn_count(Color::WHITE) >= 1)
+        mi->scalingFunction[std::to_underlying(Color::BLACK)] = &ScaleKRPKQ;
 
-    if (pos.non_pawn_material(WHITE) + pos.non_pawn_material(BLACK) == Value(0)) {
-        if (pos.pawn_count(BLACK) == 0) {
-            assert(pos.pawn_count(WHITE) >= 2);
-            mi->scalingFunction[WHITE] = &ScaleKPsK;
-        } else if (pos.pawn_count(WHITE) == 0) {
-            assert(pos.pawn_count(BLACK) >= 2);
-            mi->scalingFunction[BLACK] = &ScaleKKPs;
-        } else if (pos.pawn_count(WHITE) == 1 && pos.pawn_count(BLACK) == 1) {
-            mi->scalingFunction[WHITE] = &ScaleKPKPw;
-            mi->scalingFunction[BLACK] = &ScaleKPKPb;
+    if (pos.non_pawn_material(Color::WHITE) + pos.non_pawn_material(Color::BLACK) == Value(0)) {
+        if (pos.pawn_count(Color::BLACK) == 0) {
+            assert(pos.pawn_count(Color::WHITE) >= 2);
+            mi->scalingFunction[std::to_underlying(Color::WHITE)] = &ScaleKPsK;
+        } else if (pos.pawn_count(Color::WHITE) == 0) {
+            assert(pos.pawn_count(Color::BLACK) >= 2);
+            mi->scalingFunction[std::to_underlying(Color::BLACK)] = &ScaleKKPs;
+        } else if (pos.pawn_count(Color::WHITE) == 1 && pos.pawn_count(Color::BLACK) == 1) {
+            mi->scalingFunction[std::to_underlying(Color::WHITE)] = &ScaleKPKPw;
+            mi->scalingFunction[std::to_underlying(Color::BLACK)] = &ScaleKPKPb;
         }
     }
 
     // Compute the space weight
-    if (pos.non_pawn_material(WHITE) + pos.non_pawn_material(BLACK)
+    if (pos.non_pawn_material(Color::WHITE) + pos.non_pawn_material(Color::BLACK)
         >= 2 * QueenValueMidgame + 4 * RookValueMidgame + 2 * KnightValueMidgame) {
-        int minorPieceCount = pos.knight_count(WHITE) + pos.knight_count(BLACK)
-                              + pos.bishop_count(WHITE) + pos.bishop_count(BLACK);
+        int minorPieceCount = pos.knight_count(Color::WHITE) + pos.knight_count(Color::BLACK)
+                              + pos.bishop_count(Color::WHITE) + pos.bishop_count(Color::BLACK);
         mi->spaceWeight = minorPieceCount * minorPieceCount;
     }
 
@@ -344,19 +353,19 @@ MaterialInfo *MaterialInfoTable::get_material_info(const Position &pos)
             && pos.non_pawn_material(c) - pos.non_pawn_material(opposite_color(c))
                    <= BishopValueMidgame) {
             if (pos.non_pawn_material(c) == pos.non_pawn_material(opposite_color(c)))
-                mi->factor[c] = 0;
+                mi->factor[std::to_underlying(c)] = 0;
             else if (pos.non_pawn_material(c) < RookValueMidgame)
-                mi->factor[c] = 0;
+                mi->factor[std::to_underlying(c)] = 0;
             else {
                 switch (pos.bishop_count(c)) {
                 case 2:
-                    mi->factor[c] = 32;
+                    mi->factor[std::to_underlying(c)] = 32;
                     break;
                 case 1:
-                    mi->factor[c] = 12;
+                    mi->factor[std::to_underlying(c)] = 12;
                     break;
                 case 0:
-                    mi->factor[c] = 6;
+                    mi->factor[std::to_underlying(c)] = 6;
                     break;
                 }
             }

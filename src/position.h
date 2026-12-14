@@ -421,7 +421,7 @@ inline Bitboard Position::empty_squares() const
 
 inline Bitboard Position::pieces_of_color(const Color c) const
 {
-    return byColorBB[c];
+    return byColorBB[std::to_underlying(c)];
 }
 
 inline Bitboard Position::pieces_of_type(const PieceType pt) const
@@ -526,7 +526,7 @@ inline Bitboard Position::sliders_of_color(const Color c) const
 
 inline int Position::piece_count(const Color c, const PieceType pt) const
 {
-    return pieceCount[c][pt];
+    return pieceCount[std::to_underlying(c)][pt];
 }
 
 inline int Position::pawn_count(const Color c) const
@@ -556,7 +556,7 @@ inline int Position::queen_count(const Color c) const
 
 inline Square Position::piece_list(const Color c, const PieceType pt, const int index) const
 {
-    return pieceList[c][pt][index];
+    return pieceList[std::to_underlying(c)][pt][index];
 }
 
 inline Square Position::pawn_list(const Color c, const int index) const
@@ -591,7 +591,7 @@ inline Square Position::ep_square() const
 
 inline Square Position::king_square(const Color c) const
 {
-    return kingSquare[c];
+    return kingSquare[std::to_underlying(c)];
 }
 
 inline CastleRights Position::castle_rights() const
@@ -631,12 +631,12 @@ inline Bitboard Position::pawn_attacks(const Color c, const Square s) const
 
 inline Bitboard Position::white_pawn_attacks(const Square s) const
 {
-    return this->pawn_attacks(WHITE, s);
+    return this->pawn_attacks(Color::WHITE, s);
 }
 
 inline Bitboard Position::black_pawn_attacks(const Square s) const
 {
-    return this->pawn_attacks(BLACK, s);
+    return this->pawn_attacks(Color::BLACK, s);
 }
 
 inline Bitboard Position::knight_attacks(const Square s) const
@@ -766,7 +766,7 @@ inline Value Position::eg_value() const
 
 inline Value Position::non_pawn_material(const Color c) const
 {
-    return npMaterial[c];
+    return npMaterial[std::to_underlying(c)];
 }
 
 inline Phase Position::game_phase() const
@@ -778,7 +778,7 @@ inline Phase Position::game_phase() const
     static const Value MidgameLimit = 2 * QueenValueMidgame + 2 * RookValueMidgame
                                       + 6 * BishopValueMidgame + Value(325);
     static const Value EndgameLimit = 4 * RookValueMidgame - Value(325);
-    Value npm = this->non_pawn_material(WHITE) + this->non_pawn_material(BLACK);
+    Value npm = this->non_pawn_material(Color::WHITE) + this->non_pawn_material(Color::BLACK);
 
     if (npm >= MidgameLimit) {
         return PHASE_MIDGAME;
@@ -814,8 +814,9 @@ inline int Position::rule_50_counter() const
 
 inline bool Position::opposite_colored_bishops() const
 {
-    return (bishop_count(WHITE) == 1) && (bishop_count(BLACK) == 1)
-           && (square_color(bishop_list(WHITE, 0)) != square_color(bishop_list(BLACK, 0)));
+    return (bishop_count(Color::WHITE) == 1) && (bishop_count(Color::BLACK) == 1)
+           && (square_color(bishop_list(Color::WHITE, 0))
+               != square_color(bishop_list(Color::BLACK, 0)));
 }
 
 inline bool Position::has_pawn_on_7th(const Color c) const

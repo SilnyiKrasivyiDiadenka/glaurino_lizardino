@@ -37,7 +37,7 @@ public:
              std::views::cartesian_product(GetAllColorsRange(),
                                            GetAllPieceTypesWithoutKingRange())) {
             for (const auto i : std::views::iota(0, pos.piece_count(c, pt) + 1)) {
-                result ^= zobrist_[c][pt][i];
+                result ^= zobrist_[std::to_underlying(c)][pt][i];
             }
         }
         return result;

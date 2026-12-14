@@ -41,7 +41,8 @@ public:
 
         for (const auto s : GetAllSquaresRange()) {
             if (pos.square_is_occupied(s)) {
-                result ^= zobrist_[pos.color_of_piece_on(s)][pos.type_of_piece_on(s)][s];
+                result ^= zobrist_[std::to_underlying(pos.color_of_piece_on(s))]
+                                  [pos.type_of_piece_on(s)][s];
             }
         }
 

@@ -251,7 +251,7 @@ inline Square flop_square(const Square s)
 
 inline Square relative_square(const Color c, const Square s)
 {
-    return static_cast<Square>(s ^ (c * FlipMask));
+    return static_cast<Square>(s ^ ((c == Color::WHITE) ? 0 : FlipMask));
 }
 
 inline Rank pawn_rank(const Color c, const Square s)

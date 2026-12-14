@@ -23,9 +23,8 @@
 //// Includes
 ////
 
+#include <array>
 #include <cassert>
-#include <cstdint>
-#include <ranges>
 
 namespace Glaurung {
 
@@ -33,29 +32,37 @@ namespace Glaurung {
 //// Types
 ////
 
-enum Color : std::uint8_t { WHITE, BLACK };
+enum class Color { WHITE, BLACK };
 
 ////
 //// Inline functions
 ////
 
+inline bool color_is_ok(Color c)
+{
+    return (c == Color::WHITE) || (c == Color::BLACK);
+}
+
 inline Color opposite_color(const Color c)
 {
-    assert((c == Color::WHITE) || (c == Color::BLACK));
-    return static_cast<Color>((c ^ 1) & 1);
+    assert(color_is_ok(c));
+    Color result{};
+    switch (c) {
+    case Color::WHITE:
+        result = Color::BLACK;
+        break;
+    case Color::BLACK:
+        result = Color::WHITE;
+        break;
+    }
+    return result;
 }
 
-inline auto GetAllColorsRange()
+inline const std::array<Color, 2> &GetAllColorsRange()
 {
-    return std::views::iota(0, 2)
-           | std::views::transform([](const auto &it) -> Color { return static_cast<Color>(it); });
+    static constexpr std::array<Color, 2> result{Color::WHITE, Color::BLACK};
+    return result;
 }
-
-////
-//// Prototypes
-////
-
-extern bool color_is_ok(Color c);
 
 } // namespace Glaurung
 
