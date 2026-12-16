@@ -45,11 +45,6 @@ namespace Glaurung {
 /// FEN string for the initial position:
 const std::string StartPosition = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
-/// Maximum number of plies per game (220 should be enough, because the
-/// maximum search depth is 100, and during position setup we reset the
-/// move counter for every non-reversible move):
-const int MaxGameLength = 220;
-
 ////
 //// Types
 ////
@@ -392,7 +387,7 @@ private:
     Square epSquare{};
     std::array<Square, 2> kingSquare{};
     MoveHolder lastMove;
-    std::array<Key, MaxGameLength> history{};
+    std::vector<Key> history{};
     int rule50{};
     int gamePly{};
     Value mgValue{VALUE_NONE};

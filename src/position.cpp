@@ -915,7 +915,8 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
 
     // Save the current key to the history[] array, in order to be able to
     // detect repetition draws:
-    history[gamePly] = positionHasherForHistory->ComputeHash(*this);
+    assert(history.size() == gamePly);
+    history.push_back(positionHasherForHistory->ComputeHash(*this));
 
     // Increment the 50 moves rule draw counter.  Resetting it to zero in the
     // case of non-reversible moves is taken care of later.
@@ -1365,7 +1366,8 @@ void Position::do_null_move()
 
     // Save the current key to the history[] array, in order to be able to
     // detect repetition draws:
-    history[gamePly] = positionHasherForHistory->ComputeHash(*this);
+    assert(history.size() == gamePly);
+    history.push_back(positionHasherForHistory->ComputeHash(*this));
 
     // Update the necessary information.
     sideToMove = opposite_color(sideToMove);
