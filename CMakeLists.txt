@@ -9,130 +9,130 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 include(CheckIPOSupported)
 check_ipo_supported(RESULT ipo_supported)
 if(ipo_supported)
-  set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
 endif()
 
 add_executable(
-  glaurino_lizardino
-  src/main.cpp
-  src/benchmark.h
-  src/benchmark.cpp
-  src/bitbase.h
-  src/bitbase.cpp
-  src/bitboard.h
-  src/bitboard.cpp
-  src/color.h
-  src/depth.h
-  src/direction.h
-  src/endgame.h
-  src/endgame.cpp
-  src/evaluate.h
-  src/evaluate.cpp
-  src/main.cpp
-  src/misc.h
-  src/misc.cpp
-  src/movegen.h
-  src/movegen.cpp
-  src/movepick.h
-  src/movepick.cpp
-  src/pawns.h
-  src/pawns.cpp
-  src/phase.h
-  src/piece.h
-  src/piece.cpp
-  src/position.h
-  src/position.cpp
-  src/psqtab.h
-  src/san.h
-  src/san.cpp
-  src/scale.h
-  src/search.h
-  src/search.cpp
-  src/square.h
-  src/square.cpp
-  src/thread.h
-  src/types.h
-  src/uci.h
-  src/uci.cpp
-  src/ucioption.h
-  src/ucioption.cpp
-  src/value.h
-  src/value.cpp
-  src/glaurino_lizardino/book/ibook.h
-  src/glaurino_lizardino/book/bookfactory.h
-  src/glaurino_lizardino/book/bookfactory.cpp
-  src/glaurino_lizardino/book/impl/polyglotbase.hpp
-  src/glaurino_lizardino/book/impl/bookpolyglot.hpp
-  src/glaurino_lizardino/book/impl/bookpolyglotinmemory.hpp
-  src/glaurino_lizardino/genrand/igenrand.h
-  src/glaurino_lizardino/genrand/genrandfactory.h
-  src/glaurino_lizardino/genrand/genrandfactory.cpp
-  src/glaurino_lizardino/genrand/impl/genrandstd.hpp
-  src/glaurino_lizardino/genrand/impl/genrandpolyglotzobrist.hpp
-  src/glaurino_lizardino/materialinfo/imaterialinfo.h
-  src/glaurino_lizardino/materialinfo/materialinfofactory.h
-  src/glaurino_lizardino/materialinfo/materialinfofactory.cpp
-  src/glaurino_lizardino/materialinfo/impl/materialinfo.hpp
-  src/glaurino_lizardino/materialinfotable/imaterialinfotable.h
-  src/glaurino_lizardino/materialinfotable/materialinfotablefactory.h
-  src/glaurino_lizardino/materialinfotable/materialinfotablefactory.cpp
-  src/glaurino_lizardino/materialinfotable/impl/materialinfotable.hpp
-  src/glaurino_lizardino/move/imove.h
-  src/glaurino_lizardino/move/movefactory.h
-  src/glaurino_lizardino/move/movefactory.cpp
-  src/glaurino_lizardino/move/impl/move.hpp
-  src/glaurino_lizardino/move/impl/movestructured.hpp
-  src/glaurino_lizardino/popbit/ipopbit.h
-  src/glaurino_lizardino/popbit/popbitfactory.h
-  src/glaurino_lizardino/popbit/popbitfactory.cpp
-  src/glaurino_lizardino/popbit/impl/popbitfoldedbitscan.hpp
-  src/glaurino_lizardino/popbit/impl/popbitplainbitscan.hpp
-  src/glaurino_lizardino/popbit/impl/popbitstd.hpp
-  src/glaurino_lizardino/popcount/ipopcount.h
-  src/glaurino_lizardino/popcount/popcountfactory.h
-  src/glaurino_lizardino/popcount/popcountfactory.cpp
-  src/glaurino_lizardino/popcount/impl/popcountloop.hpp
-  src/glaurino_lizardino/popcount/impl/popcountstd.hpp
-  src/glaurino_lizardino/popcount/impl/popcountswar32.hpp
-  src/glaurino_lizardino/popcount/impl/popcountswar64.hpp
-  src/glaurino_lizardino/positionhash/ipositionhash.h
-  src/glaurino_lizardino/positionhash/positionhashfactory.h
-  src/glaurino_lizardino/positionhash/positionhashfactory.cpp
-  src/glaurino_lizardino/positionhash/impl/positionhashzobrist.hpp
-  src/glaurino_lizardino/positionhash/impl/positionhashpolyglotzobrist.hpp
-  src/glaurino_lizardino/positionhash/impl/positionhashpawnsset.hpp
-  src/glaurino_lizardino/searchmovestatistics/isearchmovestatistics.h
-  src/glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.h
-  src/glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.cpp
-  src/glaurino_lizardino/searchmovestatistics/impl/searchmovestatistics.hpp
-  src/glaurino_lizardino/searchmovestatistics/impl/searchmovestatisticsthreadsafe.hpp
-  src/glaurino_lizardino/transpositiontable/itranspositiontable.h
-  src/glaurino_lizardino/transpositiontable/transpositiontablefactory.h
-  src/glaurino_lizardino/transpositiontable/transpositiontablefactory.cpp
-  src/glaurino_lizardino/transpositiontable/impl/transpositiontableproxythreadsafe.hpp
-  src/glaurino_lizardino/transpositiontable/impl/transpositiontable.hpp
-  src/glaurino_lizardino/transpositiontable/impl/transpositiontablesafer.hpp
-  src/glaurino_lizardino/transpositiontable/impl/transpositiontablemap.hpp
-  src/glaurino_lizardino/transpositiontable/impl/transpositiontablenull.hpp
-  src/glaurino_lizardino/transpositiontable/impl/ttentry/ittentry.h
-  src/glaurino_lizardino/transpositiontable/impl/ttentry/ttentryfactory.h
-  src/glaurino_lizardino/transpositiontable/impl/ttentry/ttentryfactory.cpp
-  src/glaurino_lizardino/transpositiontable/impl/ttentry/impl/ttentry.hpp
-  src/glaurino_lizardino/transpositiontable/impl/ttentry/impl/ttentrycsum.hpp
-  src/uci/iuci.hpp)
+    glaurino_lizardino
+    src/main.cpp
+    src/benchmark.h
+    src/benchmark.cpp
+    src/bitbase.h
+    src/bitbase.cpp
+    src/bitboard.h
+    src/bitboard.cpp
+    src/color.h
+    src/depth.h
+    src/direction.h
+    src/endgame.h
+    src/endgame.cpp
+    src/evaluate.h
+    src/evaluate.cpp
+    src/main.cpp
+    src/misc.h
+    src/misc.cpp
+    src/movegen.h
+    src/movegen.cpp
+    src/movepick.h
+    src/movepick.cpp
+    src/pawns.h
+    src/pawns.cpp
+    src/phase.h
+    src/piece.h
+    src/piece.cpp
+    src/position.h
+    src/position.cpp
+    src/psqtab.h
+    src/san.h
+    src/san.cpp
+    src/scale.h
+    src/search.h
+    src/search.cpp
+    src/square.h
+    src/square.cpp
+    src/thread.h
+    src/types.h
+    src/uci.h
+    src/uci.cpp
+    src/ucioption.h
+    src/ucioption.cpp
+    src/value.h
+    src/value.cpp
+    src/glaurino_lizardino/book/ibook.h
+    src/glaurino_lizardino/book/bookfactory.h
+    src/glaurino_lizardino/book/bookfactory.cpp
+    src/glaurino_lizardino/book/impl/polyglotbase.hpp
+    src/glaurino_lizardino/book/impl/bookpolyglot.hpp
+    src/glaurino_lizardino/book/impl/bookpolyglotinmemory.hpp
+    src/glaurino_lizardino/genrand/igenrand.h
+    src/glaurino_lizardino/genrand/genrandfactory.h
+    src/glaurino_lizardino/genrand/genrandfactory.cpp
+    src/glaurino_lizardino/genrand/impl/genrandstd.hpp
+    src/glaurino_lizardino/genrand/impl/genrandpolyglotzobrist.hpp
+    src/glaurino_lizardino/materialinfo/imaterialinfo.h
+    src/glaurino_lizardino/materialinfo/materialinfofactory.h
+    src/glaurino_lizardino/materialinfo/materialinfofactory.cpp
+    src/glaurino_lizardino/materialinfo/impl/materialinfo.hpp
+    src/glaurino_lizardino/materialinfotable/imaterialinfotable.h
+    src/glaurino_lizardino/materialinfotable/materialinfotablefactory.h
+    src/glaurino_lizardino/materialinfotable/materialinfotablefactory.cpp
+    src/glaurino_lizardino/materialinfotable/impl/materialinfotable.hpp
+    src/glaurino_lizardino/move/imove.h
+    src/glaurino_lizardino/move/movefactory.h
+    src/glaurino_lizardino/move/movefactory.cpp
+    src/glaurino_lizardino/move/impl/move.hpp
+    src/glaurino_lizardino/move/impl/movestructured.hpp
+    src/glaurino_lizardino/popbit/ipopbit.h
+    src/glaurino_lizardino/popbit/popbitfactory.h
+    src/glaurino_lizardino/popbit/popbitfactory.cpp
+    src/glaurino_lizardino/popbit/impl/popbitfoldedbitscan.hpp
+    src/glaurino_lizardino/popbit/impl/popbitplainbitscan.hpp
+    src/glaurino_lizardino/popbit/impl/popbitstd.hpp
+    src/glaurino_lizardino/popcount/ipopcount.h
+    src/glaurino_lizardino/popcount/popcountfactory.h
+    src/glaurino_lizardino/popcount/popcountfactory.cpp
+    src/glaurino_lizardino/popcount/impl/popcountloop.hpp
+    src/glaurino_lizardino/popcount/impl/popcountstd.hpp
+    src/glaurino_lizardino/popcount/impl/popcountswar32.hpp
+    src/glaurino_lizardino/popcount/impl/popcountswar64.hpp
+    src/glaurino_lizardino/positionhash/ipositionhash.h
+    src/glaurino_lizardino/positionhash/positionhashfactory.h
+    src/glaurino_lizardino/positionhash/positionhashfactory.cpp
+    src/glaurino_lizardino/positionhash/impl/positionhashzobrist.hpp
+    src/glaurino_lizardino/positionhash/impl/positionhashpolyglotzobrist.hpp
+    src/glaurino_lizardino/positionhash/impl/positionhashpawnsset.hpp
+    src/glaurino_lizardino/searchmovestatistics/isearchmovestatistics.h
+    src/glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.h
+    src/glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.cpp
+    src/glaurino_lizardino/searchmovestatistics/impl/searchmovestatistics.hpp
+    src/glaurino_lizardino/searchmovestatistics/impl/searchmovestatisticsthreadsafe.hpp
+    src/glaurino_lizardino/transpositiontable/itranspositiontable.h
+    src/glaurino_lizardino/transpositiontable/transpositiontablefactory.h
+    src/glaurino_lizardino/transpositiontable/transpositiontablefactory.cpp
+    src/glaurino_lizardino/transpositiontable/impl/transpositiontableproxythreadsafe.hpp
+    src/glaurino_lizardino/transpositiontable/impl/transpositiontable.hpp
+    src/glaurino_lizardino/transpositiontable/impl/transpositiontablesafer.hpp
+    src/glaurino_lizardino/transpositiontable/impl/transpositiontablemap.hpp
+    src/glaurino_lizardino/transpositiontable/impl/transpositiontablenull.hpp
+    src/glaurino_lizardino/transpositiontable/impl/ttentry/ittentry.h
+    src/glaurino_lizardino/transpositiontable/impl/ttentry/ttentryfactory.h
+    src/glaurino_lizardino/transpositiontable/impl/ttentry/ttentryfactory.cpp
+    src/glaurino_lizardino/transpositiontable/impl/ttentry/impl/ttentry.hpp
+    src/glaurino_lizardino/transpositiontable/impl/ttentry/impl/ttentrycsum.hpp
+    src/uci/iuci.hpp)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-  if(MINGW OR WIN32)
-    target_link_options(glaurino_lizardino PRIVATE $<$<CONFIG:Release>:-static>)
-  elseif(UNIX AND NOT APPLE)
-    target_link_options(
-      glaurino_lizardino PRIVATE $<$<CONFIG:Release>:-static-libgcc>
-      $<$<CONFIG:Release>:-static-libstdc++>)
-  endif()
+    if(MINGW OR WIN32)
+        target_link_options(glaurino_lizardino PRIVATE $<$<CONFIG:Release>:-static>)
+    elseif(UNIX AND NOT APPLE)
+        target_link_options(
+            glaurino_lizardino PRIVATE $<$<CONFIG:Release>:-static-libgcc>
+            $<$<CONFIG:Release>:-static-libstdc++>)
+    endif()
 endif()
 
 include(GNUInstallDirs)
 install(
-  TARGETS glaurino_lizardino
-  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    TARGETS glaurino_lizardino
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
