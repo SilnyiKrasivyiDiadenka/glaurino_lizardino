@@ -123,9 +123,11 @@ void MaterialInfo::init()
                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][PAWN][1];
     KPKPMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][PAWN][1]
                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][PAWN][1];
-    KBBKNMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][BISHOP][2]
+    KBBKNMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][BISHOP][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::WHITE)][BISHOP][2]
                        ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][KNIGHT][1];
     KNKBBMaterialKey = Position::zobMaterial[std::to_underlying(Color::WHITE)][KNIGHT][1]
+                       ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][BISHOP][1]
                        ^ Position::zobMaterial[std::to_underlying(Color::BLACK)][BISHOP][2];
 }
 
