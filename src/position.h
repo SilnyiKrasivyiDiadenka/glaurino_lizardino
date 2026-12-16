@@ -126,6 +126,23 @@ class Position
     friend class MaterialInfo;
 
 public:
+    struct materialKey
+    {
+        std::uint8_t whitePawnsCount{0};
+        std::uint8_t whiteKnightsCount{0};
+        std::uint8_t whiteBishopsCount{0};
+        std::uint8_t whiteRooksCount{0};
+        std::uint8_t whiteQueensCount{0};
+        std::uint8_t blackPawnsCount{0};
+        std::uint8_t blackKnightsCount{0};
+        std::uint8_t blackBishopsCount{0};
+        std::uint8_t blackRooksCount{0};
+        std::uint8_t blackQueensCount{0};
+
+        auto operator<=>(const materialKey &other) const = default;
+        bool operator==(const materialKey &other) const = default;
+    };
+
     // Constructors
     Position() = default;
     Position(const Position &pos) = default;
@@ -270,8 +287,8 @@ public:
     int see(const Square from, const Square to) const;
     int see(const IMove &m) const;
 
-    // Accessing hash keys
-    Key get_material_key() const;
+    // Accessing material key
+    materialKey get_material_key() const;
 
     // Incremental evaluation
     Value mg_value() const;
@@ -300,7 +317,6 @@ public:
     bool is_ok() const;
 
     // Static member functions:
-    static void init_zobrist();
     static void init_piece_square_tables();
 
 private:
@@ -315,10 +331,6 @@ private:
     void do_promotion_move(const IMove &m);
     void do_ep_move(const IMove &m);
     void find_checkers();
-
-    // Computing hash keys from scratch (for initialization and debugging)
-    Key compute_material_key() const;
-
     // Computing incremental evaluation scores and material counts
     Value mg_pst(const Color c, const PieceType pt, const Square s) const;
     Value eg_pst(const Color c, const PieceType pt, const Square s) const;
@@ -350,7 +362,6 @@ private:
     Square epSquare{};
     std::array<Square, 2> kingSquare{};
     MoveHolder lastMove;
-    Key materialKey{};
     std::array<Key, MaxGameLength> history{};
     int rule50{};
     int gamePly{};
@@ -360,7 +371,6 @@ private:
 
     // Static variables
     static CastleRights castleRightsMask[64];
-    static Key zobMaterial[2][8][16];
     static Value MgPieceSquareTable[16][64];
     static Value EgPieceSquareTable[16][64];
 };
@@ -737,11 +747,6 @@ inline bool Position::file_is_half_open(const Color c, const File f) const
 inline bool Position::square_is_weak(const Square s, const Color c) const
 {
     return !(this->pawns(c) & outpost_mask(opposite_color(c), s));
-}
-
-inline Key Position::get_material_key() const
-{
-    return materialKey;
 }
 
 inline Value Position::mg_pst(const Color c, const PieceType pt, const Square s) const

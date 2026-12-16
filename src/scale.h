@@ -32,12 +32,11 @@ namespace Glaurung {
 //// Types
 ////
 
-enum ScaleFactor : std::int32_t {
-    SCALE_FACTOR_ZERO = 0,
-    SCALE_FACTOR_NORMAL = 64,
-    SCALE_FACTOR_MAX = 128,
-    SCALE_FACTOR_NONE = 255
-};
+typedef std::int32_t ScaleFactor;
+inline constexpr ScaleFactor SCALE_FACTOR_ZERO{0};
+inline constexpr ScaleFactor SCALE_FACTOR_NORMAL{64};
+inline constexpr ScaleFactor SCALE_FACTOR_MAX{128};
+inline constexpr ScaleFactor SCALE_FACTOR_NONE{255};
 
 ////
 //// Inline functions

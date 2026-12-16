@@ -29,8 +29,6 @@ add_executable(
   src/evaluate.h
   src/evaluate.cpp
   src/main.cpp
-  src/material.h
-  src/material.cpp
   src/misc.h
   src/misc.cpp
   src/movegen.h
@@ -71,6 +69,14 @@ add_executable(
   src/glaurino_lizardino/genrand/genrandfactory.cpp
   src/glaurino_lizardino/genrand/impl/genrandstd.hpp
   src/glaurino_lizardino/genrand/impl/genrandpolyglotzobrist.hpp
+  src/glaurino_lizardino/materialinfo/imaterialinfo.h
+  src/glaurino_lizardino/materialinfo/materialinfofactory.h
+  src/glaurino_lizardino/materialinfo/materialinfofactory.cpp
+  src/glaurino_lizardino/materialinfo/impl/materialinfo.hpp
+  src/glaurino_lizardino/materialinfotable/imaterialinfotable.h
+  src/glaurino_lizardino/materialinfotable/materialinfotablefactory.h
+  src/glaurino_lizardino/materialinfotable/materialinfotablefactory.cpp
+  src/glaurino_lizardino/materialinfotable/impl/materialinfotable.hpp
   src/glaurino_lizardino/move/imove.h
   src/glaurino_lizardino/move/movefactory.h
   src/glaurino_lizardino/move/movefactory.cpp
@@ -95,7 +101,6 @@ add_executable(
   src/glaurino_lizardino/positionhash/impl/positionhashzobrist.hpp
   src/glaurino_lizardino/positionhash/impl/positionhashpolyglotzobrist.hpp
   src/glaurino_lizardino/positionhash/impl/positionhashpawnsset.hpp
-  src/glaurino_lizardino/positionhash/impl/positionhashmaterialcounts.hpp
   src/glaurino_lizardino/searchmovestatistics/isearchmovestatistics.h
   src/glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.h
   src/glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.cpp

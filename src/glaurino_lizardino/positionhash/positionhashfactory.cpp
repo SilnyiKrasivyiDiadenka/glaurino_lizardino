@@ -19,7 +19,6 @@
 */
 
 #include "positionhashfactory.h"
-#include "impl/positionhashmaterialcounts.hpp"
 #include "impl/positionhashpawnsset.hpp"
 #include "impl/positionhashpolyglotzobrist.hpp"
 #include "impl/positionhashzobrist.hpp"
@@ -35,8 +34,6 @@ std::unique_ptr<IPositionHash> PositionHashFactory::Create(const PositionHashFac
         return std::unique_ptr<IPositionHash>(new PositionHashZobrist());
     case IMPL::G22_PAWNS_SET:
         return std::unique_ptr<IPositionHash>(new PositionHashPawnsSet());
-    case IMPL::G22_MATERIAL_COUNTS:
-        return std::unique_ptr<IPositionHash>(new PositionHashMaterialCounts());
     }
     return nullptr;
 }

@@ -23,8 +23,8 @@
 //// Includes
 ////
 
+#include "glaurino_lizardino/materialinfo/imaterialinfo.h"
 #include "glaurino_lizardino/move/movefactory.h"
-#include "material.h"
 #include "pawns.h"
 #include "position.h"
 
@@ -49,7 +49,7 @@ struct EvalInfo
     Value egValue{VALUE_NONE};
 
     // Pointers to material and pawn hash table entries:
-    MaterialInfo *mi;
+    IMaterialInfo *mi;
     PawnInfo *pi;
 
     // attackedBy[color][piece type] is a bitboard representing all squares

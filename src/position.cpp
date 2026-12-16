@@ -48,8 +48,6 @@ auto positionHasherForHistory = PositionHashFactory::Create(PositionHashFactory:
 
 CastleRights Position::castleRightsMask[64];
 
-Key Position::zobMaterial[2][8][16];
-
 Value Position::MgPieceSquareTable[16][64];
 Value Position::EgPieceSquareTable[16][64];
 
@@ -305,7 +303,6 @@ void Position::from_fen(const std::string &fen)
 
     this->find_checkers();
 
-    materialKey = this->compute_material_key();
     mgValue = this->compute_mg_value();
     egValue = this->compute_eg_value();
     npMaterial[std::to_underlying(Color::WHITE)] = this->compute_non_pawn_material(Color::WHITE);
@@ -465,9 +462,6 @@ std::unique_ptr<Position> Position::clone_flipped() const
 
     // Checkers
     result->find_checkers();
-
-    // Hash keys
-    result->materialKey = result->compute_material_key();
 
     // Incremental scores
     result->mgValue = result->compute_mg_value();
@@ -962,10 +956,6 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
                 npMaterial[std::to_underlying(them)] -= piece_value_midgame(capture);
             }
 
-            // Update material hash key:
-            materialKey ^= zobMaterial[std::to_underlying(them)][capture]
-                                      [pieceCount[std::to_underlying(them)][capture]];
-
             // Update piece count:
             pieceCount[std::to_underlying(them)][capture]--;
 
@@ -1232,10 +1222,6 @@ void Position::do_promotion_move(const IMove &m)
         assert(capture != PAWN);
         npMaterial[std::to_underlying(them)] -= piece_value_midgame(capture);
 
-        // Update material hash key:
-        materialKey ^= zobMaterial[std::to_underlying(them)][capture]
-                                  [pieceCount[std::to_underlying(them)][capture]];
-
         // Update piece count:
         pieceCount[std::to_underlying(them)][capture]--;
 
@@ -1258,12 +1244,6 @@ void Position::do_promotion_move(const IMove &m)
     set_bit(&(byTypeBB[promotion]), to);
     set_bit(&(byTypeBB[0]), to); // HACK: byTypeBB[0] == occupied squares
     board[to] = piece_of_color_and_type(us, promotion);
-
-    // Update material key:
-    materialKey
-        ^= zobMaterial[std::to_underlying(us)][PAWN][pieceCount[std::to_underlying(us)][PAWN]];
-    materialKey ^= zobMaterial[std::to_underlying(us)][promotion]
-                              [pieceCount[std::to_underlying(us)][promotion] + 1];
 
     // Update piece counts:
     pieceCount[std::to_underlying(us)][PAWN]--;
@@ -1346,10 +1326,6 @@ void Position::do_ep_move(const IMove &m)
     set_bit(&(byTypeBB[0]), to); // HACK: byTypeBB[0] == occupied squares
     board[to] = board[from];
     board[from] = EMPTY;
-
-    // Update material hash key:
-    materialKey
-        ^= zobMaterial[std::to_underlying(them)][PAWN][pieceCount[std::to_underlying(them)][PAWN]];
 
     // Update piece count:
     pieceCount[std::to_underlying(them)][PAWN]--;
@@ -1589,22 +1565,20 @@ void Position::allow_ooo(const Color c)
     castleRights |= ((c == Color::WHITE) ? CastleRights::WHITE_OOO : CastleRights::BLACK_OOO);
 }
 
-/// Position::compute_material_key() computes the hash key of the position.
-/// The hash key is usually updated incrementally as moves are made and unmade,
-/// the compute_material_key() function is only used when a new position is set
-/// up, and to verify the correctness of the material hash key when running in
-/// debug mode.
-
-Key Position::compute_material_key() const
+Position::materialKey Position::get_material_key() const
 {
-    Key result = Key(0ULL);
-    for (const auto c : GetAllColorsRange()) {
-        for (const auto pt : GetAllPieceTypesWithoutKingRange()) {
-            int count = this->piece_count(c, pt);
-            for (int i = 0; i <= count; i++)
-                result ^= zobMaterial[std::to_underlying(c)][pt][i];
-        }
-    }
+    Position::materialKey result{
+        .whitePawnsCount = static_cast<std::uint8_t>(piece_count(Color::WHITE, PAWN)),
+        .whiteKnightsCount = static_cast<std::uint8_t>(piece_count(Color::WHITE, KNIGHT)),
+        .whiteBishopsCount = static_cast<std::uint8_t>(piece_count(Color::WHITE, BISHOP)),
+        .whiteRooksCount = static_cast<std::uint8_t>(piece_count(Color::WHITE, ROOK)),
+        .whiteQueensCount = static_cast<std::uint8_t>(piece_count(Color::WHITE, QUEEN)),
+        .blackPawnsCount = static_cast<std::uint8_t>(piece_count(Color::BLACK, PAWN)),
+        .blackKnightsCount = static_cast<std::uint8_t>(piece_count(Color::BLACK, KNIGHT)),
+        .blackBishopsCount = static_cast<std::uint8_t>(piece_count(Color::BLACK, BISHOP)),
+        .blackRooksCount = static_cast<std::uint8_t>(piece_count(Color::BLACK, ROOK)),
+        .blackQueensCount = static_cast<std::uint8_t>(piece_count(Color::BLACK, QUEEN)),
+    };
     return result;
 }
 
@@ -1753,23 +1727,6 @@ bool Position::has_mate_threat(const Color c) const
     return result;
 }
 
-/// Position::init_zobrist() is a static member function which initializes the
-/// various arrays used to compute hash keys.
-
-void Position::init_zobrist()
-{
-    for (int i = 0; i < 2; i++) {
-        for (int j = 0; j < 8; j++) {
-            for (int k = 0; k < 16; k++) {
-                zobMaterial[i][j][k] = (k > 0) ? Key(genRand->genrand_uint64()) : Key(0LL);
-            }
-        }
-    }
-
-    for (int i = 0; i < 16; i++)
-        zobMaterial[0][KING][i] = zobMaterial[1][KING][i] = Key(0ULL);
-}
-
 /// Position::init_piece_square_tables() initializes the piece square tables.
 /// This is a two-step operation:  First, the white halves of the tables are
 /// copied from the MgPST[][] and EgPST[][] arrays, with a small random number
@@ -1803,7 +1760,6 @@ bool Position::is_ok() const
     static const bool debugKingCount = false;
     static const bool debugKingCapture = false;
     static const bool debugCheckerCount = false;
-    static const bool debugMaterialKey = false;
     static const bool debugIncrementalEval = false;
     static const bool debugNonPawnMaterial = false;
     static const bool debugPieceCounts = false;
@@ -1889,11 +1845,6 @@ bool Position::is_ok() const
         if (pawn_rank(this->side_to_move(), this->ep_square()) != RANK_6) {
             return false;
         }
-    }
-
-    // Material hash key OK?
-    if (debugMaterialKey && materialKey != this->compute_material_key()) {
-        return false;
     }
 
     // Incremental eval OK?

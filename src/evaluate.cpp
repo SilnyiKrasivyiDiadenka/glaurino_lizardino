@@ -21,16 +21,17 @@
 ////
 
 #include "evaluate.h"
+#include "glaurino_lizardino/materialinfotable/materialinfotablefactory.h"
 #include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "glaurino_lizardino/popcount/popcountfactory.h"
-#include "material.h"
 #include "pawns.h"
 #include "scale.h"
 #include "thread.h"
 #include "ucioption.h"
 #include <algorithm>
+#include <array>
 #include <cassert>
-#include <cstring>
+#include <vector>
 
 namespace Glaurung {
 
@@ -292,12 +293,16 @@ const int InitKingDanger[64] = {
 Value SafetyTable[100];
 
 // Pawn and material hash tables, indexed by the current thread id:
-PawnInfoTable *PawnTable[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-MaterialInfoTable *MaterialTable[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+std::array<PawnInfoTable *, THREAD_MAX> PawnTable{[]() {
+    std::array<PawnInfoTable *, THREAD_MAX> result{};
+    std::ranges::for_each(result, [](auto &it) { it = nullptr; });
+    return result;
+}()};
 
-// Sizes of pawn and material hash tables:
+std::vector<std::unique_ptr<IMaterialInfoTable>> MaterialTable{};
+
+// Size of pawn hash table:
 const int PawnTableSize = 16384;
-const int MaterialTableSize = 1024;
 
 // Array which gives the number of nonzero bits in an 8-bit integer:
 uint8_t BitCount8Bit[256];
@@ -334,8 +339,7 @@ void init_safety();
 
 Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
 {
-    std::array<ScaleFactor, 2> factor = {ScaleFactor::SCALE_FACTOR_NORMAL,
-                                         ScaleFactor::SCALE_FACTOR_NORMAL};
+    std::array<ScaleFactor, 2> factor = {SCALE_FACTOR_NORMAL, SCALE_FACTOR_NORMAL};
     ei = {};
 
     assert(pos.is_ok());
@@ -349,7 +353,7 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
     ei.egValue = pos.eg_value();
 
     // Probe the material hash table:
-    ei.mi = MaterialTable[threadID]->get_material_info(pos);
+    ei.mi = &(MaterialTable[threadID]->get_material_info(pos));
     ei.mgValue += ei.mi->mg_value();
     ei.egValue += ei.mi->eg_value();
 
@@ -560,24 +564,27 @@ void init_eval(int threads)
     assert(threads <= THREAD_MAX);
 
     for (int i = 0; i < threads; i++) {
-        if (PawnTable[i] == NULL)
+        if (PawnTable[i] == nullptr) {
             PawnTable[i] = new PawnInfoTable(PawnTableSize);
-        if (MaterialTable[i] == NULL)
-            MaterialTable[i] = new MaterialInfoTable(MaterialTableSize);
+        }
     }
     for (int i = threads; i < THREAD_MAX; i++) {
-        if (PawnTable[i] != NULL) {
+        if (PawnTable[i] != nullptr) {
             delete PawnTable[i];
-            PawnTable[i] = NULL;
-        }
-        if (MaterialTable[i] != NULL) {
-            delete MaterialTable[i];
-            MaterialTable[i] = NULL;
+            PawnTable[i] = nullptr;
         }
     }
 
-    for (Bitboard b = 0ULL; b < 256ULL; b++)
+    if (MaterialTable.size() > threads) {
+        MaterialTable.resize(threads);
+    }
+    while (MaterialTable.size() < threads) {
+        MaterialTable.push_back(MaterialInfoTableFactory::Create());
+    }
+
+    for (Bitboard b = 0ULL; b < 256ULL; b++) {
         BitCount8Bit[b] = bitCounter->count_1s(b);
+    }
 }
 
 /// quit_eval() releases heap-allocated memory at program termination.
@@ -586,7 +593,6 @@ void quit_eval()
 {
     for (int i = 0; i < THREAD_MAX; i++) {
         delete PawnTable[i];
-        delete MaterialTable[i];
     }
 }
 

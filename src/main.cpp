@@ -24,7 +24,6 @@
 #include "bitboard.h"
 #include "endgame.h"
 #include "evaluate.h"
-#include "material.h"
 #include "misc.h"
 #include "position.h"
 #include "search.h"
@@ -48,9 +47,7 @@ int main(int argc, char *argv[])
 
     init_bitboards();
     init_uci_options();
-    Position::init_zobrist();
     Position::init_piece_square_tables();
-    MaterialInfo::init();
     init_eval(1);
     init_bitbases();
     init_threads();
