@@ -26,8 +26,8 @@
 #include "depth.h"
 #include "glaurino_lizardino/book/ibook.h"
 #include "glaurino_lizardino/move/movefactory.h"
+#include "glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.h"
 #include "glaurino_lizardino/transpositiontable/itranspositiontable.h"
-#include "history.h"
 #include "position.h"
 #include "value.h"
 #include <mutex>
@@ -101,7 +101,7 @@ extern int ActiveThreads;
 extern std::mutex SMPLock;
 
 // Perhaps better to make H local, and pass as parameter to MovePicker?
-extern History H;
+inline std::unique_ptr<ISearchMoveStatistics> H{SearchMoveStatisticsFactory::Create()};
 
 extern std::unique_ptr<IBook> OpeningBook;
 

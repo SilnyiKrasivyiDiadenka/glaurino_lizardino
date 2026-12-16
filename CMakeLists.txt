@@ -28,8 +28,6 @@ add_executable(
   src/endgame.cpp
   src/evaluate.h
   src/evaluate.cpp
-  src/history.h
-  src/history.cpp
   src/main.cpp
   src/material.h
   src/material.cpp
@@ -98,6 +96,11 @@ add_executable(
   src/glaurino_lizardino/positionhash/impl/positionhashpolyglotzobrist.hpp
   src/glaurino_lizardino/positionhash/impl/positionhashpawnsset.hpp
   src/glaurino_lizardino/positionhash/impl/positionhashmaterialcounts.hpp
+  src/glaurino_lizardino/searchmovestatistics/isearchmovestatistics.h
+  src/glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.h
+  src/glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.cpp
+  src/glaurino_lizardino/searchmovestatistics/impl/searchmovestatistics.hpp
+  src/glaurino_lizardino/searchmovestatistics/impl/searchmovestatisticsthreadsafe.hpp
   src/glaurino_lizardino/transpositiontable/itranspositiontable.h
   src/glaurino_lizardino/transpositiontable/transpositiontablefactory.h
   src/glaurino_lizardino/transpositiontable/transpositiontablefactory.cpp

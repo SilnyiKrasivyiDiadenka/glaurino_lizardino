@@ -24,7 +24,6 @@
 #include "evaluate.h"
 #include "glaurino_lizardino/book/bookfactory.h"
 #include "glaurino_lizardino/transpositiontable/transpositiontablefactory.h"
-#include "history.h"
 #include "misc.h"
 #include "movegen.h"
 #include "movepick.h"
@@ -325,8 +324,6 @@ int ActiveThreads = 1;
 // but it could turn out to be useful for debugging.
 std::mutex IOLock;
 
-History H; // Should be made local?
-
 std::unique_ptr<IBook> OpeningBook{[]() {
     auto result = BookFactory::Create();
     if (get_option_value_string("Book File") != "") {
@@ -578,7 +575,7 @@ void id_loop(const Position &pos, const MoveList &searchMoves)
 
     // Initialize
     TT->new_search();
-    H.clear();
+    H->Clear();
     init_search_stack(ss);
 
     ValueByIteration[0] = Value(0);
@@ -1049,11 +1046,11 @@ Value search_pv(const Position &pos,
                 for (const auto &move : movesSearched) {
                     if (pos.square_is_empty(move->SquareTo()) && !move->IsPromotion()
                         && !move->IsEp()) {
-                        H.failure(pos.piece_on(move->SquareFrom()), *move);
+                        H->Failure(pos.piece_on(move->SquareFrom()), *move);
                     }
                 }
 
-                H.success(pos.piece_on(m->SquareFrom()), *m, depth);
+                H->Success(pos.piece_on(m->SquareFrom()), *m, depth);
 
                 if (m != ss[ply].killer1) {
                     ss[ply].killer2 = ss[ply].killer1->Clone();
@@ -1334,10 +1331,10 @@ Value search(const Position &pos,
                 for (const auto &move : movesSearched) {
                     if (pos.square_is_empty(move->SquareTo()) && !move->IsPromotion()
                         && !move->IsEp()) {
-                        H.failure(pos.piece_on(move->SquareFrom()), *move);
+                        H->Failure(pos.piece_on(move->SquareFrom()), *move);
                     }
                 }
-                H.success(pos.piece_on(m->SquareFrom()), *m, depth);
+                H->Success(pos.piece_on(m->SquareFrom()), *m, depth);
 
                 if (m != ss[ply].killer1) {
                     ss[ply].killer2 = ss[ply].killer1->Clone();
@@ -2145,7 +2142,7 @@ bool ok_to_prune(const Position &pos, const IMove &m, const IMove &threat, Depth
     }
 
     // Case 4: Don't prune moves with good history.
-    if (!H.ok_to_prune(pos.piece_on(m.SquareFrom()), m, d)) {
+    if (!H->OkToPrune(pos.piece_on(m.SquareFrom()), m, d)) {
         return false;
     }
 

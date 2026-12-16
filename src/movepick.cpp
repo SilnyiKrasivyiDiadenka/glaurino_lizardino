@@ -21,7 +21,6 @@
 ////
 
 #include "movepick.h"
-#include "history.h"
 #include "movegen.h"
 #include "search.h"
 #include "value.h"
@@ -231,11 +230,11 @@ void MovePicker::score_noncaptures()
     for (auto &it : moves_) {
         const auto &m{it.move};
         if (m == killer1_) {
-            it.score = HistoryMax + 2;
+            it.score = H->GetHistoryMax() + 2;
         } else if (m == killer2_) {
-            it.score = HistoryMax + 1;
+            it.score = H->GetHistoryMax() + 1;
         } else {
-            it.score = H.move_ordering_score(pos_.piece_on(m->SquareFrom()), *m);
+            it.score = H->MoveOrderingScore(pos_.piece_on(m->SquareFrom()), *m);
         }
     }
 }
@@ -245,12 +244,12 @@ void MovePicker::score_evasions()
     for (auto &it : moves_) {
         const auto &m{it.move};
         if (m == ttMove_) {
-            it.score = 2 * HistoryMax;
+            it.score = 2 * H->GetHistoryMax();
         } else if (!pos_.square_is_empty(m->SquareTo())) {
             int seeScore = pos_.see(*m);
-            it.score = (seeScore >= 0) ? (seeScore + HistoryMax) : seeScore;
+            it.score = (seeScore >= 0) ? (seeScore + H->GetHistoryMax()) : seeScore;
         } else {
-            it.score = H.move_ordering_score(pos_.piece_on(m->SquareFrom()), *m);
+            it.score = H->MoveOrderingScore(pos_.piece_on(m->SquareFrom()), *m);
         }
     }
 }
