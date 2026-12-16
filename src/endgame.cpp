@@ -653,10 +653,12 @@ ScaleFactor KRPKRScalingFunction::apply(const Position &pos)
     // If the pawn is not far advanced, and the defending king is somewhere in
     // the pawn's path, it's probably a draw:
     if (r <= RANK_4 && bksq > wpsq) {
-        if (square_file(bksq) == square_file(wpsq))
+        if (square_file(bksq) == square_file(wpsq)) {
             return ScaleFactor(10);
-        if (abs(square_file(bksq) - square_file(wpsq)) == 1 && square_distance(wksq, bksq) > 2)
+        }
+        if ((file_distance(bksq, wpsq) == 1) && (square_distance(wksq, bksq) > 2)) {
             return ScaleFactor(24 - 2 * square_distance(wksq, bksq));
+        }
     }
 
     return SCALE_FACTOR_NONE;
