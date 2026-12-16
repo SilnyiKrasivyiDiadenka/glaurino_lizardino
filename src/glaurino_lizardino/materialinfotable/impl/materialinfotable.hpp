@@ -23,6 +23,7 @@
 #include "../imaterialinfotable.h"
 #include <array>
 #include <map>
+#include <unordered_map>
 
 namespace Glaurung {
 
@@ -46,7 +47,7 @@ public:
             return *(entries_.at(key));
         }
 
-        IMaterialInfo::info mi;
+        IMaterialInfo::info mi{};
 
         // A special case before looking for a specialized evaluation function:
         // KNN vs K is a draw:
@@ -261,8 +262,8 @@ public:
             }
         }
 
-        mi.mgValue_ = int16_t(mgValue);
-        mi.egValue_ = int16_t(egValue);
+        mi.mgValue_ = mgValue;
+        mi.egValue_ = egValue;
 
         return InsertAndReturn(key, mi);
     }
@@ -336,7 +337,18 @@ private:
     static constexpr Position::materialKey KPKPMaterialKey{.whitePawnsCount = 1,
                                                            .blackPawnsCount = 1};
 
-    std::map<Position::materialKey, std::unique_ptr<IMaterialInfo>> entries_{};
+    // Position::materialKeyHash has no collisions but uses 60 bits in current implementation
+    //
+    // std::unordered_map key is std::size_t (64 bits on x64, 32bits on x32)
+    // and therefore will work fine with Position::materialKeyHash only on x64 systems
+    //
+    // fallback to std::map (safe but slower) when below x64
+    std::conditional_t<std::numeric_limits<std::size_t>::digits >= 64,
+                       std::unordered_map<Position::materialKey,
+                                          std::unique_ptr<IMaterialInfo>,
+                                          Position::materialKeyHash>,
+                       std::map<Position::materialKey, std::unique_ptr<IMaterialInfo>>>
+        entries_{};
 
     MaterialInfoTable() = default;
 
