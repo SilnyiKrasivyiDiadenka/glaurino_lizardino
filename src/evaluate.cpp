@@ -30,6 +30,7 @@
 #include "ucioption.h"
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cassert>
 #include <vector>
 
@@ -305,7 +306,13 @@ std::vector<std::unique_ptr<IMaterialInfoTable>> MaterialTable{};
 const int PawnTableSize = 16384;
 
 // Array which gives the number of nonzero bits in an 8-bit integer:
-uint8_t BitCount8Bit[256];
+constexpr std::array<std::uint8_t, 256> BitCount8Bit{[]() {
+    std::array<std::uint8_t, 256> result{};
+    for (const auto &[index, value] : result | std::views::enumerate) {
+        value = std::popcount(static_cast<std::size_t>(index));
+    }
+    return result;
+}()};
 
 // Function prototypes:
 void evaluate_knight(const Position &p, Square s, Color us, EvalInfo &ei);
@@ -322,7 +329,7 @@ void evaluate_space(const Position &pos, Color us, EvalInfo &ei);
 Value apply_weight(Value v, int w);
 Value scale_by_game_phase(Value mv, Value ev, Phase ph, const std::array<ScaleFactor, 2> &sf);
 
-int count_1s_8bit(int b);
+std::uint8_t count_1s_8bit(const int b);
 
 int compute_weight(int uciWeight, int internalWeight);
 void init_safety();
@@ -580,10 +587,6 @@ void init_eval(int threads)
     }
     while (MaterialTable.size() < threads) {
         MaterialTable.push_back(MaterialInfoTableFactory::Create());
-    }
-
-    for (Bitboard b = 0ULL; b < 256ULL; b++) {
-        BitCount8Bit[b] = bitCounter->count_1s(b);
     }
 }
 
@@ -1270,9 +1273,9 @@ Value scale_by_game_phase(Value mv, Value ev, Phase ph, const std::array<ScaleFa
 // significant bits of an integer.  This function is used by the king
 // shield evaluation.
 
-int count_1s_8bit(int b)
+std::uint8_t count_1s_8bit(const int b)
 {
-    return int(BitCount8Bit[b & 0xFF]);
+    return BitCount8Bit[b & 0b1111'1111];
 }
 
 // compute_weight() computes the value of an evaluation weight, by combining
