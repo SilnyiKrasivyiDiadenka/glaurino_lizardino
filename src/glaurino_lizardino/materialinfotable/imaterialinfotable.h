@@ -43,6 +43,55 @@ public:
     /// is stored there, so we don't have to recompute everything when the
     /// same material configuration occurs again.
     virtual IMaterialInfo &get_material_info(const Position &pos) = 0;
+
+protected:
+    struct materialKey
+    {
+        std::uint8_t whitePawnsCount{0};
+        std::uint8_t whiteKnightsCount{0};
+        std::uint8_t whiteBishopsCount{0};
+        std::uint8_t whiteRooksCount{0};
+        std::uint8_t whiteQueensCount{0};
+        std::uint8_t blackPawnsCount{0};
+        std::uint8_t blackKnightsCount{0};
+        std::uint8_t blackBishopsCount{0};
+        std::uint8_t blackRooksCount{0};
+        std::uint8_t blackQueensCount{0};
+
+        auto operator<=>(const materialKey &other) const = default;
+        bool operator==(const materialKey &other) const = default;
+    };
+
+    struct materialKeyHash
+    {
+        std::uint64_t operator()(const materialKey &key) const
+        {
+            struct
+            {
+                std::uint64_t whitePawnsCount : 6 {0};
+                std::uint64_t whiteKnightsCount : 6 {0};
+                std::uint64_t whiteBishopsCount : 6 {0};
+                std::uint64_t whiteRooksCount : 6 {0};
+                std::uint64_t whiteQueensCount : 6 {0};
+                std::uint64_t blackPawnsCount : 6 {0};
+                std::uint64_t blackKnightsCount : 6 {0};
+                std::uint64_t blackBishopsCount : 6 {0};
+                std::uint64_t blackRooksCount : 6 {0};
+                std::uint64_t blackQueensCount : 6 {0};
+                std::uint64_t pad : 4 {0};
+            } materialKeyBits{.whitePawnsCount = key.whitePawnsCount,
+                              .whiteKnightsCount = key.whiteKnightsCount,
+                              .whiteBishopsCount = key.whiteBishopsCount,
+                              .whiteRooksCount = key.whiteRooksCount,
+                              .whiteQueensCount = key.whiteQueensCount,
+                              .blackPawnsCount = key.blackPawnsCount,
+                              .blackKnightsCount = key.blackKnightsCount,
+                              .blackBishopsCount = key.blackBishopsCount,
+                              .blackRooksCount = key.blackRooksCount,
+                              .blackQueensCount = key.blackQueensCount};
+            return std::bit_cast<std::uint64_t>(materialKeyBits);
+        }
+    };
 };
 
 } // namespace Glaurung

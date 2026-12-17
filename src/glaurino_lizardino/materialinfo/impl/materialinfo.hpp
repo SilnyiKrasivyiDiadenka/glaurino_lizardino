@@ -56,12 +56,10 @@ public:
     }
 
 private:
-    const Position::materialKey key_;
     const IMaterialInfo::info info_;
 
-    MaterialInfo(const Position::materialKey &key, const IMaterialInfo::info &info)
-        : key_(key)
-        , info_(info)
+    MaterialInfo(const IMaterialInfo::info &info)
+        : info_(info)
     {}
 };
 

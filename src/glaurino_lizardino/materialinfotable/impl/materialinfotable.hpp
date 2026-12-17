@@ -38,7 +38,7 @@ public:
 
     IMaterialInfo &get_material_info(const Position &pos) override
     {
-        const auto key{pos.get_material_key()};
+        const auto key{GetMaterialKey(pos)};
 
         // If mi->key matches the position's material hash key, it means that we
         // have analysed this material configuration before, and we can simply
@@ -272,7 +272,7 @@ public:
 protected:
     MaterialInfoTable() = default;
 
-    virtual IMaterialInfo *FindEntry(const Position::materialKey &key) const
+    virtual IMaterialInfo *FindEntry(const materialKey &key) const
     {
         if (entries_.contains(key)) {
             return &(*(entries_.at(key)));
@@ -281,10 +281,9 @@ protected:
         }
     }
 
-    virtual IMaterialInfo &InsertAndReturn(const Position::materialKey &key,
-                                           const IMaterialInfo::info &info)
+    virtual IMaterialInfo &InsertAndReturn(const materialKey &key, const IMaterialInfo::info &info)
     {
-        entries_.insert_or_assign(key, MaterialInfoFactory::Create(key, info));
+        entries_.insert_or_assign(key, MaterialInfoFactory::Create(info));
         return *(entries_.at(key));
     }
 
@@ -292,83 +291,85 @@ private:
     static constexpr Value BishopPairMidgameBonus = Value(100);
     static constexpr Value BishopPairEndgameBonus = Value(100);
 
-    static constexpr Position::materialKey KPKMaterialKey{.whitePawnsCount = 1};
-    static constexpr Position::materialKey KKPMaterialKey{.blackPawnsCount = 1};
-    static constexpr Position::materialKey KBNKMaterialKey{
+    static constexpr materialKey KPKMaterialKey{.whitePawnsCount = 1};
+    static constexpr materialKey KKPMaterialKey{.blackPawnsCount = 1};
+    static constexpr materialKey KBNKMaterialKey{
         .whiteKnightsCount = 1,
         .whiteBishopsCount = 1,
     };
-    static constexpr Position::materialKey KKBNMaterialKey{
+    static constexpr materialKey KKBNMaterialKey{
         .blackKnightsCount = 1,
         .blackBishopsCount = 1,
     };
-    static constexpr Position::materialKey KRKPMaterialKey{.whiteRooksCount = 1,
-                                                           .blackPawnsCount = 1};
-    static constexpr Position::materialKey KPKRMaterialKey{.whitePawnsCount = 1,
-                                                           .blackRooksCount = 1};
-    static constexpr Position::materialKey KRKBMaterialKey{.whiteRooksCount = 1,
-                                                           .blackBishopsCount = 1};
-    static constexpr Position::materialKey KBKRMaterialKey{.whiteBishopsCount = 1,
-                                                           .blackRooksCount = 1};
-    static constexpr Position::materialKey KRKNMaterialKey{.whiteRooksCount = 1,
-                                                           .blackKnightsCount = 1};
-    static constexpr Position::materialKey KNKRMaterialKey{.whiteKnightsCount = 1,
-                                                           .blackRooksCount = 1};
-    static constexpr Position::materialKey KQKRMaterialKey{.whiteQueensCount = 1,
-                                                           .blackRooksCount = 1};
-    static constexpr Position::materialKey KRKQMaterialKey{.whiteRooksCount = 1,
-                                                           .blackQueensCount = 1};
-    static constexpr Position::materialKey KBBKNMaterialKey{.whiteBishopsCount = 2,
-                                                            .blackKnightsCount = 1};
-    static constexpr Position::materialKey KNKBBMaterialKey{.whiteKnightsCount = 1,
-                                                            .blackBishopsCount = 2};
-    static constexpr Position::materialKey KRPKRMaterialKey{.whitePawnsCount = 1,
-                                                            .whiteRooksCount = 1,
-                                                            .blackRooksCount = 1};
-    static constexpr Position::materialKey KRKRPMaterialKey{.whiteRooksCount = 1,
-                                                            .blackPawnsCount = 1,
-                                                            .blackRooksCount = 1};
-    static constexpr Position::materialKey KRPPKRPMaterialKey{.whitePawnsCount = 2,
-                                                              .whiteRooksCount = 1,
-                                                              .blackPawnsCount = 1,
-                                                              .blackRooksCount = 1};
-    static constexpr Position::materialKey KRPKRPPMaterialKey{.whitePawnsCount = 1,
-                                                              .whiteRooksCount = 1,
-                                                              .blackPawnsCount = 2,
-                                                              .blackRooksCount = 1};
-    static constexpr Position::materialKey KNNKMaterialKey{.whiteKnightsCount = 2};
-    static constexpr Position::materialKey KKNNMaterialKey{.blackKnightsCount = 2};
-    static constexpr Position::materialKey KBPKBMaterialKey{.whitePawnsCount = 1,
-                                                            .whiteBishopsCount = 1,
-                                                            .blackBishopsCount = 1};
-    static constexpr Position::materialKey KBKBPMaterialKey{.whiteBishopsCount = 1,
-                                                            .blackPawnsCount = 1,
-                                                            .blackBishopsCount = 1};
-    static constexpr Position::materialKey KBPKNMaterialKey{.whitePawnsCount = 1,
-                                                            .whiteBishopsCount = 1,
-                                                            .blackKnightsCount = 1};
-    static constexpr Position::materialKey KNKBPMaterialKey{.whiteKnightsCount = 1,
-                                                            .blackPawnsCount = 1,
-                                                            .blackBishopsCount = 1};
-    static constexpr Position::materialKey KNPKMaterialKey{.whitePawnsCount = 1,
-                                                           .whiteKnightsCount = 1};
-    static constexpr Position::materialKey KKNPMaterialKey{.blackPawnsCount = 1,
-                                                           .blackKnightsCount = 1};
-    static constexpr Position::materialKey KPKPMaterialKey{.whitePawnsCount = 1,
-                                                           .blackPawnsCount = 1};
+    static constexpr materialKey KRKPMaterialKey{.whiteRooksCount = 1, .blackPawnsCount = 1};
+    static constexpr materialKey KPKRMaterialKey{.whitePawnsCount = 1, .blackRooksCount = 1};
+    static constexpr materialKey KRKBMaterialKey{.whiteRooksCount = 1, .blackBishopsCount = 1};
+    static constexpr materialKey KBKRMaterialKey{.whiteBishopsCount = 1, .blackRooksCount = 1};
+    static constexpr materialKey KRKNMaterialKey{.whiteRooksCount = 1, .blackKnightsCount = 1};
+    static constexpr materialKey KNKRMaterialKey{.whiteKnightsCount = 1, .blackRooksCount = 1};
+    static constexpr materialKey KQKRMaterialKey{.whiteQueensCount = 1, .blackRooksCount = 1};
+    static constexpr materialKey KRKQMaterialKey{.whiteRooksCount = 1, .blackQueensCount = 1};
+    static constexpr materialKey KBBKNMaterialKey{.whiteBishopsCount = 2, .blackKnightsCount = 1};
+    static constexpr materialKey KNKBBMaterialKey{.whiteKnightsCount = 1, .blackBishopsCount = 2};
+    static constexpr materialKey KRPKRMaterialKey{.whitePawnsCount = 1,
+                                                  .whiteRooksCount = 1,
+                                                  .blackRooksCount = 1};
+    static constexpr materialKey KRKRPMaterialKey{.whiteRooksCount = 1,
+                                                  .blackPawnsCount = 1,
+                                                  .blackRooksCount = 1};
+    static constexpr materialKey KRPPKRPMaterialKey{.whitePawnsCount = 2,
+                                                    .whiteRooksCount = 1,
+                                                    .blackPawnsCount = 1,
+                                                    .blackRooksCount = 1};
+    static constexpr materialKey KRPKRPPMaterialKey{.whitePawnsCount = 1,
+                                                    .whiteRooksCount = 1,
+                                                    .blackPawnsCount = 2,
+                                                    .blackRooksCount = 1};
+    static constexpr materialKey KNNKMaterialKey{.whiteKnightsCount = 2};
+    static constexpr materialKey KKNNMaterialKey{.blackKnightsCount = 2};
+    static constexpr materialKey KBPKBMaterialKey{.whitePawnsCount = 1,
+                                                  .whiteBishopsCount = 1,
+                                                  .blackBishopsCount = 1};
+    static constexpr materialKey KBKBPMaterialKey{.whiteBishopsCount = 1,
+                                                  .blackPawnsCount = 1,
+                                                  .blackBishopsCount = 1};
+    static constexpr materialKey KBPKNMaterialKey{.whitePawnsCount = 1,
+                                                  .whiteBishopsCount = 1,
+                                                  .blackKnightsCount = 1};
+    static constexpr materialKey KNKBPMaterialKey{.whiteKnightsCount = 1,
+                                                  .blackPawnsCount = 1,
+                                                  .blackBishopsCount = 1};
+    static constexpr materialKey KNPKMaterialKey{.whitePawnsCount = 1, .whiteKnightsCount = 1};
+    static constexpr materialKey KKNPMaterialKey{.blackPawnsCount = 1, .blackKnightsCount = 1};
+    static constexpr materialKey KPKPMaterialKey{.whitePawnsCount = 1, .blackPawnsCount = 1};
 
-    // Position::materialKeyHash has no collisions but uses 60 bits in current implementation
+    // materialKeyHash has no collisions but uses 60 bits in current implementation
     //
     // std::unordered_map key is std::size_t (64 bits on x64, 32bits on x32)
-    // and therefore will work fine with Position::materialKeyHash only on x64 systems
+    // and therefore will work fine with materialKeyHash only on x64 systems
     //
     // fallback to std::map (safe but slower) when below x64
-    std::conditional_t<std::numeric_limits<std::size_t>::digits >= 64,
-                       std::unordered_map<Position::materialKey,
-                                          std::unique_ptr<IMaterialInfo>,
-                                          Position::materialKeyHash>,
-                       std::map<Position::materialKey, std::unique_ptr<IMaterialInfo>>>
+    std::conditional_t<
+        std::numeric_limits<std::size_t>::digits >= 64,
+        std::unordered_map<materialKey, std::unique_ptr<IMaterialInfo>, materialKeyHash>,
+        std::map<materialKey, std::unique_ptr<IMaterialInfo>>>
         entries_{};
+
+    materialKey GetMaterialKey(const Position &pos) const
+    {
+        return {
+            .whitePawnsCount = static_cast<std::uint8_t>(pos.piece_count(Color::WHITE, PAWN)),
+            .whiteKnightsCount = static_cast<std::uint8_t>(pos.piece_count(Color::WHITE, KNIGHT)),
+            .whiteBishopsCount = static_cast<std::uint8_t>(pos.piece_count(Color::WHITE, BISHOP)),
+            .whiteRooksCount = static_cast<std::uint8_t>(pos.piece_count(Color::WHITE, ROOK)),
+            .whiteQueensCount = static_cast<std::uint8_t>(pos.piece_count(Color::WHITE, QUEEN)),
+            .blackPawnsCount = static_cast<std::uint8_t>(pos.piece_count(Color::BLACK, PAWN)),
+            .blackKnightsCount = static_cast<std::uint8_t>(pos.piece_count(Color::BLACK, KNIGHT)),
+            .blackBishopsCount = static_cast<std::uint8_t>(pos.piece_count(Color::BLACK, BISHOP)),
+            .blackRooksCount = static_cast<std::uint8_t>(pos.piece_count(Color::BLACK, ROOK)),
+            .blackQueensCount = static_cast<std::uint8_t>(pos.piece_count(Color::BLACK, QUEEN)),
+        };
+    }
 };
 
 } // namespace Glaurung

@@ -45,14 +45,13 @@ private:
 
     MaterialInfoTableThreadSafe() = default;
 
-    IMaterialInfo *FindEntry(const Position::materialKey &key) const override
+    IMaterialInfo *FindEntry(const materialKey &key) const override
     {
         std::shared_lock<std::shared_mutex> lock(mtx_);
         return MaterialInfoTable::FindEntry(key);
     }
 
-    IMaterialInfo &InsertAndReturn(const Position::materialKey &key,
-                                   const IMaterialInfo::info &info) override
+    IMaterialInfo &InsertAndReturn(const materialKey &key, const IMaterialInfo::info &info) override
     {
         std::lock_guard<std::shared_mutex> lock(mtx_);
         return MaterialInfoTable::InsertAndReturn(key, info);

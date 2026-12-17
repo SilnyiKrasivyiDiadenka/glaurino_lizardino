@@ -1567,23 +1567,6 @@ void Position::allow_ooo(const Color c)
     castleRights |= ((c == Color::WHITE) ? CastleRights::WHITE_OOO : CastleRights::BLACK_OOO);
 }
 
-Position::materialKey Position::get_material_key() const
-{
-    Position::materialKey result{
-        .whitePawnsCount = static_cast<std::uint8_t>(piece_count(Color::WHITE, PAWN)),
-        .whiteKnightsCount = static_cast<std::uint8_t>(piece_count(Color::WHITE, KNIGHT)),
-        .whiteBishopsCount = static_cast<std::uint8_t>(piece_count(Color::WHITE, BISHOP)),
-        .whiteRooksCount = static_cast<std::uint8_t>(piece_count(Color::WHITE, ROOK)),
-        .whiteQueensCount = static_cast<std::uint8_t>(piece_count(Color::WHITE, QUEEN)),
-        .blackPawnsCount = static_cast<std::uint8_t>(piece_count(Color::BLACK, PAWN)),
-        .blackKnightsCount = static_cast<std::uint8_t>(piece_count(Color::BLACK, KNIGHT)),
-        .blackBishopsCount = static_cast<std::uint8_t>(piece_count(Color::BLACK, BISHOP)),
-        .blackRooksCount = static_cast<std::uint8_t>(piece_count(Color::BLACK, ROOK)),
-        .blackQueensCount = static_cast<std::uint8_t>(piece_count(Color::BLACK, QUEEN)),
-    };
-    return result;
-}
-
 /// Position::compute_mg_value() and Position::compute_eg_value() compute the
 /// incremental scores for the middle game and the endgame.  These functions
 /// are used to initialize the incremental scores when a new position is set

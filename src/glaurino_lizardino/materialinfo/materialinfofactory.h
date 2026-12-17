@@ -31,8 +31,7 @@ class MaterialInfoFactory
 public:
     enum class IMPL { G22 };
 
-    static std::unique_ptr<IMaterialInfo> Create(const Position::materialKey &key,
-                                                 const IMaterialInfo::info &info,
+    static std::unique_ptr<IMaterialInfo> Create(const IMaterialInfo::info &info,
                                                  const IMPL impl = IMPL::G22);
 };
 

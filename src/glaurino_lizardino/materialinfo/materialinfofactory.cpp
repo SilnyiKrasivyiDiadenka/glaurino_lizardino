@@ -24,13 +24,11 @@
 namespace Glaurung {
 
 std::unique_ptr<Glaurung::IMaterialInfo> MaterialInfoFactory::Create(
-    const Position::materialKey &key,
-    const IMaterialInfo::info &info,
-    const MaterialInfoFactory::IMPL impl)
+    const IMaterialInfo::info &info, const MaterialInfoFactory::IMPL impl)
 {
     switch (impl) {
     case IMPL::G22:
-        return std::unique_ptr<IMaterialInfo>(new MaterialInfo(key, info));
+        return std::unique_ptr<IMaterialInfo>(new MaterialInfo(info));
     }
     return nullptr;
 }
