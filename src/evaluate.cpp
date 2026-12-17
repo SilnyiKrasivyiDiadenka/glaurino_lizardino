@@ -294,7 +294,7 @@ const int InitKingDanger[64] = {
 Value SafetyTable[100];
 
 // Pawn and material hash tables, indexed by the current thread id:
-std::vector<std::unique_ptr<IPawnInfoTable>> PawnTable{};
+std::unique_ptr<IPawnInfoTable> PawnTable{PawnInfoTableFactory::Create()};
 
 std::vector<std::unique_ptr<IMaterialInfoTable>> MaterialTable{};
 
@@ -372,7 +372,7 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
     const Phase phase{pos.game_phase()};
 
     // Probe the pawn hash table:
-    ei.pi = &(PawnTable[threadID]->get_pawn_info(pos));
+    ei.pi = &(PawnTable->get_pawn_info(pos));
     ei.mgValue += apply_weight(ei.pi->mg_value(), WeightPawnStructureMidgame);
     ei.egValue += apply_weight(ei.pi->eg_value(), WeightPawnStructureEndgame);
 
@@ -565,13 +565,6 @@ Value quick_evaluate(const Position &pos)
 void init_eval(int threads)
 {
     assert(threads <= THREAD_MAX);
-
-    if (PawnTable.size() > threads) {
-        PawnTable.resize(threads);
-    }
-    while (PawnTable.size() < threads) {
-        PawnTable.push_back(PawnInfoTableFactory::Create());
-    }
 
     if (MaterialTable.size() > threads) {
         MaterialTable.resize(threads);
