@@ -345,9 +345,9 @@ private:
     std::array<Value, 2> npMaterial{};
 
     // Static variables
-    static CastleRights castleRightsMask[64];
-    static Value MgPieceSquareTable[16][64];
-    static Value EgPieceSquareTable[16][64];
+    static std::array<CastleRights, 64> castleRightsMask;
+    static std::array<std::array<Value, 64>, 16> MgPieceSquareTable;
+    static std::array<std::array<Value, 64>, 16> EgPieceSquareTable;
 };
 
 ////
@@ -416,7 +416,7 @@ inline Bitboard Position::pieces_of_type(const PieceType pt) const
 
 inline Bitboard Position::pieces_of_color_and_type(const Color c, const PieceType pt) const
 {
-    return this->pieces_of_color(c) & this->pieces_of_type(pt);
+    return pieces_of_color(c) & pieces_of_type(pt);
 }
 
 inline Bitboard Position::pawns() const

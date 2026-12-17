@@ -53,12 +53,12 @@ enum Piece : PieceBaseType {
     WR = 4,
     WQ = 5,
     WK = 6,
-    BP = 1 | 0b1000,
-    BN = 2 | 0b1000,
-    BB = 3 | 0b1000,
-    BR = 4 | 0b1000,
-    BQ = 5 | 0b1000,
-    BK = 6 | 0b1000,
+    BP = WP | 0b1000,
+    BN = WN | 0b1000,
+    BB = WB | 0b1000,
+    BR = WR | 0b1000,
+    BQ = WQ | 0b1000,
+    BK = WK | 0b1000,
     EMPTY = 0b0001'0000,
     OUTSIDE = EMPTY + 1
 };
@@ -174,6 +174,41 @@ inline int piece_type_is_slider(PieceType pt)
 inline squareDeltaType pawn_push(Color c)
 {
     return PawnPush[std::to_underlying(c)];
+}
+
+inline Piece piece_of_opposite_color(const Piece p)
+{
+    switch (p) {
+    case WP:
+        return BP;
+    case WN:
+        return BN;
+    case WB:
+        return BB;
+    case WR:
+        return BR;
+    case WQ:
+        return BQ;
+    case WK:
+        return BK;
+    case BP:
+        return WP;
+    case BN:
+        return WN;
+    case BB:
+        return WB;
+    case BR:
+        return WR;
+    case BQ:
+        return WQ;
+    case BK:
+        return WK;
+    case NO_PIECE:
+    case EMPTY:
+    case OUTSIDE:
+    default:
+        return p;
+    }
 }
 
 ////

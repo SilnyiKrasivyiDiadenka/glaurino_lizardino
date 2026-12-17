@@ -56,57 +56,57 @@ inline constexpr Value VALUE_NONE = 30002;
 /// adjust the piece square tables, and the method game_phase() in the
 /// Position class!
 
-const Value PawnValueMidgame = Value(0xCC);
-const Value PawnValueEndgame = Value(0x100);
-const Value KnightValueMidgame = Value(0x340);
-const Value KnightValueEndgame = Value(0x340);
-const Value BishopValueMidgame = Value(0x340);
-const Value BishopValueEndgame = Value(0x340);
-const Value RookValueMidgame = Value(0x505);
-const Value RookValueEndgame = Value(0x505);
-const Value QueenValueMidgame = Value(0xA00);
-const Value QueenValueEndgame = Value(0xA00);
+inline constexpr Value PawnValueMidgame = Value(0xCC);
+inline constexpr Value PawnValueEndgame = Value(0x100);
+inline constexpr Value KnightValueMidgame = Value(0x340);
+inline constexpr Value KnightValueEndgame = Value(0x340);
+inline constexpr Value BishopValueMidgame = Value(0x340);
+inline constexpr Value BishopValueEndgame = Value(0x340);
+inline constexpr Value RookValueMidgame = Value(0x505);
+inline constexpr Value RookValueEndgame = Value(0x505);
+inline constexpr Value QueenValueMidgame = Value(0xA00);
+inline constexpr Value QueenValueEndgame = Value(0xA00);
 
-const Value PieceValueMidgame[17] = {Value(0),
-                                     PawnValueMidgame,
-                                     KnightValueMidgame,
-                                     BishopValueMidgame,
-                                     RookValueMidgame,
-                                     QueenValueMidgame,
-                                     Value(0),
-                                     Value(0),
-                                     Value(0),
-                                     PawnValueMidgame,
-                                     KnightValueMidgame,
-                                     BishopValueMidgame,
-                                     RookValueMidgame,
-                                     QueenValueMidgame,
-                                     Value(0),
-                                     Value(0),
-                                     Value(0)};
+inline constexpr std::array<Value, 17> PieceValueMidgame = {Value(0),
+                                                            PawnValueMidgame,
+                                                            KnightValueMidgame,
+                                                            BishopValueMidgame,
+                                                            RookValueMidgame,
+                                                            QueenValueMidgame,
+                                                            Value(0),
+                                                            Value(0),
+                                                            Value(0),
+                                                            PawnValueMidgame,
+                                                            KnightValueMidgame,
+                                                            BishopValueMidgame,
+                                                            RookValueMidgame,
+                                                            QueenValueMidgame,
+                                                            Value(0),
+                                                            Value(0),
+                                                            Value(0)};
 
-const Value PieceValueEndgame[17] = {Value(0),
-                                     PawnValueEndgame,
-                                     KnightValueEndgame,
-                                     BishopValueEndgame,
-                                     RookValueEndgame,
-                                     QueenValueEndgame,
-                                     Value(0),
-                                     Value(0),
-                                     Value(0),
-                                     PawnValueEndgame,
-                                     KnightValueEndgame,
-                                     BishopValueEndgame,
-                                     RookValueEndgame,
-                                     QueenValueEndgame,
-                                     Value(0),
-                                     Value(0),
-                                     Value(0)};
+inline constexpr std::array<Value, 17> PieceValueEndgame = {Value(0),
+                                                            PawnValueEndgame,
+                                                            KnightValueEndgame,
+                                                            BishopValueEndgame,
+                                                            RookValueEndgame,
+                                                            QueenValueEndgame,
+                                                            Value(0),
+                                                            Value(0),
+                                                            Value(0),
+                                                            PawnValueEndgame,
+                                                            KnightValueEndgame,
+                                                            BishopValueEndgame,
+                                                            RookValueEndgame,
+                                                            QueenValueEndgame,
+                                                            Value(0),
+                                                            Value(0),
+                                                            Value(0)};
 
 /// Bonus for having the side to move
 
-const Value TempoValueMidgame = Value(50);
-const Value TempoValueEndgame = Value(20);
+inline constexpr Value TempoValueMidgame{50};
+inline constexpr Value TempoValueEndgame{20};
 
 ////
 //// Inline functions

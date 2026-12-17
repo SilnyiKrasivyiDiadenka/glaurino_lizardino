@@ -46,10 +46,10 @@ auto popBit = PopBitFactory::Create();
 auto positionHasherForHistory = PositionHashFactory::Create(PositionHashFactory::IMPL::G22_ZOBRIST);
 } // namespace
 
-CastleRights Position::castleRightsMask[64];
+std::array<CastleRights, 64> Position::castleRightsMask{};
 
-Value Position::MgPieceSquareTable[16][64];
-Value Position::EgPieceSquareTable[16][64];
+std::array<std::array<Value, 64>, 16> Position::MgPieceSquareTable{};
+std::array<std::array<Value, 64>, 16> Position::EgPieceSquareTable{};
 
 ////
 //// Functions
@@ -1575,43 +1575,31 @@ void Position::allow_ooo(const Color c)
 
 Value Position::compute_mg_value() const
 {
-    Value result = Value(0);
-    Bitboard b;
-    Square s;
-
-    for (const auto c : GetAllColorsRange()) {
-        for (const auto pt : GetAllPieceTypesRange()) {
-            b = this->pieces_of_color_and_type(c, pt);
-            while (b) {
-                s = popBit->pop_1st_bit(b);
-                assert(this->piece_on(s) == piece_of_color_and_type(c, pt));
-                result += this->mg_pst(c, pt, s);
-            }
+    Value result{VALUE_DRAW};
+    for (const auto [c, pt] :
+         std::views::cartesian_product(GetAllColorsRange(), GetAllPieceTypesRange())) {
+        const Bitboard b{pieces_of_color_and_type(c, pt)};
+        for (const auto s : GetAllFlaggedSquares(b)) {
+            assert(piece_on(s) == piece_of_color_and_type(c, pt));
+            result += mg_pst(c, pt, s);
         }
     }
-    result += (this->side_to_move() == Color::WHITE) ? (TempoValueMidgame / 2)
-                                                     : -(TempoValueMidgame / 2);
+    result += ((TempoValueMidgame / 2) * ((side_to_move() == Color::WHITE) ? 1 : -1));
     return result;
 }
 
 Value Position::compute_eg_value() const
 {
-    Value result = Value(0);
-    Bitboard b;
-    Square s;
-
-    for (const auto c : GetAllColorsRange()) {
-        for (const auto pt : GetAllPieceTypesRange()) {
-            b = this->pieces_of_color_and_type(c, pt);
-            while (b) {
-                s = popBit->pop_1st_bit(b);
-                assert(this->piece_on(s) == piece_of_color_and_type(c, pt));
-                result += this->eg_pst(c, pt, s);
-            }
+    Value result{VALUE_DRAW};
+    for (const auto [c, pt] :
+         std::views::cartesian_product(GetAllColorsRange(), GetAllPieceTypesRange())) {
+        const Bitboard b{pieces_of_color_and_type(c, pt)};
+        for (const auto s : GetAllFlaggedSquares(b)) {
+            assert(piece_on(s) == piece_of_color_and_type(c, pt));
+            result += eg_pst(c, pt, s);
         }
     }
-    result += (this->side_to_move() == Color::WHITE) ? (TempoValueEndgame / 2)
-                                                     : -(TempoValueEndgame / 2);
+    result += ((TempoValueEndgame / 2) * ((side_to_move() == Color::WHITE) ? 1 : -1));
     return result;
 }
 
@@ -1721,17 +1709,17 @@ bool Position::has_mate_threat(const Color c) const
 
 void Position::init_piece_square_tables()
 {
-    const int r = get_option_value_int("Randomness");
+    const Value r{static_cast<Value>(get_option_value_int("Randomness"))};
     for (const auto [s, p] :
          std::views::cartesian_product(GetAllSquaresRange(), GetAllWhitePiecesRange())) {
-        const int i = (r == 0) ? 0 : (genRand->genrand_uint32() % (r * 2 + 1) - r);
-        MgPieceSquareTable[p][s] = Value(MgPST[p][s] + i);
-        EgPieceSquareTable[p][s] = Value(EgPST[p][s] + i);
+        const Value i = (r == 0) ? 0 : (genRand->genrand_uint32() % (r * 2 + 1) - r);
+        MgPieceSquareTable[p][s] = MgPST[p][s] + i;
+        EgPieceSquareTable[p][s] = EgPST[p][s] + i;
     }
     for (const auto [s, p] :
          std::views::cartesian_product(GetAllSquaresRange(), GetAllBlackPiecesRange())) {
-        MgPieceSquareTable[p][s] = -MgPieceSquareTable[p - 8][flip_square(s)];
-        EgPieceSquareTable[p][s] = -EgPieceSquareTable[p - 8][flip_square(s)];
+        MgPieceSquareTable[p][s] = -MgPieceSquareTable[piece_of_opposite_color(p)][flip_square(s)];
+        EgPieceSquareTable[p][s] = -EgPieceSquareTable[piece_of_opposite_color(p)][flip_square(s)];
     }
 }
 
