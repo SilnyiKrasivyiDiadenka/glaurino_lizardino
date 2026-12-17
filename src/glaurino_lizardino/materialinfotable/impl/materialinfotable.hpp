@@ -43,7 +43,7 @@ public:
         // If mi->key matches the position's material hash key, it means that we
         // have analysed this material configuration before, and we can simply
         // return the information we found the last time instead of recomputing it:
-        auto existing = FindEntry(key);
+        const auto existing{FindEntry(key)};
         if (existing != nullptr) {
             return *existing;
         }

@@ -45,7 +45,7 @@ public:
         // If key matches the position's pawn hash key, it means that we
         // have analysed this pawn structure before, and we can simply return the
         // information we found the last time instead of recomputing it:
-        auto existing = FindEntry(key);
+        const auto existing{FindEntry(key)};
         if (existing != nullptr) {
             return *existing;
         }
@@ -99,52 +99,54 @@ public:
                 // pawns on h6, g5, black pawns on h7, g6, f7).
 
                 // Kingside pawn storms:
-                {
-                    int bonus{KStormTable[relative_square(us, s)]};
-                    if ((bonus > 0) && (outpost_mask(us, s) & theirPawns)) {
+                const Value ksStormValueBonus{[&us, &s, &f, &theirPawns]() {
+                    Value result{KStormTable[relative_square(us, s)]};
+                    if ((result > 0) && (outpost_mask(us, s) & theirPawns)) {
                         switch (f) {
                         case FILE_F:
-                            bonus += bonus / 4;
+                            result += result / 4;
                             break;
 
                         case FILE_G:
-                            bonus += bonus / 2 + bonus / 4;
+                            result += result / 2 + result / 4;
                             break;
 
                         case FILE_H:
-                            bonus += bonus / 2;
+                            result += result / 2;
                             break;
 
                         default:
                             break;
                         }
                     }
-                    pi.ksStormValue[std::to_underlying(us)] += bonus;
-                }
+                    return result;
+                }()};
+                pi.ksStormValue[std::to_underlying(us)] += ksStormValueBonus;
 
                 // Queenside pawn storms:
-                {
-                    int bonus{QStormTable[relative_square(us, s)]};
-                    if ((bonus > 0) && (passed_pawn_mask(us, s) & theirPawns)) {
+                const Value qsStormValueBonus{[&us, &s, &f, &theirPawns]() {
+                    Value result{QStormTable[relative_square(us, s)]};
+                    if ((result > 0) && (passed_pawn_mask(us, s) & theirPawns)) {
                         switch (f) {
                         case FILE_A:
-                            bonus += bonus / 2;
+                            result += result / 2;
                             break;
 
                         case FILE_B:
-                            bonus += bonus / 2 + bonus / 4;
+                            result += result / 2 + result / 4;
                             break;
 
                         case FILE_C:
-                            bonus += bonus / 2;
+                            result += result / 2;
                             break;
 
                         default:
                             break;
                         }
                     }
-                    pi.qsStormValue[std::to_underlying(us)] += bonus;
-                }
+                    return result;
+                }()};
+                pi.qsStormValue[std::to_underlying(us)] += qsStormValueBonus;
 
                 // Member of a pawn chain?  We could speed up the test a little by
                 // introducing an array of masks indexed by color and square for doing
@@ -207,7 +209,8 @@ public:
                 }
 
                 // Score this pawn:
-                Value mv = Value(0), ev = Value(0);
+                Value mv{VALUE_DRAW};
+                Value ev{VALUE_DRAW};
                 if (isolated) {
                     mv -= IsolatedPawnMidgamePenalty[f];
                     ev -= IsolatedPawnEndgamePenalty[f];
@@ -329,30 +332,24 @@ private:
         = {Value(0), Value(24), Value(24), Value(40), Value(80), Value(180), Value(0), Value(0)};
 
     // Pawn storm tables for positions with opposite castling:
-    static constexpr std::array<int, 64> QStormTable = {0,   0,   0,  0,  0,  0,  0,  0,  -22, -22,
-                                                        -22, -13, -4, 0,  0,  0,  -4, -9, -9,  -9,
-                                                        -4,  0,   0,  0,  9,  18, 22, 18, 9,   0,
-                                                        0,   0,   22, 31, 31, 22, 0,  0,  0,   0,
-                                                        31,  40,  40, 31, 0,  0,  0,  0,  31,  40,
-                                                        40,  31,  0,  0,  0,  0,  0,  0,  0,   0,
-                                                        0,   0,   0,  0};
+    static constexpr std::array<Value, 64> QStormTable
+        = {0, 0, 0, 0,  0,  0,  0,  0,  -22, -22, -22, -13, -4, 0,  0, 0, -4, -9, -9, -9, -4, 0,
+           0, 0, 9, 18, 22, 18, 9,  0,  0,   0,   22,  31,  31, 22, 0, 0, 0,  0,  31, 40, 40, 31,
+           0, 0, 0, 0,  31, 40, 40, 31, 0,   0,   0,   0,   0,  0,  0, 0, 0,  0,  0,  0};
 
-    static constexpr std::array<int, 64> KStormTable = {0,  0,   0,   0,   0,   0,   0,  0,  0,  0,
-                                                        0,  -4,  -13, -22, -27, -27, 0,  0,  0,  -4,
-                                                        -9, -13, -18, -18, 0,   0,   0,  0,  9,  9,
-                                                        9,  9,   0,   0,   0,   0,   9,  18, 27, 27,
-                                                        0,  0,   0,   0,   9,   27,  40, 36, 0,  0,
-                                                        0,  0,   0,   31,  40,  31,  0,  0,  0,  0,
-                                                        0,  0,   0,   0};
+    static constexpr std::array<Value, 64> KStormTable
+        = {0,   0,   0,  0,  0, 0, 0, 0, 0, 0,  0,  -4, -13, -22, -27, -27, 0,  0,  0, -4, -9, -13,
+           -18, -18, 0,  0,  0, 0, 9, 9, 9, 9,  0,  0,  0,   0,   9,   18,  27, 27, 0, 0,  0,  0,
+           9,   27,  40, 36, 0, 0, 0, 0, 0, 31, 40, 31, 0,   0,   0,   0,   0,  0,  0, 0};
 
     // Pawn storm open file bonuses by file:
-    static constexpr std::array<int, 8> KStormOpenFileBonus = {45, 45, 30, 0, 0, 0, 0, 0};
+    static constexpr std::array<Value, 8> KStormOpenFileBonus = {45, 45, 30, 0, 0, 0, 0, 0};
 
-    static constexpr std::array<int, 8> QStormOpenFileBonus = {0, 0, 0, 0, 0, 30, 45, 30};
+    static constexpr std::array<Value, 8> QStormOpenFileBonus = {0, 0, 0, 0, 0, 30, 45, 30};
 
-    std::map<pawnStructureKey, std::unique_ptr<IPawnInfo>> entries_;
+    std::map<pawnStructureKey, std::unique_ptr<IPawnInfo>> entries_{};
 
-    std::unique_ptr<IPopCount> bitCounter_ = PopCountFactory::Create();
+    std::unique_ptr<IPopCount> bitCounter_{PopCountFactory::Create()};
 
     pawnStructureKey GetPawnStructureKey(const Position &pos)
     {
