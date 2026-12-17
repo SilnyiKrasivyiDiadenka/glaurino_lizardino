@@ -270,8 +270,9 @@ protected:
 
     virtual IPawnInfo *FindEntry(const pawnStructureKey &key) const
     {
-        if (entries_.contains(key)) {
-            return &(*(entries_.at(key)));
+        const auto it{entries_.find(key)};
+        if (it != entries_.end()) {
+            return it->second.get();
         } else {
             return nullptr;
         }
@@ -279,8 +280,11 @@ protected:
 
     virtual IPawnInfo &InsertAndReturn(const pawnStructureKey &key, const IPawnInfo::info &info)
     {
-        entries_.insert_or_assign(key, PawnInfoFactory::Create(info));
-        return *(entries_.at(key));
+        auto [it, inserted] = entries_.try_emplace(key);
+        if (inserted) {
+            it->second = PawnInfoFactory::Create(info);
+        }
+        return *(it->second);
     }
 
 private:

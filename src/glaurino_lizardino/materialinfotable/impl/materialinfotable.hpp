@@ -274,8 +274,9 @@ protected:
 
     virtual IMaterialInfo *FindEntry(const materialKey &key) const
     {
-        if (entries_.contains(key)) {
-            return &(*(entries_.at(key)));
+        const auto it{entries_.find(key)};
+        if (it != entries_.end()) {
+            return it->second.get();
         } else {
             return nullptr;
         }
@@ -283,8 +284,11 @@ protected:
 
     virtual IMaterialInfo &InsertAndReturn(const materialKey &key, const IMaterialInfo::info &info)
     {
-        entries_.insert_or_assign(key, MaterialInfoFactory::Create(info));
-        return *(entries_.at(key));
+        auto [it, inserted] = entries_.try_emplace(key);
+        if (inserted) {
+            it->second = MaterialInfoFactory::Create(info);
+        }
+        return *(it->second);
     }
 
 private:
