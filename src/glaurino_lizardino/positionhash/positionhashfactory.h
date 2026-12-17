@@ -29,7 +29,7 @@ namespace Glaurung {
 class PositionHashFactory
 {
 public:
-    enum class IMPL { POLYGLOT_ZOBRIST, G22_ZOBRIST, G22_PAWNS_SET };
+    enum class IMPL { POLYGLOT_ZOBRIST, G22_ZOBRIST };
 
     static std::unique_ptr<IPositionHash> Create(const IMPL impl);
 };

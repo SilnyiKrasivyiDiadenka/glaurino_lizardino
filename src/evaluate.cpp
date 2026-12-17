@@ -22,9 +22,9 @@
 
 #include "evaluate.h"
 #include "glaurino_lizardino/materialinfotable/materialinfotablefactory.h"
+#include "glaurino_lizardino/pawninfotable/pawninfotablefactory.h"
 #include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "glaurino_lizardino/popcount/popcountfactory.h"
-#include "pawns.h"
 #include "scale.h"
 #include "thread.h"
 #include "ucioption.h"
@@ -294,11 +294,7 @@ const int InitKingDanger[64] = {
 Value SafetyTable[100];
 
 // Pawn and material hash tables, indexed by the current thread id:
-std::array<PawnInfoTable *, THREAD_MAX> PawnTable{[]() {
-    std::array<PawnInfoTable *, THREAD_MAX> result{};
-    std::ranges::for_each(result, [](auto &it) { it = nullptr; });
-    return result;
-}()};
+std::vector<std::unique_ptr<IPawnInfoTable>> PawnTable{};
 
 std::vector<std::unique_ptr<IMaterialInfoTable>> MaterialTable{};
 
@@ -376,7 +372,7 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
     const Phase phase{pos.game_phase()};
 
     // Probe the pawn hash table:
-    ei.pi = PawnTable[threadID]->get_pawn_info(pos);
+    ei.pi = &(PawnTable[threadID]->get_pawn_info(pos));
     ei.mgValue += apply_weight(ei.pi->mg_value(), WeightPawnStructureMidgame);
     ei.egValue += apply_weight(ei.pi->eg_value(), WeightPawnStructureEndgame);
 
@@ -570,16 +566,11 @@ void init_eval(int threads)
 {
     assert(threads <= THREAD_MAX);
 
-    for (int i = 0; i < threads; i++) {
-        if (PawnTable[i] == nullptr) {
-            PawnTable[i] = new PawnInfoTable(PawnTableSize);
-        }
+    if (PawnTable.size() > threads) {
+        PawnTable.resize(threads);
     }
-    for (int i = threads; i < THREAD_MAX; i++) {
-        if (PawnTable[i] != nullptr) {
-            delete PawnTable[i];
-            PawnTable[i] = nullptr;
-        }
+    while (PawnTable.size() < threads) {
+        PawnTable.push_back(PawnInfoTableFactory::Create());
     }
 
     if (MaterialTable.size() > threads) {
@@ -587,15 +578,6 @@ void init_eval(int threads)
     }
     while (MaterialTable.size() < threads) {
         MaterialTable.push_back(MaterialInfoTableFactory::Create());
-    }
-}
-
-/// quit_eval() releases heap-allocated memory at program termination.
-
-void quit_eval()
-{
-    for (int i = 0; i < THREAD_MAX; i++) {
-        delete PawnTable[i];
     }
 }
 

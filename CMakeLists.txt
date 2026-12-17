@@ -35,8 +35,6 @@ add_executable(
     src/movegen.cpp
     src/movepick.h
     src/movepick.cpp
-    src/pawns.h
-    src/pawns.cpp
     src/phase.h
     src/piece.h
     src/piece.cpp
@@ -82,6 +80,14 @@ add_executable(
     src/glaurino_lizardino/move/movefactory.cpp
     src/glaurino_lizardino/move/impl/move.hpp
     src/glaurino_lizardino/move/impl/movestructured.hpp
+    src/glaurino_lizardino/pawninfo/ipawninfo.h
+    src/glaurino_lizardino/pawninfo/pawninfofactory.h
+    src/glaurino_lizardino/pawninfo/pawninfofactory.cpp
+    src/glaurino_lizardino/pawninfo/impl/pawninfo.hpp
+    src/glaurino_lizardino/pawninfotable/ipawninfotable.h
+    src/glaurino_lizardino/pawninfotable/pawninfotablefactory.h
+    src/glaurino_lizardino/pawninfotable/pawninfotablefactory.cpp
+    src/glaurino_lizardino/pawninfotable/impl/pawninfotable.hpp
     src/glaurino_lizardino/popbit/ipopbit.h
     src/glaurino_lizardino/popbit/popbitfactory.h
     src/glaurino_lizardino/popbit/popbitfactory.cpp
@@ -100,7 +106,6 @@ add_executable(
     src/glaurino_lizardino/positionhash/positionhashfactory.cpp
     src/glaurino_lizardino/positionhash/impl/positionhashzobrist.hpp
     src/glaurino_lizardino/positionhash/impl/positionhashpolyglotzobrist.hpp
-    src/glaurino_lizardino/positionhash/impl/positionhashpawnsset.hpp
     src/glaurino_lizardino/searchmovestatistics/isearchmovestatistics.h
     src/glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.h
     src/glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.cpp

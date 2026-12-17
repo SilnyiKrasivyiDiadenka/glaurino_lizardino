@@ -195,7 +195,6 @@ void handle_command(const std::string &command)
     if (s == "quit") {
         OpeningBook->Close();
         stop_threads();
-        quit_eval();
         std::exit(0);
     } else if (s == "uci") {
         std::cout << "id name " << engine_name() << std::endl;

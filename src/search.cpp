@@ -503,7 +503,6 @@ void think(const Position &pos,
     if (Quit) {
         OpeningBook->Close();
         stop_threads();
-        quit_eval();
         std::exit(0);
     }
 
@@ -2313,7 +2312,6 @@ void wait_for_stop_or_ponderhit()
         if (command == "quit") {
             OpeningBook->Close();
             stop_threads();
-            quit_eval();
             std::exit(0);
         } else if (command == "ponderhit" || command == "stop")
             break;

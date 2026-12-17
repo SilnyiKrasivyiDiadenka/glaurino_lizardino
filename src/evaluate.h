@@ -25,7 +25,7 @@
 
 #include "glaurino_lizardino/materialinfo/imaterialinfo.h"
 #include "glaurino_lizardino/move/movefactory.h"
-#include "pawns.h"
+#include "glaurino_lizardino/pawninfo/ipawninfo.h"
 #include "position.h"
 
 namespace Glaurung {
@@ -50,7 +50,7 @@ struct EvalInfo
 
     // Pointers to material and pawn hash table entries:
     IMaterialInfo *mi;
-    PawnInfo *pi;
+    IPawnInfo *pi;
 
     // attackedBy[color][piece type] is a bitboard representing all squares
     // attacked by a given color and piece type.  attackedBy[color][0] contains
@@ -106,7 +106,6 @@ struct EvalInfo
 extern Value evaluate(const Position &pos, EvalInfo &ei, int threadID);
 extern Value quick_evaluate(const Position &pos);
 extern void init_eval(int threads);
-extern void quit_eval();
 extern void read_weights(Color sideToMove);
 
 } // namespace Glaurung
