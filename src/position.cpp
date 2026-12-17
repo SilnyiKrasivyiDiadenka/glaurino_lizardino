@@ -1724,7 +1724,7 @@ void Position::init_piece_square_tables()
     const int r = get_option_value_int("Randomness");
     for (const auto [s, p] :
          std::views::cartesian_product(GetAllSquaresRange(), GetAllWhitePiecesRange())) {
-        const int i = (r == 0) ? 0 : (genRand->genrand_uint32() % (r * 2) - r);
+        const int i = (r == 0) ? 0 : (genRand->genrand_uint32() % (r * 2 + 1) - r);
         MgPieceSquareTable[p][s] = Value(MgPST[p][s] + i);
         EgPieceSquareTable[p][s] = Value(EgPST[p][s] + i);
     }
