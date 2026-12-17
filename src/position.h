@@ -154,6 +154,7 @@ public:
                 std::uint64_t blackBishopsCount : 6 {0};
                 std::uint64_t blackRooksCount : 6 {0};
                 std::uint64_t blackQueensCount : 6 {0};
+                std::uint64_t pad : 4 {0};
             } materialKeyBits{.whitePawnsCount = key.whitePawnsCount,
                               .whiteKnightsCount = key.whiteKnightsCount,
                               .whiteBishopsCount = key.whiteBishopsCount,

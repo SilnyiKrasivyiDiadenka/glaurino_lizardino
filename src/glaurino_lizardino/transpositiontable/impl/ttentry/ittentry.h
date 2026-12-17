@@ -95,6 +95,7 @@ protected:
         std::uint32_t promotionPieceType : 3 {0};
         std::uint32_t isEp : 1 {0};
         std::uint32_t isCastle : 1 {0};
+        std::uint32_t pad : 15 {0};
     };
 
     virtual std::uint32_t MovePack(const IMove &m) const
