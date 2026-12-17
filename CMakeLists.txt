@@ -75,6 +75,7 @@ add_executable(
     src/glaurino_lizardino/materialinfotable/materialinfotablefactory.h
     src/glaurino_lizardino/materialinfotable/materialinfotablefactory.cpp
     src/glaurino_lizardino/materialinfotable/impl/materialinfotable.hpp
+    src/glaurino_lizardino/materialinfotable/impl/materialinfotablethreadsafe.hpp
     src/glaurino_lizardino/move/imove.h
     src/glaurino_lizardino/move/movefactory.h
     src/glaurino_lizardino/move/movefactory.cpp
@@ -88,6 +89,7 @@ add_executable(
     src/glaurino_lizardino/pawninfotable/pawninfotablefactory.h
     src/glaurino_lizardino/pawninfotable/pawninfotablefactory.cpp
     src/glaurino_lizardino/pawninfotable/impl/pawninfotable.hpp
+    src/glaurino_lizardino/pawninfotable/impl/pawninfotablethreadsafe.hpp
     src/glaurino_lizardino/popbit/ipopbit.h
     src/glaurino_lizardino/popbit/popbitfactory.h
     src/glaurino_lizardino/popbit/popbitfactory.cpp

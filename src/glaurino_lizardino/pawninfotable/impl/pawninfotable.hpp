@@ -27,7 +27,7 @@
 
 namespace Glaurung {
 
-class PawnInfoTable final : public IPawnInfoTable
+class PawnInfoTable : public IPawnInfoTable
 {
     friend class PawnInfoTableFactory;
 
@@ -256,6 +256,33 @@ public:
         return InsertAndReturn(key, pi);
     }
 
+protected:
+    struct pawnStructureKey
+    {
+        Bitboard whitePawns{EmptyBoardBB};
+        Bitboard blackPawns{EmptyBoardBB};
+
+        auto operator<=>(const pawnStructureKey &other) const = default;
+        bool operator==(const pawnStructureKey &other) const = default;
+    };
+
+    PawnInfoTable() = default;
+
+    virtual IPawnInfo *FindEntry(const pawnStructureKey &key) const
+    {
+        if (entries_.contains(key)) {
+            return &(*(entries_.at(key)));
+        } else {
+            return nullptr;
+        }
+    }
+
+    virtual IPawnInfo &InsertAndReturn(const pawnStructureKey &key, const IPawnInfo::info &info)
+    {
+        entries_.insert_or_assign(key, PawnInfoFactory::Create(info));
+        return *(entries_.at(key));
+    }
+
 private:
     // Doubled pawn penalty by file, middle game.
     static constexpr std::array<Value, 8> DoubledPawnMidgamePenalty
@@ -319,35 +346,9 @@ private:
 
     static constexpr std::array<int, 8> QStormOpenFileBonus = {0, 0, 0, 0, 0, 30, 45, 30};
 
-    struct pawnStructureKey
-    {
-        Bitboard whitePawns{EmptyBoardBB};
-        Bitboard blackPawns{EmptyBoardBB};
-
-        auto operator<=>(const pawnStructureKey &other) const = default;
-        bool operator==(const pawnStructureKey &other) const = default;
-    };
-
     std::map<pawnStructureKey, std::unique_ptr<IPawnInfo>> entries_;
 
     std::unique_ptr<IPopCount> bitCounter_ = PopCountFactory::Create();
-
-    PawnInfoTable() = default;
-
-    IPawnInfo *FindEntry(const pawnStructureKey &key)
-    {
-        if (entries_.contains(key)) {
-            return &(*(entries_.at(key)));
-        } else {
-            return nullptr;
-        }
-    }
-
-    IPawnInfo &InsertAndReturn(const pawnStructureKey &key, const IPawnInfo::info &info)
-    {
-        entries_.insert_or_assign(key, PawnInfoFactory::Create(info));
-        return *(entries_.at(key));
-    }
 
     pawnStructureKey GetPawnStructureKey(const Position &pos)
     {

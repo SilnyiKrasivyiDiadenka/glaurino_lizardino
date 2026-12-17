@@ -20,6 +20,7 @@
 
 #include "pawninfotablefactory.h"
 #include "impl/pawninfotable.hpp"
+#include "impl/pawninfotablethreadsafe.hpp"
 
 namespace Glaurung {
 
@@ -29,6 +30,8 @@ std::unique_ptr<Glaurung::IPawnInfoTable> PawnInfoTableFactory::Create(
     switch (impl) {
     case IMPL::G22:
         return std::unique_ptr<IPawnInfoTable>(new PawnInfoTable());
+    case IMPL::THREAD_SAFE:
+        return std::unique_ptr<IPawnInfoTable>(new PawnInfoTableThreadSafe());
     }
     return nullptr;
 }

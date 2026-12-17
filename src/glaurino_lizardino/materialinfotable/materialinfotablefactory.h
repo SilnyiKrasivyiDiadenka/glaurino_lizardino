@@ -29,9 +29,9 @@ namespace Glaurung {
 class MaterialInfoTableFactory
 {
 public:
-    enum class IMPL { G22 };
+    enum class IMPL { G22, THREAD_SAFE };
 
-    static std::unique_ptr<IMaterialInfoTable> Create(const IMPL impl = IMPL::G22);
+    static std::unique_ptr<IMaterialInfoTable> Create(const IMPL impl = IMPL::THREAD_SAFE);
 };
 
 } // namespace Glaurung

@@ -27,7 +27,7 @@
 
 namespace Glaurung {
 
-class MaterialInfoTable final : public IMaterialInfoTable
+class MaterialInfoTable : public IMaterialInfoTable
 {
     friend class MaterialInfoTableFactory;
 
@@ -43,8 +43,9 @@ public:
         // If mi->key matches the position's material hash key, it means that we
         // have analysed this material configuration before, and we can simply
         // return the information we found the last time instead of recomputing it:
-        if (entries_.contains(key)) {
-            return *(entries_.at(key));
+        auto existing = FindEntry(key);
+        if (existing != nullptr) {
+            return *existing;
         }
 
         IMaterialInfo::info mi{};
@@ -268,6 +269,25 @@ public:
         return InsertAndReturn(key, mi);
     }
 
+protected:
+    MaterialInfoTable() = default;
+
+    virtual IMaterialInfo *FindEntry(const Position::materialKey &key) const
+    {
+        if (entries_.contains(key)) {
+            return &(*(entries_.at(key)));
+        } else {
+            return nullptr;
+        }
+    }
+
+    virtual IMaterialInfo &InsertAndReturn(const Position::materialKey &key,
+                                           const IMaterialInfo::info &info)
+    {
+        entries_.insert_or_assign(key, MaterialInfoFactory::Create(key, info));
+        return *(entries_.at(key));
+    }
+
 private:
     static constexpr Value BishopPairMidgameBonus = Value(100);
     static constexpr Value BishopPairEndgameBonus = Value(100);
@@ -349,14 +369,6 @@ private:
                                           Position::materialKeyHash>,
                        std::map<Position::materialKey, std::unique_ptr<IMaterialInfo>>>
         entries_{};
-
-    MaterialInfoTable() = default;
-
-    IMaterialInfo &InsertAndReturn(const Position::materialKey &key, const IMaterialInfo::info &info)
-    {
-        entries_.try_emplace(key, MaterialInfoFactory::Create(key, info));
-        return *(entries_.at(key));
-    }
 };
 
 } // namespace Glaurung

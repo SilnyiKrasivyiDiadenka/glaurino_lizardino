@@ -20,6 +20,7 @@
 
 #include "materialinfotablefactory.h"
 #include "impl/materialinfotable.hpp"
+#include "impl/materialinfotablethreadsafe.hpp"
 
 namespace Glaurung {
 
@@ -29,6 +30,8 @@ std::unique_ptr<IMaterialInfoTable> MaterialInfoTableFactory::Create(
     switch (impl) {
     case IMPL::G22:
         return std::unique_ptr<IMaterialInfoTable>(new MaterialInfoTable());
+    case IMPL::THREAD_SAFE:
+        return std::unique_ptr<IMaterialInfoTable>(new MaterialInfoTableThreadSafe());
     }
     return nullptr;
 }
