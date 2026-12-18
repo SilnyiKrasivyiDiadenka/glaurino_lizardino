@@ -21,6 +21,7 @@
 ////
 
 #include "evaluate.h"
+#include "glaurino_lizardino/gamephase/gamephasefactory.h"
 #include "glaurino_lizardino/materialinfotable/materialinfotablefactory.h"
 #include "glaurino_lizardino/pawninfotable/pawninfotablefactory.h"
 #include "glaurino_lizardino/popbit/popbitfactory.h"
@@ -44,6 +45,8 @@ namespace {
 
 auto bitCounter = PopCountFactory::Create();
 auto popBit = PopBitFactory::Create();
+
+std::unique_ptr<IGamePhase> gamePhaseCalc{GamePhaseFactory::Create()};
 
 constexpr std::array<int, 2> Sign{1, -1};
 
@@ -323,7 +326,10 @@ void evaluate_trapped_bishop_a1h1(const Position &pos, Square s, Color us, EvalI
 void evaluate_space(const Position &pos, Color us, EvalInfo &ei);
 
 Value apply_weight(Value v, int w);
-Value scale_by_game_phase(Value mv, Value ev, Phase ph, const std::array<ScaleFactor, 2> &sf);
+Value scale_by_game_phase(Value mv,
+                          Value ev,
+                          IGamePhase::phase ph,
+                          const std::array<ScaleFactor, 2> &sf);
 
 std::uint8_t count_1s_8bit(const int b);
 
@@ -369,7 +375,7 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
         return ei.mi->evaluate(pos);
     }
 
-    const Phase phase{pos.game_phase()};
+    const auto phase{gamePhaseCalc->GetGamePhase(pos)};
 
     // Probe the pawn hash table:
     ei.pi = &(PawnTable->get_pawn_info(pos));
@@ -467,7 +473,7 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
         evaluate_passed_pawns(pos, ei);
 
     // Middle-game specific evaluation terms
-    if (phase > PHASE_ENDGAME) {
+    if (phase > IGamePhase::PHASE_ENDGAME) {
         // Pawn storms in positions with opposite castling.
         if (square_file(pos.king_square(Color::WHITE)) >= FILE_E
             && square_file(pos.king_square(Color::BLACK)) <= FILE_D)
@@ -491,7 +497,7 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
 
     // If we don't already have an unusual scale factor, check for opposite
     // colored bishop endgames, and use a lower scale for those:
-    if (phase < PHASE_MIDGAME && pos.opposite_colored_bishops()
+    if (phase < IGamePhase::PHASE_MIDGAME && pos.opposite_colored_bishops()
         && ((factor[std::to_underlying(Color::WHITE)] == SCALE_FACTOR_NORMAL
              && ei.egValue > Value(0))
             || (factor[std::to_underlying(Color::BLACK)] == SCALE_FACTOR_NORMAL
@@ -545,7 +551,6 @@ Value quick_evaluate(const Position &pos)
     Color stm;
     Value mgValue, egValue;
     constexpr std::array<ScaleFactor, 2> factor = {SCALE_FACTOR_NORMAL, SCALE_FACTOR_NORMAL};
-    Phase phase;
 
     assert(pos.is_ok());
 
@@ -553,7 +558,7 @@ Value quick_evaluate(const Position &pos)
 
     mgValue = evalQuickMg->Evaluate(pos);
     egValue = evalQuickEg->Evaluate(pos);
-    phase = pos.game_phase();
+    const auto phase{gamePhaseCalc->GetGamePhase(pos)};
 
     Value value = scale_by_game_phase(mgValue, egValue, phase, factor);
 
@@ -1228,11 +1233,14 @@ inline Value apply_weight(Value v, int w)
 // score, based on game phase.  It also scales the return value by a
 // ScaleFactor array.
 
-Value scale_by_game_phase(Value mv, Value ev, Phase ph, const std::array<ScaleFactor, 2> &sf)
+Value scale_by_game_phase(Value mv,
+                          Value ev,
+                          IGamePhase::phase ph,
+                          const std::array<ScaleFactor, 2> &sf)
 {
     assert(mv > -VALUE_INFINITE && mv < VALUE_INFINITE);
     assert(ev > -VALUE_INFINITE && ev < VALUE_INFINITE);
-    assert(ph >= PHASE_ENDGAME && ph <= PHASE_MIDGAME);
+    assert(ph >= IGamePhase::PHASE_ENDGAME && ph <= IGamePhase::PHASE_MIDGAME);
 
     if (ev > Value(0)) {
         ev = apply_scale_factor(ev, sf[std::to_underlying(Color::WHITE)]);

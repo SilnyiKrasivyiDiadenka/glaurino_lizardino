@@ -35,7 +35,6 @@ add_executable(
     src/movegen.cpp
     src/movepick.h
     src/movepick.cpp
-    src/phase.h
     src/piece.h
     src/piece.cpp
     src/position.h
@@ -66,6 +65,10 @@ add_executable(
     src/glaurino_lizardino/evaluator/evaluatorfactory.cpp
     src/glaurino_lizardino/evaluator/impl/evaluatorquickendgamepst.hpp
     src/glaurino_lizardino/evaluator/impl/evaluatorquickmiddlegamepst.hpp
+    src/glaurino_lizardino/gamephase/igamephase.h
+    src/glaurino_lizardino/gamephase/gamephasefactory.h
+    src/glaurino_lizardino/gamephase/gamephasefactory.cpp
+    src/glaurino_lizardino/gamephase/impl/gamephase.hpp
     src/glaurino_lizardino/genrand/igenrand.h
     src/glaurino_lizardino/genrand/genrandfactory.h
     src/glaurino_lizardino/genrand/genrandfactory.cpp

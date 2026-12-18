@@ -27,7 +27,6 @@
 #include "color.h"
 #include "direction.h"
 #include "glaurino_lizardino/move/imove.h"
-#include "phase.h"
 #include "piece.h"
 #include "square.h"
 #include "types.h"
@@ -267,7 +266,6 @@ public:
 
     // Incremental evaluation
     Value non_pawn_material(const Color c) const;
-    Phase game_phase() const;
 
     // Game termination checks
     bool is_mate();
@@ -714,26 +712,6 @@ inline bool Position::square_is_weak(const Square s, const Color c) const
 inline Value Position::non_pawn_material(const Color c) const
 {
     return npMaterial[std::to_underlying(c)];
-}
-
-inline Phase Position::game_phase() const
-{
-    // The purpose of the Value(325) terms below is to make sure the difference
-    // between MidgameLimit and EndgameLimit is a power of 2, which should make
-    // the division at the end of the function a bit faster.
-
-    static const Value MidgameLimit = 2 * QueenValueMidgame + 2 * RookValueMidgame
-                                      + 6 * BishopValueMidgame + Value(325);
-    static const Value EndgameLimit = 4 * RookValueMidgame - Value(325);
-    Value npm = this->non_pawn_material(Color::WHITE) + this->non_pawn_material(Color::BLACK);
-
-    if (npm >= MidgameLimit) {
-        return PHASE_MIDGAME;
-    } else if (npm <= EndgameLimit) {
-        return PHASE_ENDGAME;
-    } else {
-        return Phase(((npm - EndgameLimit) * 128) / (MidgameLimit - EndgameLimit));
-    }
 }
 
 inline bool Position::move_is_pawn_push_to_7th(const IMove &m) const

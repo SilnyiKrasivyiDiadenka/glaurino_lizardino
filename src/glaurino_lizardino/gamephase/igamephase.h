@@ -16,17 +16,27 @@
   along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#if !defined(PHASE_H_INCLUDED)
-#define PHASE_H_INCLUDED
+#ifndef IGAMEPHASE_H
+#define IGAMEPHASE_H
+
+#include "../../position.h"
+#include <cstdint>
 
 namespace Glaurung {
 
-////
-//// Types
-////
+class IGamePhase
+{
+public:
+    typedef std::uint8_t phase;
 
-enum Phase { PHASE_ENDGAME = 0, PHASE_MIDGAME = 128 };
+    static constexpr phase PHASE_ENDGAME{0};
+    static constexpr phase PHASE_MIDGAME{128};
+
+    virtual ~IGamePhase() = default;
+
+    virtual phase GetGamePhase(const Position &pos) = 0;
+};
 
 } // namespace Glaurung
 
-#endif // !defined(PHASE_H_INCLUDED)
+#endif // IGAMEPHASE_H
