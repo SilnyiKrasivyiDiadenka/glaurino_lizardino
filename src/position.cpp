@@ -28,8 +28,6 @@
 #include "glaurino_lizardino/positionhash/positionhashfactory.h"
 #include "movegen.h"
 #include "movepick.h"
-#include "psqtab.h"
-#include "ucioption.h"
 #include <cassert>
 #include <iostream>
 
@@ -47,9 +45,6 @@ auto positionHasherForHistory = PositionHashFactory::Create(PositionHashFactory:
 } // namespace
 
 std::array<CastleRights, 64> Position::castleRightsMask{};
-
-std::array<std::array<Value, 64>, 16> Position::MgPieceSquareTable{};
-std::array<std::array<Value, 64>, 16> Position::EgPieceSquareTable{};
 
 ////
 //// Functions
@@ -303,8 +298,6 @@ void Position::from_fen(const std::string &fen)
 
     this->find_checkers();
 
-    mgValue = this->compute_mg_value();
-    egValue = this->compute_eg_value();
     npMaterial[std::to_underlying(Color::WHITE)] = this->compute_non_pawn_material(Color::WHITE);
     npMaterial[std::to_underlying(Color::BLACK)] = this->compute_non_pawn_material(Color::BLACK);
 }
@@ -462,10 +455,6 @@ std::unique_ptr<Position> Position::clone_flipped() const
 
     // Checkers
     result->find_checkers();
-
-    // Incremental scores
-    result->mgValue = result->compute_mg_value();
-    result->egValue = result->compute_eg_value();
 
     // Material
     result->npMaterial[std::to_underlying(Color::WHITE)] = result->compute_non_pawn_material(
@@ -948,10 +937,6 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
             clear_bit(&(byColorBB[std::to_underlying(them)]), to);
             clear_bit(&(byTypeBB[capture]), to);
 
-            // Update incremental scores:
-            mgValue -= this->mg_pst(them, capture, to);
-            egValue -= this->eg_pst(them, capture, to);
-
             // Update material:
             if (capture != PAWN) {
                 npMaterial[std::to_underlying(them)] -= piece_value_midgame(capture);
@@ -978,12 +963,6 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
         set_bit(&(byTypeBB[0]), to); // HACK: byTypeBB[0] == occupied squares
         board[to] = board[from];
         board[from] = EMPTY;
-
-        // Update incremental scores:
-        mgValue -= this->mg_pst(us, piece, from);
-        mgValue += this->mg_pst(us, piece, to);
-        egValue -= this->eg_pst(us, piece, from);
-        egValue += this->eg_pst(us, piece, to);
 
         // If the moving piece was a king, update the king square:
         if (piece == KING) {
@@ -1085,9 +1064,6 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
     sideToMove = opposite_color(sideToMove);
     gamePly++;
 
-    mgValue += (sideToMove == Color::WHITE) ? TempoValueMidgame : -TempoValueMidgame;
-    egValue += (sideToMove == Color::WHITE) ? TempoValueEndgame : -TempoValueEndgame;
-
     assert(this->is_ok());
 }
 
@@ -1155,16 +1131,6 @@ void Position::do_castle_move(const IMove &m)
     index[kto] = index[kfrom];
     index[rto] = tmp;
 
-    // Update incremental scores:
-    mgValue -= this->mg_pst(us, KING, kfrom);
-    mgValue += this->mg_pst(us, KING, kto);
-    egValue -= this->eg_pst(us, KING, kfrom);
-    egValue += this->eg_pst(us, KING, kto);
-    mgValue -= this->mg_pst(us, ROOK, rfrom);
-    mgValue += this->mg_pst(us, ROOK, rto);
-    egValue -= this->eg_pst(us, ROOK, rfrom);
-    egValue += this->eg_pst(us, ROOK, rto);
-
     // Clear en passant square:
     if (epSquare != SQ_NONE) {
         epSquare = SQ_NONE;
@@ -1214,10 +1180,6 @@ void Position::do_promotion_move(const IMove &m)
         clear_bit(&(byColorBB[std::to_underlying(them)]), to);
         clear_bit(&(byTypeBB[capture]), to);
 
-        // Update incremental scores:
-        mgValue -= this->mg_pst(them, capture, to);
-        egValue -= this->eg_pst(them, capture, to);
-
         // Update material.  Because our move is a promotion, we know that the
         // captured piece is not a pawn.
         assert(capture != PAWN);
@@ -1257,12 +1219,6 @@ void Position::do_promotion_move(const IMove &m)
     pieceList[std::to_underlying(us)][promotion][pieceCount[std::to_underlying(us)][promotion] - 1]
         = to;
     index[to] = pieceCount[std::to_underlying(us)][promotion] - 1;
-
-    // Update incremental scores:
-    mgValue -= this->mg_pst(us, PAWN, from);
-    mgValue += this->mg_pst(us, promotion, to);
-    egValue -= this->eg_pst(us, PAWN, from);
-    egValue += this->eg_pst(us, promotion, to);
 
     // Update material:
     npMaterial[std::to_underlying(us)] += piece_value_midgame(promotion);
@@ -1338,14 +1294,6 @@ void Position::do_ep_move(const IMove &m)
         = pieceList[std::to_underlying(them)][PAWN][pieceCount[std::to_underlying(them)][PAWN]];
     index[pieceList[std::to_underlying(them)][PAWN][index[capsq]]] = index[capsq];
 
-    // Update incremental scores:
-    mgValue -= this->mg_pst(them, PAWN, capsq);
-    mgValue -= this->mg_pst(us, PAWN, from);
-    mgValue += this->mg_pst(us, PAWN, to);
-    egValue -= this->eg_pst(them, PAWN, capsq);
-    egValue -= this->eg_pst(us, PAWN, from);
-    egValue += this->eg_pst(us, PAWN, to);
-
     // Reset en passant square:
     epSquare = SQ_NONE;
 
@@ -1374,9 +1322,6 @@ void Position::do_null_move()
     epSquare = SQ_NONE;
     rule50++;
     gamePly++;
-
-    mgValue += (sideToMove == Color::WHITE) ? TempoValueMidgame : -TempoValueMidgame;
-    egValue += (sideToMove == Color::WHITE) ? TempoValueEndgame : -TempoValueEndgame;
 
     assert(this->is_ok());
 }
@@ -1567,42 +1512,6 @@ void Position::allow_ooo(const Color c)
     castleRights |= ((c == Color::WHITE) ? CastleRights::WHITE_OOO : CastleRights::BLACK_OOO);
 }
 
-/// Position::compute_mg_value() and Position::compute_eg_value() compute the
-/// incremental scores for the middle game and the endgame.  These functions
-/// are used to initialize the incremental scores when a new position is set
-/// up, and to verify that the scores are correctly updated by do_move
-/// and undo_move when the program is running in debug mode.
-
-Value Position::compute_mg_value() const
-{
-    Value result{VALUE_DRAW};
-    for (const auto [c, pt] :
-         std::views::cartesian_product(GetAllColorsRange(), GetAllPieceTypesRange())) {
-        const Bitboard b{pieces_of_color_and_type(c, pt)};
-        for (const auto s : GetAllFlaggedSquares(b)) {
-            assert(piece_on(s) == piece_of_color_and_type(c, pt));
-            result += mg_pst(c, pt, s);
-        }
-    }
-    result += ((TempoValueMidgame / 2) * ((side_to_move() == Color::WHITE) ? 1 : -1));
-    return result;
-}
-
-Value Position::compute_eg_value() const
-{
-    Value result{VALUE_DRAW};
-    for (const auto [c, pt] :
-         std::views::cartesian_product(GetAllColorsRange(), GetAllPieceTypesRange())) {
-        const Bitboard b{pieces_of_color_and_type(c, pt)};
-        for (const auto s : GetAllFlaggedSquares(b)) {
-            assert(piece_on(s) == piece_of_color_and_type(c, pt));
-            result += eg_pst(c, pt, s);
-        }
-    }
-    result += ((TempoValueEndgame / 2) * ((side_to_move() == Color::WHITE) ? 1 : -1));
-    return result;
-}
-
 /// Position::compute_non_pawn_material() computes the total non-pawn middle
 /// game material score for the given side.  Material scores are updated
 /// incrementally during the search, this function is only used while
@@ -1700,29 +1609,6 @@ bool Position::has_mate_threat(const Color c) const
     return result;
 }
 
-/// Position::init_piece_square_tables() initializes the piece square tables.
-/// This is a two-step operation:  First, the white halves of the tables are
-/// copied from the MgPST[][] and EgPST[][] arrays, with a small random number
-/// added to each entry if the "Randomness" UCI parameter is non-zero.
-/// Second, the black halves of the tables are initialized by mirroring
-/// and changing the sign of the corresponding white scores.
-
-void Position::init_piece_square_tables()
-{
-    const Value r{static_cast<Value>(get_option_value_int("Randomness"))};
-    for (const auto [s, p] :
-         std::views::cartesian_product(GetAllSquaresRange(), GetAllWhitePiecesRange())) {
-        const Value i = (r == 0) ? 0 : (genRand->genrand_uint32() % (r * 2 + 1) - r);
-        MgPieceSquareTable[p][s] = MgPST[p][s] + i;
-        EgPieceSquareTable[p][s] = EgPST[p][s] + i;
-    }
-    for (const auto [s, p] :
-         std::views::cartesian_product(GetAllSquaresRange(), GetAllBlackPiecesRange())) {
-        MgPieceSquareTable[p][s] = -MgPieceSquareTable[piece_of_opposite_color(p)][flip_square(s)];
-        EgPieceSquareTable[p][s] = -EgPieceSquareTable[piece_of_opposite_color(p)][flip_square(s)];
-    }
-}
-
 /// Position::is_ok() performs some consitency checks for the position object.
 /// This is meant to be helpful when debugging.
 
@@ -1733,7 +1619,6 @@ bool Position::is_ok() const
     static const bool debugKingCount = false;
     static const bool debugKingCapture = false;
     static const bool debugCheckerCount = false;
-    static const bool debugIncrementalEval = false;
     static const bool debugNonPawnMaterial = false;
     static const bool debugPieceCounts = false;
     static const bool debugPieceList = false;
@@ -1816,16 +1701,6 @@ bool Position::is_ok() const
         // The en passant square must be on rank 6, from the point of view of the
         // side to move.
         if (pawn_rank(this->side_to_move(), this->ep_square()) != RANK_6) {
-            return false;
-        }
-    }
-
-    // Incremental eval OK?
-    if (debugIncrementalEval) {
-        if (mgValue != this->compute_mg_value()) {
-            return false;
-        }
-        if (egValue != this->compute_eg_value()) {
             return false;
         }
     }

@@ -103,11 +103,6 @@ inline constexpr std::array<Value, 17> PieceValueEndgame = {Value(0),
                                                             Value(0),
                                                             Value(0)};
 
-/// Bonus for having the side to move
-
-inline constexpr Value TempoValueMidgame{50};
-inline constexpr Value TempoValueEndgame{20};
-
 ////
 //// Inline functions
 ////

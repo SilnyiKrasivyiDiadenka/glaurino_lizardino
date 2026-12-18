@@ -352,8 +352,8 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
 
     // Initialize by reading the incrementally updated scores included in the
     // position object (material + piece square tables):
-    ei.mgValue = pos.mg_value();
-    ei.egValue = pos.eg_value();
+    ei.mgValue = evalQuickMg->Evaluate(pos);
+    ei.egValue = evalQuickEg->Evaluate(pos);
 
     // Probe the material hash table:
     ei.mi = &(MaterialTable[threadID]->get_material_info(pos));
@@ -551,8 +551,8 @@ Value quick_evaluate(const Position &pos)
 
     stm = pos.side_to_move();
 
-    mgValue = pos.mg_value();
-    egValue = pos.eg_value();
+    mgValue = evalQuickMg->Evaluate(pos);
+    egValue = evalQuickEg->Evaluate(pos);
     phase = pos.game_phase();
 
     Value value = scale_by_game_phase(mgValue, egValue, phase, factor);

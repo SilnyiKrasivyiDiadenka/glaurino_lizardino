@@ -24,8 +24,8 @@
 #include "bitboard.h"
 #include "endgame.h"
 #include "evaluate.h"
+#include "glaurino_lizardino/evaluator/evaluatorfactory.h"
 #include "misc.h"
-#include "position.h"
 #include "search.h"
 #include "uci.h"
 #include "ucioption.h"
@@ -47,7 +47,10 @@ int main(int argc, char *argv[])
 
     init_bitboards();
     init_uci_options();
-    Position::init_piece_square_tables();
+    evalQuickMg = EvaluatorFactory::Create(get_option_value_int("Randomness"),
+                                           EvaluatorFactory::IMPL::G22_QUICK_MIDDLEGAME_PST);
+    evalQuickEg = EvaluatorFactory::Create(get_option_value_int("Randomness"),
+                                           EvaluatorFactory::IMPL::G22_QUICK_ENDGAME_PST);
     init_eval(1);
     init_bitbases();
     init_threads();

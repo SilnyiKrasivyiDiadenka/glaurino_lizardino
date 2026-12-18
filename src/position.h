@@ -266,8 +266,6 @@ public:
     int see(const IMove &m) const;
 
     // Incremental evaluation
-    Value mg_value() const;
-    Value eg_value() const;
     Value non_pawn_material(const Color c) const;
     Phase game_phase() const;
 
@@ -291,9 +289,6 @@ public:
     // Position consistency check, for debugging
     bool is_ok() const;
 
-    // Static member functions:
-    static void init_piece_square_tables();
-
 private:
     // Initialization helper functions (used while setting up a position)
     void clear();
@@ -307,10 +302,6 @@ private:
     void do_ep_move(const IMove &m);
     void find_checkers();
     // Computing incremental evaluation scores and material counts
-    Value mg_pst(const Color c, const PieceType pt, const Square s) const;
-    Value eg_pst(const Color c, const PieceType pt, const Square s) const;
-    Value compute_mg_value() const;
-    Value compute_eg_value() const;
     Value compute_non_pawn_material(const Color c) const;
 
     // Bitboards
@@ -340,14 +331,10 @@ private:
     std::vector<Key> history{};
     int rule50{};
     int gamePly{};
-    Value mgValue{VALUE_NONE};
-    Value egValue{VALUE_NONE};
     std::array<Value, 2> npMaterial{};
 
     // Static variables
     static std::array<CastleRights, 64> castleRightsMask;
-    static std::array<std::array<Value, 64>, 16> MgPieceSquareTable;
-    static std::array<std::array<Value, 64>, 16> EgPieceSquareTable;
 };
 
 ////
@@ -722,26 +709,6 @@ inline bool Position::file_is_half_open(const Color c, const File f) const
 inline bool Position::square_is_weak(const Square s, const Color c) const
 {
     return !(this->pawns(c) & outpost_mask(opposite_color(c), s));
-}
-
-inline Value Position::mg_pst(const Color c, const PieceType pt, const Square s) const
-{
-    return MgPieceSquareTable[piece_of_color_and_type(c, pt)][s];
-}
-
-inline Value Position::eg_pst(const Color c, const PieceType pt, const Square s) const
-{
-    return EgPieceSquareTable[piece_of_color_and_type(c, pt)][s];
-}
-
-inline Value Position::mg_value() const
-{
-    return mgValue;
-}
-
-inline Value Position::eg_value() const
-{
-    return egValue;
 }
 
 inline Value Position::non_pawn_material(const Color c) const

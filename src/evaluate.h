@@ -23,6 +23,7 @@
 //// Includes
 ////
 
+#include "glaurino_lizardino/evaluator/ievaluator.h"
 #include "glaurino_lizardino/materialinfo/imaterialinfo.h"
 #include "glaurino_lizardino/move/movefactory.h"
 #include "glaurino_lizardino/pawninfo/ipawninfo.h"
@@ -98,6 +99,9 @@ struct EvalInfo
     // in the quiescence search.
     Value futilityMargin;
 };
+
+inline std::unique_ptr<IEvaluator> evalQuickMg;
+inline std::unique_ptr<IEvaluator> evalQuickEg;
 
 ////
 //// Prototypes

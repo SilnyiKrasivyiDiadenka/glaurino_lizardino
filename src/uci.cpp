@@ -22,6 +22,7 @@
 
 #include "uci.h"
 #include "evaluate.h"
+#include "glaurino_lizardino/evaluator/evaluatorfactory.h"
 #include "misc.h"
 #include "position.h"
 #include "search.h"
@@ -203,7 +204,10 @@ void handle_command(const std::string &command)
         std::cout << "uciok" << std::endl;
     } else if (s == "ucinewgame") {
         TT->clear();
-        Position::init_piece_square_tables();
+        evalQuickMg = EvaluatorFactory::Create(get_option_value_int("Randomness"),
+                                               EvaluatorFactory::IMPL::G22_QUICK_MIDDLEGAME_PST);
+        evalQuickEg = EvaluatorFactory::Create(get_option_value_int("Randomness"),
+                                               EvaluatorFactory::IMPL::G22_QUICK_ENDGAME_PST);
         RootPosition.from_fen(StartPosition);
     } else if (s == "isready")
         std::cout << "readyok" << std::endl;
@@ -224,8 +228,8 @@ void handle_command(const std::string &command)
         RootPosition = *p.clone_flipped().get();
     } else if (s == "eval") {
         EvalInfo ei;
-        std::cout << "Incremental mg: " << RootPosition.mg_value() << std::endl;
-        std::cout << "Incremental eg: " << RootPosition.eg_value() << std::endl;
+        std::cout << "Incremental mg: " << evalQuickMg->Evaluate(RootPosition) << std::endl;
+        std::cout << "Incremental eg: " << evalQuickEg->Evaluate(RootPosition) << std::endl;
         std::cout << "Full eval: " << evaluate(RootPosition, ei, 0) << std::endl;
     } else {
         std::cout << "Unknown command: " << command << std::endl;

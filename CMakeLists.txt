@@ -40,7 +40,6 @@ add_executable(
     src/piece.cpp
     src/position.h
     src/position.cpp
-    src/psqtab.h
     src/san.h
     src/san.cpp
     src/scale.h
@@ -62,6 +61,11 @@ add_executable(
     src/glaurino_lizardino/book/impl/polyglotbase.hpp
     src/glaurino_lizardino/book/impl/bookpolyglot.hpp
     src/glaurino_lizardino/book/impl/bookpolyglotinmemory.hpp
+    src/glaurino_lizardino/evaluator/ievaluator.h
+    src/glaurino_lizardino/evaluator/evaluatorfactory.h
+    src/glaurino_lizardino/evaluator/evaluatorfactory.cpp
+    src/glaurino_lizardino/evaluator/impl/evaluatorquickendgamepst.hpp
+    src/glaurino_lizardino/evaluator/impl/evaluatorquickmiddlegamepst.hpp
     src/glaurino_lizardino/genrand/igenrand.h
     src/glaurino_lizardino/genrand/genrandfactory.h
     src/glaurino_lizardino/genrand/genrandfactory.cpp
