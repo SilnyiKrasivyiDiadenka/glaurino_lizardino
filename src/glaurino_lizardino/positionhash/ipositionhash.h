@@ -23,6 +23,7 @@
 
 #include "../../position.h"
 #include <cstdint>
+#include <memory>
 
 namespace Glaurung {
 
@@ -32,6 +33,8 @@ public:
     typedef std::uint64_t Hash;
 
     virtual ~IPositionHash() = default;
+
+    virtual std::unique_ptr<IPositionHash> Clone() const = 0;
 
     virtual Hash ComputeHash(const Position &pos) const = 0;
 };

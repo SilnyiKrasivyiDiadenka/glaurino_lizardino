@@ -35,6 +35,11 @@ class PositionHashZobrist : public IPositionHash
 public:
     virtual ~PositionHashZobrist() = default;
 
+    std::unique_ptr<IPositionHash> Clone() const override
+    {
+        return std::unique_ptr<IPositionHash>(new PositionHashZobrist(*this));
+    }
+
     IPositionHash::Hash ComputeHash(const Position &pos) const override
     {
         IPositionHash::Hash result{0};

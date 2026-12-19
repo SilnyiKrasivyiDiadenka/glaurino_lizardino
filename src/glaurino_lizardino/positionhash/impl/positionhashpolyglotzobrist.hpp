@@ -39,6 +39,11 @@ class PositionHashPolyGlotZobrist final : public IPositionHash
 public:
     virtual ~PositionHashPolyGlotZobrist() = default;
 
+    std::unique_ptr<IPositionHash> Clone() const override
+    {
+        return std::unique_ptr<IPositionHash>(new PositionHashPolyGlotZobrist(*this));
+    }
+
     IPositionHash::Hash ComputeHash(const Position &pos) const override
     {
         return static_cast<IPositionHash::Hash>(book_key(pos));

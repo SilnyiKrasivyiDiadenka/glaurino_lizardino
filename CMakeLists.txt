@@ -116,6 +116,10 @@ add_executable(
     src/glaurino_lizardino/positionhash/positionhashfactory.cpp
     src/glaurino_lizardino/positionhash/impl/positionhashzobrist.hpp
     src/glaurino_lizardino/positionhash/impl/positionhashpolyglotzobrist.hpp
+    src/glaurino_lizardino/positionhistory/ipositionhistory.h
+    src/glaurino_lizardino/positionhistory/positionhistoryfactory.h
+    src/glaurino_lizardino/positionhistory/positionhistoryfactory.cpp
+    src/glaurino_lizardino/positionhistory/impl/positionhistory.hpp
     src/glaurino_lizardino/searchmovestatistics/isearchmovestatistics.h
     src/glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.h
     src/glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.cpp
