@@ -29,7 +29,11 @@ namespace Glaurung {
 class EvaluatorFactory
 {
 public:
-    enum class IMPL { G22_QUICK_MIDDLEGAME_PST, G22_QUICK_ENDGAME_PST };
+    enum class IMPL {
+        G22_QUICK_MIDDLEGAME_PST,
+        G22_QUICK_ENDGAME_PST,
+        G22_QUICK_NON_PAWN_MATERIAL
+    };
 
     static std::unique_ptr<IEvaluator> Create(const std::uint8_t randomnessStrength,
                                               const IMPL impl);

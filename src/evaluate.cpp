@@ -21,6 +21,7 @@
 ////
 
 #include "evaluate.h"
+#include "glaurino_lizardino/evaluator/evaluatorfactory.h"
 #include "glaurino_lizardino/gamephase/gamephasefactory.h"
 #include "glaurino_lizardino/materialinfotable/materialinfotablefactory.h"
 #include "glaurino_lizardino/pawninfotable/pawninfotablefactory.h"
@@ -502,7 +503,8 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
              && ei.egValue > Value(0))
             || (factor[std::to_underlying(Color::BLACK)] == SCALE_FACTOR_NORMAL
                 && ei.egValue < Value(0)))) {
-        if (pos.non_pawn_material(Color::WHITE) + pos.non_pawn_material(Color::BLACK)
+        if (evalQuickNonPawnMaterial->EvaluateFromColorPerspective(pos, Color::WHITE)
+                + evalQuickNonPawnMaterial->EvaluateFromColorPerspective(pos, Color::BLACK)
             == 2 * BishopValueMidgame) {
             // Only the two bishops
             if (pos.pawn_count(Color::WHITE) + pos.pawn_count(Color::BLACK) == 1) {
@@ -823,7 +825,8 @@ void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei)
     // from optimally tuned.
     Color them = opposite_color(us);
     if (p.queen_count(them) >= 1 && ei.attackCount[std::to_underlying(them)] >= 2
-        && p.non_pawn_material(them) >= QueenValueMidgame + RookValueMidgame
+        && evalQuickNonPawnMaterial->EvaluateFromColorPerspective(p, them)
+               >= QueenValueMidgame + RookValueMidgame
         && ei.attacked[std::to_underlying(them)]) {
         // Is it the attackers turn to move?
         bool sente = (them == p.side_to_move());
@@ -1044,7 +1047,7 @@ void evaluate_passed_pawns(const Position &pos, EvalInfo &ei)
 
             // If the other side has only a king, check whether the pawn is
             // unstoppable:
-            if (pos.non_pawn_material(them) == Value(0)) {
+            if (evalQuickNonPawnMaterial->EvaluateFromColorPerspective(pos, them) == Value(0)) {
                 const Square qsq{relative_square(us, make_square(square_file(s), RANK_8))};
                 auto d = square_distance(s, qsq) - square_distance(theirKingSq, qsq)
                          + ((us == pos.side_to_move()) ? 0 : 1);
@@ -1068,9 +1071,10 @@ void evaluate_passed_pawns(const Position &pos, EvalInfo &ei)
             // we try the following:  Increase the value for rook pawns if the
             // other side has no pieces apart from a knight, and decrease the
             // value if the other side has a rook or queen.
-            if (square_file(s) == FILE_A || square_file(s) == FILE_H) {
-                if (pos.non_pawn_material(them) == KnightValueMidgame
-                    && pos.knight_count(them) == 1) {
+            if ((square_file(s) == FILE_A) || (square_file(s) == FILE_H)) {
+                if ((evalQuickNonPawnMaterial->EvaluateFromColorPerspective(pos, them)
+                     == KnightValueMidgame)
+                    && (pos.knight_count(them) == 1)) {
                     ebonus += ebonus / 4;
                 } else if (pos.rooks_and_queens(them)) {
                     ebonus -= ebonus / 4;

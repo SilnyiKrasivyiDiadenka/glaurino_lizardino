@@ -297,9 +297,6 @@ void Position::from_fen(const std::string &fen)
     castleRightsMask[make_square(initialQRFile, RANK_8)] ^= BLACK_OOO;
 
     this->find_checkers();
-
-    npMaterial[std::to_underlying(Color::WHITE)] = this->compute_non_pawn_material(Color::WHITE);
-    npMaterial[std::to_underlying(Color::BLACK)] = this->compute_non_pawn_material(Color::BLACK);
 }
 
 /// Position::to_fen() converts the position object to a FEN string. This is
@@ -455,12 +452,6 @@ std::unique_ptr<Position> Position::clone_flipped() const
 
     // Checkers
     result->find_checkers();
-
-    // Material
-    result->npMaterial[std::to_underlying(Color::WHITE)] = result->compute_non_pawn_material(
-        Color::WHITE);
-    result->npMaterial[std::to_underlying(Color::BLACK)] = result->compute_non_pawn_material(
-        Color::BLACK);
 
     assert(result->is_ok());
 
@@ -937,11 +928,6 @@ void Position::do_move(const IMove &m, const Bitboard dcCandidates)
             clear_bit(&(byColorBB[std::to_underlying(them)]), to);
             clear_bit(&(byTypeBB[capture]), to);
 
-            // Update material:
-            if (capture != PAWN) {
-                npMaterial[std::to_underlying(them)] -= piece_value_midgame(capture);
-            }
-
             // Update piece count:
             pieceCount[std::to_underlying(them)][capture]--;
 
@@ -1180,10 +1166,9 @@ void Position::do_promotion_move(const IMove &m)
         clear_bit(&(byColorBB[std::to_underlying(them)]), to);
         clear_bit(&(byTypeBB[capture]), to);
 
-        // Update material.  Because our move is a promotion, we know that the
+        // Because our move is a promotion, we know that the
         // captured piece is not a pawn.
         assert(capture != PAWN);
-        npMaterial[std::to_underlying(them)] -= piece_value_midgame(capture);
 
         // Update piece count:
         pieceCount[std::to_underlying(them)][capture]--;
@@ -1219,9 +1204,6 @@ void Position::do_promotion_move(const IMove &m)
     pieceList[std::to_underlying(us)][promotion][pieceCount[std::to_underlying(us)][promotion] - 1]
         = to;
     index[to] = pieceCount[std::to_underlying(us)][promotion] - 1;
-
-    // Update material:
-    npMaterial[std::to_underlying(us)] += piece_value_midgame(promotion);
 
     // Clear the en passant square:
     if (epSquare != SQ_NONE) {
@@ -1512,24 +1494,6 @@ void Position::allow_ooo(const Color c)
     castleRights |= ((c == Color::WHITE) ? CastleRights::WHITE_OOO : CastleRights::BLACK_OOO);
 }
 
-/// Position::compute_non_pawn_material() computes the total non-pawn middle
-/// game material score for the given side.  Material scores are updated
-/// incrementally during the search, this function is only used while
-/// initializing a new Position object.
-
-Value Position::compute_non_pawn_material(const Color c) const
-{
-    Value result = Value(0);
-    for (const auto pt : GetAllPieceTypesWithoutPawnWithoutKingRange()) {
-        const Bitboard b = pieces_of_color_and_type(c, pt);
-        for (const auto s : GetAllFlaggedSquares(b)) {
-            assert(piece_on(s) == piece_of_color_and_type(c, pt));
-            result += piece_value_midgame(pt);
-        }
-    }
-    return result;
-}
-
 /// Position::is_mate() returns true or false depending on whether the
 /// side to move is checkmated.  Note that this function is currently very
 /// slow, and shouldn't be used frequently inside the search.
@@ -1553,14 +1517,22 @@ bool Position::is_mate()
 bool Position::is_draw() const
 {
     // Draw by material?
-    if (!this->pawns()
-        && this->non_pawn_material(Color::WHITE) + this->non_pawn_material(Color::BLACK)
-               <= BishopValueMidgame) {
+    if ((piece_count(Color::WHITE, PieceType::PAWN) == 0)
+        && (piece_count(Color::BLACK, PieceType::PAWN) == 0)
+        && (piece_count(Color::WHITE, PieceType::KNIGHT)
+                + piece_count(Color::BLACK, PieceType::KNIGHT)
+                + piece_count(Color::WHITE, PieceType::BISHOP)
+                + piece_count(Color::BLACK, PieceType::BISHOP)
+            <= 1)
+        && (piece_count(Color::WHITE, PieceType::ROOK) == 0)
+        && (piece_count(Color::BLACK, PieceType::ROOK) == 0)
+        && (piece_count(Color::WHITE, PieceType::QUEEN) == 0)
+        && (piece_count(Color::BLACK, PieceType::QUEEN) == 0)) {
         return true;
     }
 
     // Draw by the 50 moves rule?
-    if (rule50 > 100 || (rule50 == 100 && !this->is_check())) {
+    if ((rule50 > 100) || ((rule50 == 100) && !this->is_check())) {
         return true;
     }
 
@@ -1619,7 +1591,6 @@ bool Position::is_ok() const
     static const bool debugKingCount = false;
     static const bool debugKingCapture = false;
     static const bool debugCheckerCount = false;
-    static const bool debugNonPawnMaterial = false;
     static const bool debugPieceCounts = false;
     static const bool debugPieceList = false;
 
@@ -1701,18 +1672,6 @@ bool Position::is_ok() const
         // The en passant square must be on rank 6, from the point of view of the
         // side to move.
         if (pawn_rank(this->side_to_move(), this->ep_square()) != RANK_6) {
-            return false;
-        }
-    }
-
-    // Non-pawn material OK?
-    if (debugNonPawnMaterial) {
-        if (npMaterial[std::to_underlying(Color::WHITE)]
-            != compute_non_pawn_material(Color::WHITE)) {
-            return false;
-        }
-        if (npMaterial[std::to_underlying(Color::BLACK)]
-            != compute_non_pawn_material(Color::BLACK)) {
             return false;
         }
     }

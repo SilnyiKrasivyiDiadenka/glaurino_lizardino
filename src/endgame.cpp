@@ -251,13 +251,13 @@ KPKPScalingFunction::KPKPScalingFunction(Color c)
 
 Value KXKEvaluationFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(weakerSide) == Value(0));
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide) == Value(0));
     assert(pos.pawn_count(weakerSide) == Value(0));
 
     Square winnerKSq = pos.king_square(strongerSide);
     Square loserKSq = pos.king_square(weakerSide);
 
-    Value result = pos.non_pawn_material(strongerSide)
+    Value result = evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
                    + pos.pawn_count(strongerSide) * PawnValueEndgame + mate_table(loserKSq)
                    + distance_bonus(square_distance(winnerKSq, loserKSq));
 
@@ -274,9 +274,10 @@ Value KXKEvaluationFunction::apply(const Position &pos)
 
 Value KBNKEvaluationFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(weakerSide) == Value(0));
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide) == Value(0));
     assert(pos.pawn_count(weakerSide) == Value(0));
-    assert(pos.non_pawn_material(strongerSide) == KnightValueMidgame + BishopValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
+           == KnightValueMidgame + BishopValueMidgame);
     assert(pos.bishop_count(strongerSide) == 1);
     assert(pos.knight_count(strongerSide) == 1);
     assert(pos.pawn_count(strongerSide) == 0);
@@ -300,8 +301,8 @@ Value KBNKEvaluationFunction::apply(const Position &pos)
 
 Value KPKEvaluationFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == Value(0));
-    assert(pos.non_pawn_material(weakerSide) == Value(0));
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide) == Value(0));
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide) == Value(0));
     assert(pos.pawn_count(strongerSide) == 1);
     assert(pos.pawn_count(weakerSide) == 0);
 
@@ -341,9 +342,10 @@ Value KPKEvaluationFunction::apply(const Position &pos)
 
 Value KRKPEvaluationFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == RookValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
+           == RookValueMidgame);
     assert(pos.pawn_count(strongerSide) == 0);
-    assert(pos.non_pawn_material(weakerSide) == 0);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide) == 0);
     assert(pos.pawn_count(weakerSide) == 1);
 
     Square wksq, wrsq, bksq, bpsq;
@@ -392,9 +394,11 @@ Value KRKPEvaluationFunction::apply(const Position &pos)
 
 Value KRKBEvaluationFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == RookValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
+           == RookValueMidgame);
     assert(pos.pawn_count(strongerSide) == 0);
-    assert(pos.non_pawn_material(weakerSide) == BishopValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide)
+           == BishopValueMidgame);
     assert(pos.pawn_count(weakerSide) == 0);
     assert(pos.bishop_count(weakerSide) == 1);
 
@@ -407,9 +411,11 @@ Value KRKBEvaluationFunction::apply(const Position &pos)
 
 Value KRKNEvaluationFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == RookValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
+           == RookValueMidgame);
     assert(pos.pawn_count(strongerSide) == 0);
-    assert(pos.non_pawn_material(weakerSide) == KnightValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide)
+           == KnightValueMidgame);
     assert(pos.pawn_count(weakerSide) == 0);
     assert(pos.knight_count(weakerSide) == 1);
 
@@ -430,9 +436,11 @@ Value KRKNEvaluationFunction::apply(const Position &pos)
 
 Value KQKREvaluationFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == QueenValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
+           == QueenValueMidgame);
     assert(pos.pawn_count(strongerSide) == 0);
-    assert(pos.non_pawn_material(weakerSide) == RookValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide)
+           == RookValueMidgame);
     assert(pos.pawn_count(weakerSide) == 0);
 
     Square winnerKSq = pos.king_square(strongerSide);
@@ -447,9 +455,11 @@ Value KQKREvaluationFunction::apply(const Position &pos)
 Value KBBKNEvaluationFunction::apply(const Position &pos)
 {
     assert(pos.bishop_count(strongerSide) == 2);
-    assert(pos.non_pawn_material(strongerSide) == 2 * BishopValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
+           == 2 * BishopValueMidgame);
     assert(pos.knight_count(weakerSide) == 1);
-    assert(pos.non_pawn_material(weakerSide) == KnightValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide)
+           == KnightValueMidgame);
     assert(pos.pawns() == EmptyBoardBB);
 
     Value result = BishopValueEndgame;
@@ -482,7 +492,8 @@ Value KmmKmEvaluationFunction::apply(const Position &pos)
 
 ScaleFactor KBPKScalingFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == BishopValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
+           == BishopValueMidgame);
     assert(pos.bishop_count(strongerSide) == 1);
     assert(pos.pawn_count(strongerSide) >= 1);
 
@@ -536,7 +547,8 @@ ScaleFactor KBPKScalingFunction::apply(const Position &pos)
 
 ScaleFactor KQKRPScalingFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == QueenValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
+           == QueenValueMidgame);
     assert(pos.queen_count(strongerSide) == 1);
     assert(pos.pawn_count(strongerSide) == 0);
     assert(pos.rook_count(weakerSide) == 1);
@@ -565,9 +577,11 @@ ScaleFactor KQKRPScalingFunction::apply(const Position &pos)
 
 ScaleFactor KRPKRScalingFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == RookValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
+           == RookValueMidgame);
     assert(pos.pawn_count(strongerSide) == 1);
-    assert(pos.non_pawn_material(weakerSide) == RookValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide)
+           == RookValueMidgame);
     assert(pos.pawn_count(weakerSide) == 0);
 
     Square wksq = pos.king_square(strongerSide);
@@ -670,9 +684,11 @@ ScaleFactor KRPKRScalingFunction::apply(const Position &pos)
 
 ScaleFactor KRPPKRPScalingFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == RookValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
+           == RookValueMidgame);
     assert(pos.pawn_count(strongerSide) == 2);
-    assert(pos.non_pawn_material(weakerSide) == RookValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide)
+           == RookValueMidgame);
     assert(pos.pawn_count(weakerSide) == 1);
 
     Square wpsq1 = pos.pawn_list(strongerSide, 0);
@@ -711,9 +727,9 @@ ScaleFactor KRPPKRPScalingFunction::apply(const Position &pos)
 
 ScaleFactor KPsKScalingFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == Value(0));
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide) == Value(0));
     assert(pos.pawn_count(strongerSide) >= 2);
-    assert(pos.non_pawn_material(weakerSide) == Value(0));
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide) == Value(0));
     assert(pos.pawn_count(weakerSide) == 0);
 
     Bitboard pawns = pos.pawns(strongerSide);
@@ -753,10 +769,12 @@ ScaleFactor KPsKScalingFunction::apply(const Position &pos)
 
 ScaleFactor KBPKBScalingFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == BishopValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
+           == BishopValueMidgame);
     assert(pos.bishop_count(strongerSide) == 1);
     assert(pos.pawn_count(strongerSide) == 1);
-    assert(pos.non_pawn_material(weakerSide) == BishopValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide)
+           == BishopValueMidgame);
     assert(pos.bishop_count(weakerSide) == 1);
     assert(pos.pawn_count(weakerSide) == 0);
 
@@ -807,10 +825,12 @@ ScaleFactor KBPKBScalingFunction::apply(const Position &pos)
 
 ScaleFactor KBPKNScalingFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == BishopValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
+           == BishopValueMidgame);
     assert(pos.bishop_count(strongerSide) == 1);
     assert(pos.pawn_count(strongerSide) == 1);
-    assert(pos.non_pawn_material(weakerSide) == KnightValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide)
+           == KnightValueMidgame);
     assert(pos.knight_count(weakerSide) == 1);
     assert(pos.pawn_count(weakerSide) == 0);
 
@@ -833,10 +853,11 @@ ScaleFactor KBPKNScalingFunction::apply(const Position &pos)
 
 ScaleFactor KNPKScalingFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == KnightValueMidgame);
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
+           == KnightValueMidgame);
     assert(pos.knight_count(strongerSide) == 1);
     assert(pos.pawn_count(strongerSide) == 1);
-    assert(pos.non_pawn_material(weakerSide) == Value(0));
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide) == Value(0));
     assert(pos.pawn_count(weakerSide) == 0);
 
     Square pawnSq = pos.pawn_list(strongerSide, 0);
@@ -862,8 +883,8 @@ ScaleFactor KNPKScalingFunction::apply(const Position &pos)
 
 ScaleFactor KPKPScalingFunction::apply(const Position &pos)
 {
-    assert(pos.non_pawn_material(strongerSide) == Value(0));
-    assert(pos.non_pawn_material(weakerSide) == Value(0));
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide) == Value(0));
+    assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide) == Value(0));
     assert(pos.pawn_count(Color::WHITE) == 1);
     assert(pos.pawn_count(Color::BLACK) == 1);
 

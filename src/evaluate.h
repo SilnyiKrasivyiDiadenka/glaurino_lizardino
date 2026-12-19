@@ -16,6 +16,7 @@
   along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "ucioption.h"
 #if !defined(EVALUATE_H_INCLUDED)
 #define EVALUATE_H_INCLUDED
 
@@ -102,6 +103,17 @@ struct EvalInfo
 
 inline std::unique_ptr<IEvaluator> evalQuickMg;
 inline std::unique_ptr<IEvaluator> evalQuickEg;
+inline std::unique_ptr<IEvaluator> evalQuickNonPawnMaterial;
+
+inline void init_evaluators()
+{
+    evalQuickMg = EvaluatorFactory::Create(get_option_value_int("Randomness"),
+                                           EvaluatorFactory::IMPL::G22_QUICK_MIDDLEGAME_PST);
+    evalQuickEg = EvaluatorFactory::Create(get_option_value_int("Randomness"),
+                                           EvaluatorFactory::IMPL::G22_QUICK_ENDGAME_PST);
+    evalQuickNonPawnMaterial
+        = EvaluatorFactory::Create(0, EvaluatorFactory::IMPL::G22_QUICK_NON_PAWN_MATERIAL);
+}
 
 ////
 //// Prototypes

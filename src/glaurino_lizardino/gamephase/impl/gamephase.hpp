@@ -19,6 +19,7 @@
 #ifndef GAMEPHASE_HPP
 #define GAMEPHASE_HPP
 
+#include "../../evaluator/evaluatorfactory.h"
 #include "../igamephase.h"
 
 namespace Glaurung {
@@ -40,7 +41,8 @@ public:
                                      + 6 * BishopValueMidgame + Value(325)};
         constexpr Value EndgameLimit{4 * RookValueMidgame - Value(325)};
 
-        Value npm = pos.non_pawn_material(Color::WHITE) + pos.non_pawn_material(Color::BLACK);
+        Value npm = evalQuickNonPawnMaterial_->EvaluateFromColorPerspective(pos, Color::WHITE)
+                    + evalQuickNonPawnMaterial_->EvaluateFromColorPerspective(pos, Color::BLACK);
 
         if (npm >= MidgameLimit) {
             return PHASE_MIDGAME;
@@ -56,6 +58,9 @@ public:
 
 private:
     GamePhase() = default;
+
+    std::unique_ptr<IEvaluator> evalQuickNonPawnMaterial_{
+        EvaluatorFactory::Create(0, EvaluatorFactory::IMPL::G22_QUICK_NON_PAWN_MATERIAL)};
 
 public:
 };

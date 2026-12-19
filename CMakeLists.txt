@@ -65,6 +65,7 @@ add_executable(
     src/glaurino_lizardino/evaluator/evaluatorfactory.cpp
     src/glaurino_lizardino/evaluator/impl/evaluatorquickendgamepst.hpp
     src/glaurino_lizardino/evaluator/impl/evaluatorquickmiddlegamepst.hpp
+    src/glaurino_lizardino/evaluator/impl/evaluatorquicknonpawnmaterial.h
     src/glaurino_lizardino/gamephase/igamephase.h
     src/glaurino_lizardino/gamephase/gamephasefactory.h
     src/glaurino_lizardino/gamephase/gamephasefactory.cpp

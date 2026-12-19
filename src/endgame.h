@@ -23,6 +23,7 @@
 //// Includes
 ////
 
+#include "glaurino_lizardino/evaluator/evaluatorfactory.h"
 #include "position.h"
 #include "scale.h"
 #include "value.h"
@@ -45,6 +46,9 @@ public:
 
 protected:
     Color strongerSide, weakerSide;
+
+    std::unique_ptr<IEvaluator> evaluatorNonPawnMaterial_{
+        EvaluatorFactory::Create(0, EvaluatorFactory::IMPL::G22_QUICK_NON_PAWN_MATERIAL)};
 };
 
 /// Subclasses for various concrete endgames:
@@ -133,6 +137,9 @@ public:
 
 protected:
     Color strongerSide, weakerSide;
+
+    std::unique_ptr<IEvaluator> evaluatorNonPawnMaterial_{
+        EvaluatorFactory::Create(0, EvaluatorFactory::IMPL::G22_QUICK_NON_PAWN_MATERIAL)};
 };
 
 /// Subclasses for various concrete endgames:

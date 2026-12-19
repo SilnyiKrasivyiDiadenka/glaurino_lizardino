@@ -21,6 +21,7 @@
 #include "evaluatorfactory.h"
 #include "impl/evaluatorquickendgamepst.hpp"
 #include "impl/evaluatorquickmiddlegamepst.hpp"
+#include "impl/evaluatorquicknonpawnmaterial.h"
 
 namespace Glaurung {
 
@@ -32,6 +33,8 @@ std::unique_ptr<IEvaluator> EvaluatorFactory::Create(const std::uint8_t randomne
         return std::unique_ptr<IEvaluator>(new EvaluatorQuickMiddlegamePst(randomnessStrength));
     case IMPL::G22_QUICK_ENDGAME_PST:
         return std::unique_ptr<IEvaluator>(new EvaluatorQuickEndgamePst(randomnessStrength));
+    case IMPL::G22_QUICK_NON_PAWN_MATERIAL:
+        return std::unique_ptr<IEvaluator>(new EvaluatorQuickNonPawnMaterial());
     }
     return nullptr;
 }

@@ -1425,7 +1425,8 @@ Value qsearch(const Position &pos,
         // Futility pruning
         if (UseQSearchFutilityPruning && !isCheck && !moveIsCheck && !move->IsPromotion()
             && !moveIsPassedPawnPush && (beta - alpha == 1)
-            && (pos.non_pawn_material(pos.side_to_move()) > RookValueMidgame)) {
+            && (evalQuickNonPawnMaterial->EvaluateFromColorPerspective(pos, pos.side_to_move())
+                > RookValueMidgame)) {
             Value futilityValue = staticValue
                                   + std::max(pos.midgame_value_of_piece_on(move->SquareTo()),
                                              pos.endgame_value_of_piece_on(move->SquareTo()))
@@ -2074,7 +2075,8 @@ Depth extension(
     if (mateThreat)
         result += MateThreatExtension[pvNode];
     if (pos.midgame_value_of_piece_on(m.SquareTo()) >= RookValueMidgame
-        && (pos.non_pawn_material(Color::WHITE) + pos.non_pawn_material(Color::BLACK)
+        && (evalQuickNonPawnMaterial->EvaluateFromColorPerspective(pos, Color::WHITE)
+                + evalQuickNonPawnMaterial->EvaluateFromColorPerspective(pos, Color::BLACK)
                 - pos.midgame_value_of_piece_on(m.SquareTo())
             == Value(0))
         && !m.IsPromotion())
@@ -2096,9 +2098,8 @@ Depth extension(
 
 bool ok_to_do_nullmove(const Position &pos)
 {
-    if (pos.non_pawn_material(pos.side_to_move()) == Value(0))
-        return false;
-    return true;
+    return (evalQuickNonPawnMaterial->EvaluateFromColorPerspective(pos, pos.side_to_move())
+            != Value(0));
 }
 
 // ok_to_prune() tests whether it is safe to forward prune a move.  Only

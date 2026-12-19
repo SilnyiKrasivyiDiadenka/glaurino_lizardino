@@ -204,10 +204,7 @@ void handle_command(const std::string &command)
         std::cout << "uciok" << std::endl;
     } else if (s == "ucinewgame") {
         TT->clear();
-        evalQuickMg = EvaluatorFactory::Create(get_option_value_int("Randomness"),
-                                               EvaluatorFactory::IMPL::G22_QUICK_MIDDLEGAME_PST);
-        evalQuickEg = EvaluatorFactory::Create(get_option_value_int("Randomness"),
-                                               EvaluatorFactory::IMPL::G22_QUICK_ENDGAME_PST);
+        init_evaluators();
         RootPosition.from_fen(StartPosition);
     } else if (s == "isready")
         std::cout << "readyok" << std::endl;

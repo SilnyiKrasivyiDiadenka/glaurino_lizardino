@@ -47,10 +47,7 @@ int main(int argc, char *argv[])
 
     init_bitboards();
     init_uci_options();
-    evalQuickMg = EvaluatorFactory::Create(get_option_value_int("Randomness"),
-                                           EvaluatorFactory::IMPL::G22_QUICK_MIDDLEGAME_PST);
-    evalQuickEg = EvaluatorFactory::Create(get_option_value_int("Randomness"),
-                                           EvaluatorFactory::IMPL::G22_QUICK_ENDGAME_PST);
+    init_evaluators();
     init_eval(1);
     init_bitbases();
     init_threads();

@@ -19,6 +19,7 @@
 #ifndef MATERIALINFOTABLE_HPP
 #define MATERIALINFOTABLE_HPP
 
+#include "../../evaluator/evaluatorfactory.h"
 #include "../../materialinfo/materialinfofactory.h"
 #include "../imaterialinfotable.h"
 #include <array>
@@ -39,6 +40,10 @@ public:
     IMaterialInfo &get_material_info(const Position &pos) override
     {
         const auto key{GetMaterialKey(pos)};
+
+        const std::array<Value, 2>
+            npMaterial{evalQuickNonPawnMaterial_->EvaluateFromColorPerspective(pos, Color::WHITE),
+                       evalQuickNonPawnMaterial_->EvaluateFromColorPerspective(pos, Color::BLACK)};
 
         // If mi->key matches the position's material hash key, it means that we
         // have analysed this material configuration before, and we can simply
@@ -101,14 +106,14 @@ public:
         } else if (key == KNKBBMaterialKey) {
             mi.evaluationFunction_ = &EvaluateKNKBB;
             return InsertAndReturn(key, mi);
-        } else if (pos.non_pawn_material(Color::BLACK) == Value(0)
+        } else if (npMaterial[std::to_underlying(Color::BLACK)] == Value(0)
                    && pos.pawn_count(Color::BLACK) == 0
-                   && pos.non_pawn_material(Color::WHITE) >= RookValueEndgame) {
+                   && npMaterial[std::to_underlying(Color::WHITE)] >= RookValueEndgame) {
             mi.evaluationFunction_ = &EvaluateKXK;
             return InsertAndReturn(key, mi);
-        } else if (pos.non_pawn_material(Color::WHITE) == Value(0)
+        } else if (npMaterial[std::to_underlying(Color::WHITE)] == Value(0)
                    && pos.pawn_count(Color::WHITE) == 0
-                   && pos.non_pawn_material(Color::BLACK) >= RookValueEndgame) {
+                   && npMaterial[std::to_underlying(Color::BLACK)] >= RookValueEndgame) {
             mi.evaluationFunction_ = &EvaluateKKX;
             return InsertAndReturn(key, mi);
         } else if (pos.pawns() == EmptyBoardBB && pos.rooks() == EmptyBoardBB
@@ -173,25 +178,27 @@ public:
             return InsertAndReturn(key, mi);
         }
 
-        if (pos.non_pawn_material(Color::WHITE) == BishopValueMidgame
+        if (npMaterial[std::to_underlying(Color::WHITE)] == BishopValueMidgame
             && pos.bishop_count(Color::WHITE) == 1 && pos.pawn_count(Color::WHITE) >= 1)
             mi.scalingFunction_[std::to_underlying(Color::WHITE)] = &ScaleKBPK;
-        if (pos.non_pawn_material(Color::BLACK) == BishopValueMidgame
+        if (npMaterial[std::to_underlying(Color::BLACK)] == BishopValueMidgame
             && pos.bishop_count(Color::BLACK) == 1 && pos.pawn_count(Color::BLACK) >= 1)
             mi.scalingFunction_[std::to_underlying(Color::BLACK)] = &ScaleKKBP;
 
         if (pos.pawn_count(Color::WHITE) == 0
-            && pos.non_pawn_material(Color::WHITE) == QueenValueMidgame
+            && npMaterial[std::to_underlying(Color::WHITE)] == QueenValueMidgame
             && pos.queen_count(Color::WHITE) == 1 && pos.rook_count(Color::BLACK) == 1
             && pos.pawn_count(Color::BLACK) >= 1)
             mi.scalingFunction_[std::to_underlying(Color::WHITE)] = &ScaleKQKRP;
         else if (pos.pawn_count(Color::BLACK) == 0
-                 && pos.non_pawn_material(Color::BLACK) == QueenValueMidgame
+                 && npMaterial[std::to_underlying(Color::BLACK)] == QueenValueMidgame
                  && pos.queen_count(Color::BLACK) == 1 && pos.rook_count(Color::WHITE) == 1
                  && pos.pawn_count(Color::WHITE) >= 1)
             mi.scalingFunction_[std::to_underlying(Color::BLACK)] = &ScaleKRPKQ;
 
-        if (pos.non_pawn_material(Color::WHITE) + pos.non_pawn_material(Color::BLACK) == Value(0)) {
+        if (npMaterial[std::to_underlying(Color::WHITE)]
+                + npMaterial[std::to_underlying(Color::BLACK)]
+            == Value(0)) {
             if (pos.pawn_count(Color::BLACK) == 0) {
                 assert(pos.pawn_count(Color::WHITE) >= 2);
                 mi.scalingFunction_[std::to_underlying(Color::WHITE)] = &ScaleKPsK;
@@ -205,7 +212,8 @@ public:
         }
 
         // Compute the space weight
-        if (pos.non_pawn_material(Color::WHITE) + pos.non_pawn_material(Color::BLACK)
+        if (npMaterial[std::to_underlying(Color::WHITE)]
+                + npMaterial[std::to_underlying(Color::BLACK)]
             >= 2 * QueenValueMidgame + 4 * RookValueMidgame + 2 * KnightValueMidgame) {
             int minorPieceCount = pos.knight_count(Color::WHITE) + pos.knight_count(Color::BLACK)
                                   + pos.bishop_count(Color::WHITE) + pos.bishop_count(Color::BLACK);
@@ -220,14 +228,16 @@ public:
         for (const auto c : GetAllColorsRange()) {
             // No pawns makes it difficult to win, even with a material advantage:
             const int sign{(c == Color::WHITE) ? 1 : -1};
-            if (pos.pawn_count(c) == 0
-                && pos.non_pawn_material(c) - pos.non_pawn_material(opposite_color(c))
-                       <= BishopValueMidgame) {
-                if (pos.non_pawn_material(c) == pos.non_pawn_material(opposite_color(c)))
+            if ((pos.pawn_count(c) == 0)
+                && (npMaterial[std::to_underlying(c)]
+                        - npMaterial[std::to_underlying(opposite_color(c))]
+                    <= BishopValueMidgame)) {
+                if (npMaterial[std::to_underlying(c)]
+                    == npMaterial[std::to_underlying(opposite_color(c))]) {
                     mi.factor_[std::to_underlying(c)] = SCALE_FACTOR_ZERO;
-                else if (pos.non_pawn_material(c) < RookValueMidgame)
+                } else if (npMaterial[std::to_underlying(c)] < RookValueMidgame) {
                     mi.factor_[std::to_underlying(c)] = SCALE_FACTOR_ZERO;
-                else {
+                } else {
                     switch (pos.bishop_count(c)) {
                     case 2:
                         mi.factor_[std::to_underlying(c)] = static_cast<ScaleFactor>(32);
@@ -358,6 +368,9 @@ private:
         std::unordered_map<materialKey, std::unique_ptr<IMaterialInfo>, materialKeyHash>,
         std::map<materialKey, std::unique_ptr<IMaterialInfo>>>
         entries_{};
+
+    std::unique_ptr<IEvaluator> evalQuickNonPawnMaterial_{
+        EvaluatorFactory::Create(0, EvaluatorFactory::IMPL::G22_QUICK_NON_PAWN_MATERIAL)};
 
     materialKey GetMaterialKey(const Position &pos) const
     {

@@ -299,8 +299,6 @@ private:
     void do_promotion_move(const IMove &m);
     void do_ep_move(const IMove &m);
     void find_checkers();
-    // Computing incremental evaluation scores and material counts
-    Value compute_non_pawn_material(const Color c) const;
 
     // Bitboards
     std::array<Bitboard, 2> byColorBB{};
@@ -329,7 +327,6 @@ private:
     std::vector<Key> history{};
     int rule50{};
     int gamePly{};
-    std::array<Value, 2> npMaterial{};
 
     // Static variables
     static std::array<CastleRights, 64> castleRightsMask;
@@ -707,11 +704,6 @@ inline bool Position::file_is_half_open(const Color c, const File f) const
 inline bool Position::square_is_weak(const Square s, const Color c) const
 {
     return !(this->pawns(c) & outpost_mask(opposite_color(c), s));
-}
-
-inline Value Position::non_pawn_material(const Color c) const
-{
-    return npMaterial[std::to_underlying(c)];
 }
 
 inline bool Position::move_is_pawn_push_to_7th(const IMove &m) const
