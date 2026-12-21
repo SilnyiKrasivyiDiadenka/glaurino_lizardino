@@ -20,7 +20,7 @@
 #define IMATERIALINFO_H
 
 #include "../../endgame.h"
-#include "../../position.h"
+#include "../../glaurino_lizardino/position/iposition.h"
 #include "../../scale.h"
 #include "../../value.h"
 
@@ -62,7 +62,7 @@ public:
     /// be a constant:  It can also be a function which should be applied to
     /// the position.  For instance, in KBP vs K endgames, a scaling function
     /// which checks for draws with rook pawns and wrong-colored bishops.
-    virtual ScaleFactor scale_factor(const Position &pos, const Color c) const = 0;
+    virtual ScaleFactor scale_factor(const IPosition &pos, const Color c) const = 0;
 
     /// MaterialInfo::space_weight() simply returns the weight for the space
     /// evaluation for this material configuration.
@@ -76,7 +76,7 @@ public:
     /// MaterialInfo::evaluate applies a specialized evaluation function to a
     /// given position object.  It should only be called when
     /// this->specialized_eval_exists() returns 'true'.
-    virtual Value evaluate(const Position &pos) const = 0;
+    virtual Value evaluate(const IPosition &pos) const = 0;
 };
 
 } // namespace Glaurung

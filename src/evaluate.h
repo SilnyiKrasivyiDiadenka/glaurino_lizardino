@@ -28,7 +28,7 @@
 #include "glaurino_lizardino/materialinfo/imaterialinfo.h"
 #include "glaurino_lizardino/move/movefactory.h"
 #include "glaurino_lizardino/pawninfo/ipawninfo.h"
-#include "position.h"
+#include "glaurino_lizardino/position/iposition.h"
 
 namespace Glaurung {
 
@@ -119,8 +119,8 @@ inline void init_evaluators()
 //// Prototypes
 ////
 
-extern Value evaluate(const Position &pos, EvalInfo &ei, int threadID);
-extern Value quick_evaluate(const Position &pos);
+extern Value evaluate(const IPosition &pos, EvalInfo &ei, int threadID);
+extern Value quick_evaluate(const IPosition &pos);
 extern void init_eval(int threads);
 extern void read_weights(Color sideToMove);
 

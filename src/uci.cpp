@@ -23,8 +23,8 @@
 #include "uci.h"
 #include "evaluate.h"
 #include "glaurino_lizardino/evaluator/evaluatorfactory.h"
+#include "glaurino_lizardino/position/iposition.h"
 #include "misc.h"
-#include "position.h"
 #include "search.h"
 #include "uci/iuci.hpp"
 #include "ucioption.h"
@@ -67,7 +67,7 @@ private:
 // The root position.  This is set up when the user (or in practice, the GUI)
 // sends the "position" UCI command.  The root position is sent to the think()
 // function when the program receives the "go" command.
-Position RootPosition;
+std::unique_ptr<IPosition> RootPosition{nullptr};
 
 // Local functions
 void wait_for_command();
@@ -88,9 +88,10 @@ void go(UCIInputParser &uip);
 
 void uci_main_loop()
 {
-    RootPosition.from_fen(StartPosition);
-    while (1)
+    RootPosition = uciHelper.position_from_fen(std::string{IUci::StartPosition});
+    while (true) {
         wait_for_command();
+    }
 }
 
 ////
@@ -205,7 +206,7 @@ void handle_command(const std::string &command)
     } else if (s == "ucinewgame") {
         TT->clear();
         init_evaluators();
-        RootPosition.from_fen(StartPosition);
+        RootPosition = uciHelper.position_from_fen(std::string{IUci::StartPosition});
     } else if (s == "isready")
         std::cout << "readyok" << std::endl;
     else if (s == "position")
@@ -219,15 +220,14 @@ void handle_command(const std::string &command)
     // Perhaps they should be removed later in order to reduce the
     // size of the program binary.
     else if (s == "d")
-        RootPosition.print();
+        uciHelper.position_print(*RootPosition);
     else if (s == "flip") {
-        Position p(RootPosition);
-        RootPosition = *p.clone_flipped().get();
+        RootPosition = RootPosition->clone_flipped();
     } else if (s == "eval") {
         EvalInfo ei;
-        std::cout << "Incremental mg: " << evalQuickMg->Evaluate(RootPosition) << std::endl;
-        std::cout << "Incremental eg: " << evalQuickEg->Evaluate(RootPosition) << std::endl;
-        std::cout << "Full eval: " << evaluate(RootPosition, ei, 0) << std::endl;
+        std::cout << "Incremental mg: " << evalQuickMg->Evaluate(*RootPosition) << std::endl;
+        std::cout << "Incremental eg: " << evalQuickEg->Evaluate(*RootPosition) << std::endl;
+        std::cout << "Full eval: " << evaluate(*RootPosition, ei, 0) << std::endl;
     } else {
         std::cout << "Unknown command: " << command << std::endl;
         while (!uip.at_end_of_line()) {
@@ -248,7 +248,7 @@ void set_position(UCIInputParser &uip)
 
     token = uip.get_next_token();
     if (token == "startpos")
-        RootPosition.from_fen(StartPosition);
+        RootPosition = uciHelper.position_from_fen(std::string{IUci::StartPosition});
     else if (token == "fen") {
         std::string fen;
         while (token != "moves" && !uip.at_end_of_line()) {
@@ -256,7 +256,7 @@ void set_position(UCIInputParser &uip)
             fen += token;
             fen += ' ';
         }
-        RootPosition.from_fen(fen);
+        RootPosition = uciHelper.position_from_fen(std::string{fen});
     }
 
     if (!uip.at_end_of_line()) {
@@ -266,10 +266,10 @@ void set_position(UCIInputParser &uip)
         if (token == "moves") {
             while (!uip.at_end_of_line()) {
                 token = uip.get_next_token();
-                const auto &move{uciHelper.move_from_string(RootPosition, token)};
-                RootPosition.do_move(*move);
-                if (RootPosition.rule_50_counter() == 0) {
-                    RootPosition.reset_game_ply();
+                const auto &move{uciHelper.move_from_string(*RootPosition, token)};
+                RootPosition->do_move(*move);
+                if (RootPosition->rule_50_counter() == 0) {
+                    RootPosition->reset_game_ply();
                 }
             }
         }
@@ -351,7 +351,7 @@ void go(UCIInputParser &uip)
             int numOfMoves = 0;
             while (!uip.at_end_of_line()) {
                 token = uip.get_next_token();
-                searchMoves[numOfMoves++] = uciHelper.move_from_string(RootPosition, token);
+                searchMoves[numOfMoves++] = uciHelper.move_from_string(*RootPosition, token);
             }
             searchMoves[numOfMoves] = MoveFactory::CreateNone();
         }
@@ -360,11 +360,11 @@ void go(UCIInputParser &uip)
     if (moveTime)
         infinite = true; // HACK
 
-    think(RootPosition,
+    think(*RootPosition,
           infinite,
           ponder,
-          time[std::to_underlying(RootPosition.side_to_move())],
-          inc[std::to_underlying(RootPosition.side_to_move())],
+          time[std::to_underlying(RootPosition->side_to_move())],
+          inc[std::to_underlying(RootPosition->side_to_move())],
           movesToGo,
           depth,
           nodes,

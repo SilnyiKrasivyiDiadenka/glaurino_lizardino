@@ -19,7 +19,7 @@
 #ifndef IMATERIALINFOTABLE_H
 #define IMATERIALINFOTABLE_H
 
-#include "../../position.h"
+#include "../../glaurino_lizardino/position/iposition.h"
 #include "../materialinfo/imaterialinfo.h"
 
 namespace Glaurung {
@@ -42,7 +42,7 @@ public:
     /// If the material configuration is not already present in the table, it
     /// is stored there, so we don't have to recompute everything when the
     /// same material configuration occurs again.
-    virtual IMaterialInfo &get_material_info(const Position &pos) = 0;
+    virtual IMaterialInfo &get_material_info(const IPosition &pos) = 0;
 
 protected:
     struct materialKey

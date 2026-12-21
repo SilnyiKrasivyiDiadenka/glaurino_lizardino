@@ -19,7 +19,7 @@
 #ifndef IGAMEPHASE_H
 #define IGAMEPHASE_H
 
-#include "../../position.h"
+#include "../../glaurino_lizardino/position/iposition.h"
 #include <cstdint>
 
 namespace Glaurung {
@@ -34,7 +34,7 @@ public:
 
     virtual ~IGamePhase() = default;
 
-    virtual phase GetGamePhase(const Position &pos) = 0;
+    virtual phase GetGamePhase(const IPosition &pos) = 0;
 };
 
 } // namespace Glaurung

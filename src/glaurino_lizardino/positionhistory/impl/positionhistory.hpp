@@ -41,7 +41,7 @@ public:
         return std::unique_ptr<IPositionHistory>(new PositionHistory(*this));
     }
 
-    void AddPosition(const Position &pos) override
+    void AddPosition(const IPosition &pos) override
     {
         const auto hash{posHasher_->ComputeHash(pos)};
         history_.push_back(hash);

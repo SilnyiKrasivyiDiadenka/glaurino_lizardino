@@ -34,7 +34,7 @@ public:
     Value mg_value() const override { return info_.mgValue_; }
     Value eg_value() const override { return info_.egValue_; }
 
-    ScaleFactor scale_factor(const Position &pos, const Color c) const override
+    ScaleFactor scale_factor(const IPosition &pos, const Color c) const override
     {
         if (info_.scalingFunction_[std::to_underlying(c)] != nullptr) {
             const ScaleFactor sf{info_.scalingFunction_[std::to_underlying(c)]->apply(pos)};
@@ -49,7 +49,7 @@ public:
 
     bool specialized_eval_exists() const override { return (info_.evaluationFunction_ != nullptr); }
 
-    Value evaluate(const Position &pos) const override
+    Value evaluate(const IPosition &pos) const override
     {
         assert(specialized_eval_exists());
         return info_.evaluationFunction_->apply(pos);

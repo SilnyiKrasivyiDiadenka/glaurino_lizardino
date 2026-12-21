@@ -31,7 +31,7 @@ class EvaluatorQuickMiddlegamePst final : public IEvaluator
 public:
     virtual ~EvaluatorQuickMiddlegamePst() = default;
 
-    Value Evaluate(const Position &pos) override { return ComputeMgValue(pos); }
+    Value Evaluate(const IPosition &pos) override { return ComputeMgValue(pos); }
 
 private:
     static constexpr std::array<std::array<Value, 64>, 7> mgPST_{[]() {
@@ -108,7 +108,7 @@ private:
         return mgPieceSquareTable_[piece_of_color_and_type(c, pt)][s];
     }
 
-    Value ComputeMgValue(const Position &pos) const
+    Value ComputeMgValue(const IPosition &pos) const
     {
         Value result{VALUE_DRAW};
         for (const auto [c, pt] :

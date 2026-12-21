@@ -44,7 +44,7 @@ public:
         return std::unique_ptr<IPositionHash>(new PositionHashPolyGlotZobrist(*this));
     }
 
-    IPositionHash::Hash ComputeHash(const Position &pos) const override
+    IPositionHash::Hash ComputeHash(const IPosition &pos) const override
     {
         return static_cast<IPositionHash::Hash>(book_key(pos));
     }
@@ -69,7 +69,7 @@ private:
     static constexpr std::array<std::size_t, 15>
         pieceTo12_{0, 0, 2, 4, 6, 8, 10, 0, 0, 1, 3, 5, 7, 9, 11};
 
-    std::uint64_t book_key(const Position &pos) const
+    std::uint64_t book_key(const IPosition &pos) const
     {
         std::uint64_t result{0};
 
@@ -98,7 +98,7 @@ private:
                                 | (static_cast<std::size_t>(s) & 0b0011'1111))];
     }
 
-    std::uint64_t book_castle_key(const Position &pos) const
+    std::uint64_t book_castle_key(const IPosition &pos) const
     {
         std::uint64_t result = 0ULL;
 
@@ -117,14 +117,14 @@ private:
         return result;
     }
 
-    std::uint64_t book_ep_key(const Position &pos) const
+    std::uint64_t book_ep_key(const IPosition &pos) const
     {
         return (pos.ep_square() == SQ_NONE)
                    ? 0ULL
                    : randomValues_[randomValuesShiftPassant_ + square_file(pos.ep_square())];
     }
 
-    std::uint64_t book_color_key(const Position &pos) const
+    std::uint64_t book_color_key(const IPosition &pos) const
     {
         return (pos.side_to_move() == Color::WHITE) ? randomValues_[randomValuesShiftTurn_] : 0ULL;
     }

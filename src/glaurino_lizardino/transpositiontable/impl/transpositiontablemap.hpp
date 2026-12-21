@@ -56,7 +56,7 @@ public:
 
     void clear() override { map_.clear(); }
 
-    void store(const Position &pos,
+    void store(const IPosition &pos,
                const Value v,
                const Depth d,
                const IMove &m,
@@ -81,7 +81,7 @@ public:
         }
     }
 
-    void update_value(const Position &pos,
+    void update_value(const IPosition &pos,
                       const Value v,
                       const Depth d,
                       const ValueType type) override
@@ -95,7 +95,7 @@ public:
         }
     }
 
-    retrieveStructure retrieve(const Position &pos) const override
+    retrieveStructure retrieve(const IPosition &pos) const override
     {
         const auto positionHash{ComputePositionHash(pos)};
         if (map_.contains(positionHash)) {
@@ -109,7 +109,7 @@ public:
 
     void new_search() override {}
 
-    void insert_pv(const Position &pos, const MoveList &pv) override
+    void insert_pv(const IPosition &pos, const MoveList &pv) override
     {
         auto p = pos.clone();
         for (const auto &nextMove : pv) {
@@ -145,7 +145,7 @@ private:
                   + overhead);
     }
 
-    IPositionHash::Hash ComputePositionHash(const Position &pos) const
+    IPositionHash::Hash ComputePositionHash(const IPosition &pos) const
     {
         return posHasher_->ComputeHash(pos);
     }

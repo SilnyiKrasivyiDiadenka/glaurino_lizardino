@@ -45,7 +45,7 @@ public:
         return ttInst_->clear();
     }
 
-    void store(const Position &pos,
+    void store(const IPosition &pos,
                const Value v,
                const Depth d,
                const IMove &m,
@@ -55,7 +55,7 @@ public:
         return ttInst_->store(pos, v, d, m, type);
     }
 
-    void update_value(const Position &pos,
+    void update_value(const IPosition &pos,
                       const Value v,
                       const Depth d,
                       const ValueType type) override
@@ -64,7 +64,7 @@ public:
         return ttInst_->update_value(pos, v, d, type);
     }
 
-    retrieveStructure retrieve(const Position &pos) const override
+    retrieveStructure retrieve(const IPosition &pos) const override
     {
         std::shared_lock<std::shared_mutex> lock(mtx_);
         return ttInst_->retrieve(pos);
@@ -76,7 +76,7 @@ public:
         return ttInst_->new_search();
     }
 
-    void insert_pv(const Position &pos, const MoveList &pv) override
+    void insert_pv(const IPosition &pos, const MoveList &pv) override
     {
         std::lock_guard<std::shared_mutex> lock(mtx_);
         return ttInst_->insert_pv(pos, pv);

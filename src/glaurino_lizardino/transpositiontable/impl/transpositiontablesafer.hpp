@@ -65,7 +65,7 @@ public:
         });
     }
 
-    void store(const Position &pos,
+    void store(const IPosition &pos,
                const Value v,
                const Depth d,
                const IMove &m,
@@ -103,7 +103,7 @@ public:
         writes_++;
     }
 
-    void update_value(const Position &pos,
+    void update_value(const IPosition &pos,
                       const Value v,
                       const Depth d,
                       const ValueType type) override
@@ -126,7 +126,7 @@ public:
         }
     }
 
-    TranspositionTable::retrieveStructure retrieve(const Position &pos) const override
+    TranspositionTable::retrieveStructure retrieve(const IPosition &pos) const override
     {
         const auto posHash{posHasher_->ComputeHash(pos)};
         auto &ttCluster = entries_.at(HashToIndex(posHash));
@@ -153,7 +153,7 @@ public:
         writes_ = 0;
     }
 
-    void insert_pv(const Position &pos, const MoveList &pv) override
+    void insert_pv(const IPosition &pos, const MoveList &pv) override
     {
         auto p = pos.clone();
         for (const auto &nextMove : pv) {

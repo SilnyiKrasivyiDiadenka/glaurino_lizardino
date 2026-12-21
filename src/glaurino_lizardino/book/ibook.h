@@ -21,8 +21,8 @@
 #ifndef IBOOK_H
 #define IBOOK_H
 
-#include "../../position.h"
 #include "../move/imove.h"
+#include "../position/iposition.h"
 #include <memory>
 #include <string>
 
@@ -48,7 +48,7 @@ public:
 
     // gets a book move for a given position.  Returns
     // MOVE_NONE if no book move is found.
-    virtual std::unique_ptr<IMove> GetMove(const Position &pos) = 0;
+    virtual std::unique_ptr<IMove> GetMove(const IPosition &pos) = 0;
 };
 
 } // namespace Glaurung

@@ -25,7 +25,7 @@
 
 #include "depth.h"
 #include "glaurino_lizardino/move/movefactory.h"
-#include "position.h"
+#include "glaurino_lizardino/position/iposition.h"
 #include <array>
 #include <mutex>
 
@@ -46,7 +46,7 @@ namespace Glaurung {
 class MovePicker
 {
 public:
-    MovePicker(const Position &p,
+    MovePicker(const IPosition &p,
                const bool pvnode,
                const IMove &ttm,
                const IMove &mk,
@@ -69,7 +69,7 @@ private:
     void score_qcaptures();
     std::unique_ptr<IMove> pick_move_from_list();
 
-    const Position &pos_;
+    const IPosition &pos_;
     const std::unique_ptr<IMove> ttMove_{MoveFactory::CreateNone()};
     const std::unique_ptr<IMove> mateKiller_{MoveFactory::CreateNone()};
     const std::unique_ptr<IMove> killer1_{MoveFactory::CreateNone()};

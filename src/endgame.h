@@ -24,7 +24,7 @@
 ////
 
 #include "glaurino_lizardino/evaluator/evaluatorfactory.h"
-#include "position.h"
+#include "glaurino_lizardino/position/iposition.h"
 #include "scale.h"
 #include "value.h"
 
@@ -42,7 +42,7 @@ public:
     EndgameEvaluationFunction(Color c);
     virtual ~EndgameEvaluationFunction() {}
 
-    virtual Value apply(const Position &pos) = 0;
+    virtual Value apply(const IPosition &pos) = 0;
 
 protected:
     Color strongerSide, weakerSide;
@@ -58,7 +58,7 @@ class KXKEvaluationFunction : public EndgameEvaluationFunction
 {
 public:
     KXKEvaluationFunction(Color c);
-    Value apply(const Position &pos);
+    Value apply(const IPosition &pos);
 };
 
 // KBN vs K:
@@ -66,7 +66,7 @@ class KBNKEvaluationFunction : public EndgameEvaluationFunction
 {
 public:
     KBNKEvaluationFunction(Color c);
-    Value apply(const Position &pos);
+    Value apply(const IPosition &pos);
 };
 
 // KP vs K:
@@ -74,7 +74,7 @@ class KPKEvaluationFunction : public EndgameEvaluationFunction
 {
 public:
     KPKEvaluationFunction(Color c);
-    Value apply(const Position &pos);
+    Value apply(const IPosition &pos);
 };
 
 // KR vs KP:
@@ -82,7 +82,7 @@ class KRKPEvaluationFunction : public EndgameEvaluationFunction
 {
 public:
     KRKPEvaluationFunction(Color c);
-    Value apply(const Position &pos);
+    Value apply(const IPosition &pos);
 };
 
 // KR vs KB:
@@ -90,7 +90,7 @@ class KRKBEvaluationFunction : public EndgameEvaluationFunction
 {
 public:
     KRKBEvaluationFunction(Color c);
-    Value apply(const Position &pos);
+    Value apply(const IPosition &pos);
 };
 
 // KR vs KN:
@@ -98,7 +98,7 @@ class KRKNEvaluationFunction : public EndgameEvaluationFunction
 {
 public:
     KRKNEvaluationFunction(Color c);
-    Value apply(const Position &pos);
+    Value apply(const IPosition &pos);
 };
 
 // KQ vs KR:
@@ -106,7 +106,7 @@ class KQKREvaluationFunction : public EndgameEvaluationFunction
 {
 public:
     KQKREvaluationFunction(Color c);
-    Value apply(const Position &pos);
+    Value apply(const IPosition &pos);
 };
 
 // KBB vs KN:
@@ -114,7 +114,7 @@ class KBBKNEvaluationFunction : public EndgameEvaluationFunction
 {
 public:
     KBBKNEvaluationFunction(Color C);
-    Value apply(const Position &pos);
+    Value apply(const IPosition &pos);
 };
 
 // K and two minors vs K and one or two minors:
@@ -122,7 +122,7 @@ class KmmKmEvaluationFunction : public EndgameEvaluationFunction
 {
 public:
     KmmKmEvaluationFunction(Color c);
-    Value apply(const Position &pos);
+    Value apply(const IPosition &pos);
 };
 
 /// Abstract base class for all evaluation scaling functions:
@@ -133,7 +133,7 @@ public:
     ScalingFunction(Color c);
     virtual ~ScalingFunction() {}
 
-    virtual ScaleFactor apply(const Position &pos) = 0;
+    virtual ScaleFactor apply(const IPosition &pos) = 0;
 
 protected:
     Color strongerSide, weakerSide;
@@ -149,7 +149,7 @@ class KBPKScalingFunction : public ScalingFunction
 {
 public:
     KBPKScalingFunction(Color c);
-    ScaleFactor apply(const Position &pos);
+    ScaleFactor apply(const IPosition &pos);
 };
 
 // KQ vs KRP:
@@ -157,7 +157,7 @@ class KQKRPScalingFunction : public ScalingFunction
 {
 public:
     KQKRPScalingFunction(Color c);
-    ScaleFactor apply(const Position &pos);
+    ScaleFactor apply(const IPosition &pos);
 };
 
 // KRP vs KR:
@@ -165,7 +165,7 @@ class KRPKRScalingFunction : public ScalingFunction
 {
 public:
     KRPKRScalingFunction(Color c);
-    ScaleFactor apply(const Position &pos);
+    ScaleFactor apply(const IPosition &pos);
 };
 
 // KRPP vs KRP:
@@ -173,7 +173,7 @@ class KRPPKRPScalingFunction : public ScalingFunction
 {
 public:
     KRPPKRPScalingFunction(Color c);
-    ScaleFactor apply(const Position &pos);
+    ScaleFactor apply(const IPosition &pos);
 };
 
 // King and pawns vs king:
@@ -181,7 +181,7 @@ class KPsKScalingFunction : public ScalingFunction
 {
 public:
     KPsKScalingFunction(Color c);
-    ScaleFactor apply(const Position &pos);
+    ScaleFactor apply(const IPosition &pos);
 };
 
 // KBP vs KB:
@@ -189,7 +189,7 @@ class KBPKBScalingFunction : public ScalingFunction
 {
 public:
     KBPKBScalingFunction(Color c);
-    ScaleFactor apply(const Position &pos);
+    ScaleFactor apply(const IPosition &pos);
 };
 
 // KBP vs KN:
@@ -197,7 +197,7 @@ class KBPKNScalingFunction : public ScalingFunction
 {
 public:
     KBPKNScalingFunction(Color c);
-    ScaleFactor apply(const Position &pos);
+    ScaleFactor apply(const IPosition &pos);
 };
 
 // KNP vs K:
@@ -205,7 +205,7 @@ class KNPKScalingFunction : public ScalingFunction
 {
 public:
     KNPKScalingFunction(Color c);
-    ScaleFactor apply(const Position &pos);
+    ScaleFactor apply(const IPosition &pos);
 };
 
 // KP vs KP:
@@ -213,7 +213,7 @@ class KPKPScalingFunction : public ScalingFunction
 {
 public:
     KPKPScalingFunction(Color c);
-    ScaleFactor apply(const Position &pos);
+    ScaleFactor apply(const IPosition &pos);
 };
 
 ////

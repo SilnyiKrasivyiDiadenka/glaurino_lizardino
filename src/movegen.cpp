@@ -34,16 +34,16 @@ namespace Glaurung {
 
 namespace {
 
-MoveList generate_white_pawn_captures(const Position &pos);
-MoveList generate_black_pawn_captures(const Position &pos);
-MoveList generate_white_pawn_noncaptures(const Position &pos);
-MoveList generate_black_pawn_noncaptures(const Position &pos);
-MoveList generate_knight_moves(const Position &pos, const Color side, const Bitboard target);
-MoveList generate_bishop_moves(const Position &pos, const Color side, const Bitboard target);
-MoveList generate_rook_moves(const Position &pos, const Color side, const Bitboard target);
-MoveList generate_queen_moves(const Position &pos, const Color side, const Bitboard target);
-MoveList generate_king_moves(const Position &pos, const Square from, const Bitboard target);
-MoveList generate_castle_moves(const Position &pos, const Color us);
+MoveList generate_white_pawn_captures(const IPosition &pos);
+MoveList generate_black_pawn_captures(const IPosition &pos);
+MoveList generate_white_pawn_noncaptures(const IPosition &pos);
+MoveList generate_black_pawn_noncaptures(const IPosition &pos);
+MoveList generate_knight_moves(const IPosition &pos, const Color side, const Bitboard target);
+MoveList generate_bishop_moves(const IPosition &pos, const Color side, const Bitboard target);
+MoveList generate_rook_moves(const IPosition &pos, const Color side, const Bitboard target);
+MoveList generate_queen_moves(const IPosition &pos, const Color side, const Bitboard target);
+MoveList generate_king_moves(const IPosition &pos, const Square from, const Bitboard target);
+MoveList generate_castle_moves(const IPosition &pos, const Color us);
 
 } // namespace
 
@@ -58,7 +58,7 @@ auto popBit = PopBitFactory::Create();
 /// generate_captures generates() all pseudo-legal captures and queen
 /// promotions.
 
-MoveList generate_captures(const Position &pos)
+MoveList generate_captures(const IPosition &pos)
 {
     MoveList result{};
     const Color us = pos.side_to_move();
@@ -85,7 +85,7 @@ MoveList generate_captures(const Position &pos)
 /// generate_noncaptures() generates all pseudo-legal non-captures and
 /// underpromotions.
 
-MoveList generate_noncaptures(const Position &pos)
+MoveList generate_noncaptures(const IPosition &pos)
 {
     MoveList result{};
     const Color us = pos.side_to_move();
@@ -113,7 +113,7 @@ MoveList generate_noncaptures(const Position &pos)
 /// generate_checks() generates all pseudo-legal non-capturing, non-promoting
 /// checks, except castling moves (will add this later).
 
-MoveList generate_checks(const Position &pos, const Bitboard dc)
+MoveList generate_checks(const IPosition &pos, const Bitboard dc)
 {
     MoveList result{};
 
@@ -410,7 +410,7 @@ MoveList generate_checks(const Position &pos, const Bitboard dc)
 /// only legal moves. This
 /// function is very ugly, and needs cleaning up some time later.  FIXME
 
-MoveList generate_evasions(const Position &pos)
+MoveList generate_evasions(const IPosition &pos)
 {
     MoveList result{};
     const Bitboard checkers = pos.checkers();
@@ -709,7 +709,7 @@ MoveList generate_evasions(const Position &pos)
 /// very hard to write an efficient legal move generator, but for the moment
 /// we don't need it.
 
-MoveList generate_legal_moves(const Position &pos)
+MoveList generate_legal_moves(const IPosition &pos)
 {
     MoveList result{};
     assert(pos.is_ok());
@@ -737,7 +737,7 @@ MoveList generate_legal_moves(const Position &pos)
 /// returned.  If not, the function returns MOVE_NONE.  This function must
 /// only be used when the side to move is not in check.
 
-std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
+std::unique_ptr<IMove> generate_move_if_legal(const IPosition &pos,
                                               const IMove &m,
                                               const Bitboard pinned)
 {
@@ -1023,7 +1023,7 @@ std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
 
 namespace {
 
-MoveList generate_white_pawn_captures(const Position &pos)
+MoveList generate_white_pawn_captures(const IPosition &pos)
 {
     MoveList result{};
     const Bitboard pawns = pos.pawns(Color::WHITE);
@@ -1104,7 +1104,7 @@ MoveList generate_white_pawn_captures(const Position &pos)
     return result;
 }
 
-MoveList generate_black_pawn_captures(const Position &pos)
+MoveList generate_black_pawn_captures(const IPosition &pos)
 {
     MoveList result{};
     const Bitboard pawns = pos.pawns(Color::BLACK);
@@ -1185,7 +1185,7 @@ MoveList generate_black_pawn_captures(const Position &pos)
     return result;
 }
 
-MoveList generate_white_pawn_noncaptures(const Position &pos)
+MoveList generate_white_pawn_noncaptures(const IPosition &pos)
 {
     MoveList result{};
     const Bitboard pawns = pos.pawns(Color::WHITE);
@@ -1259,7 +1259,7 @@ MoveList generate_white_pawn_noncaptures(const Position &pos)
     return result;
 }
 
-MoveList generate_black_pawn_noncaptures(const Position &pos)
+MoveList generate_black_pawn_noncaptures(const IPosition &pos)
 {
     MoveList result{};
     const Bitboard pawns = pos.pawns(Color::BLACK);
@@ -1333,9 +1333,9 @@ MoveList generate_black_pawn_noncaptures(const Position &pos)
     return result;
 }
 
-MoveList generate_knight_moves(const Position &pos, const Color side, const Bitboard target)
+MoveList generate_knight_moves(const IPosition &pos, const Color side, const Bitboard target)
 {
-    return std::views::iota(0, pos.knight_count(side))
+    return std::views::iota(0u, pos.knight_count(side))
            | std::views::transform([&pos, &side, &target](const auto &i) -> MoveList {
                  const Square from = pos.knight_list(side, i);
                  const Bitboard b = pos.knight_attacks(from) & target;
@@ -1348,9 +1348,9 @@ MoveList generate_knight_moves(const Position &pos, const Color side, const Bitb
            | std::views::join | std::views::as_rvalue | std::ranges::to<MoveList>();
 }
 
-MoveList generate_bishop_moves(const Position &pos, const Color side, const Bitboard target)
+MoveList generate_bishop_moves(const IPosition &pos, const Color side, const Bitboard target)
 {
-    return std::views::iota(0, pos.bishop_count(side))
+    return std::views::iota(0u, pos.bishop_count(side))
            | std::views::transform([&pos, &side, &target](const auto &i) -> MoveList {
                  const Square from = pos.bishop_list(side, i);
                  const Bitboard b = pos.bishop_attacks(from) & target;
@@ -1363,9 +1363,9 @@ MoveList generate_bishop_moves(const Position &pos, const Color side, const Bitb
            | std::views::join | std::views::as_rvalue | std::ranges::to<MoveList>();
 }
 
-MoveList generate_rook_moves(const Position &pos, const Color side, const Bitboard target)
+MoveList generate_rook_moves(const IPosition &pos, const Color side, const Bitboard target)
 {
-    return std::views::iota(0, pos.rook_count(side))
+    return std::views::iota(0u, pos.rook_count(side))
            | std::views::transform([&pos, &side, &target](const auto &i) -> MoveList {
                  const Square from = pos.rook_list(side, i);
                  const Bitboard b = pos.rook_attacks(from) & target;
@@ -1378,9 +1378,9 @@ MoveList generate_rook_moves(const Position &pos, const Color side, const Bitboa
            | std::views::join | std::views::as_rvalue | std::ranges::to<MoveList>();
 }
 
-MoveList generate_queen_moves(const Position &pos, const Color side, const Bitboard target)
+MoveList generate_queen_moves(const IPosition &pos, const Color side, const Bitboard target)
 {
-    return std::views::iota(0, pos.queen_count(side))
+    return std::views::iota(0u, pos.queen_count(side))
            | std::views::transform([&pos, &side, &target](const auto &i) -> MoveList {
                  const Square from = pos.queen_list(side, i);
                  const Bitboard b = pos.queen_attacks(from) & target;
@@ -1393,7 +1393,7 @@ MoveList generate_queen_moves(const Position &pos, const Color side, const Bitbo
            | std::views::join | std::views::as_rvalue | std::ranges::to<MoveList>();
 }
 
-MoveList generate_king_moves(const Position &pos, const Square from, const Bitboard target)
+MoveList generate_king_moves(const IPosition &pos, const Square from, const Bitboard target)
 {
     const Bitboard b = pos.king_attacks(from) & target;
     return GetAllFlaggedSquares(b)
@@ -1403,7 +1403,7 @@ MoveList generate_king_moves(const Position &pos, const Square from, const Bitbo
            | std::ranges::to<MoveList>();
 }
 
-MoveList generate_castle_moves(const Position &pos, const Color us)
+MoveList generate_castle_moves(const IPosition &pos, const Color us)
 {
     MoveList result{};
     if (pos.can_castle(us)) {

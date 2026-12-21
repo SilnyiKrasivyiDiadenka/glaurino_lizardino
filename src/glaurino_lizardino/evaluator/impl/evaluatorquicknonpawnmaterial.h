@@ -32,13 +32,13 @@ class EvaluatorQuickNonPawnMaterial final : public IEvaluator
 public:
     virtual ~EvaluatorQuickNonPawnMaterial() = default;
 
-    Value Evaluate(const Position &pos) override
+    Value Evaluate(const IPosition &pos) override
     {
         return EvaluateFromColorPerspective(pos, Color::WHITE)
                - EvaluateFromColorPerspective(pos, Color::BLACK);
     }
 
-    Value EvaluateFromColorPerspective(const Position &pos, const Color c) override
+    Value EvaluateFromColorPerspective(const IPosition &pos, const Color c) override
     {
         return ComputeNonPawnMaterial(pos, c);
     }
@@ -46,7 +46,7 @@ public:
 private:
     EvaluatorQuickNonPawnMaterial() = default;
 
-    Value ComputeNonPawnMaterial(const Position &pos, const Color c) const
+    Value ComputeNonPawnMaterial(const IPosition &pos, const Color c) const
     {
         Value result{0};
         for (const auto pt : GetAllPieceTypesWithoutPawnWithoutKingRange()) {

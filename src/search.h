@@ -26,9 +26,9 @@
 #include "depth.h"
 #include "glaurino_lizardino/book/ibook.h"
 #include "glaurino_lizardino/move/movefactory.h"
+#include "glaurino_lizardino/position/iposition.h"
 #include "glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.h"
 #include "glaurino_lizardino/transpositiontable/itranspositiontable.h"
-#include "position.h"
 #include "value.h"
 #include <mutex>
 
@@ -111,7 +111,7 @@ extern std::unique_ptr<IBook> OpeningBook;
 
 extern void init_threads();
 extern void stop_threads();
-extern void think(const Position &pos,
+extern void think(const IPosition &pos,
                   bool infinite,
                   bool ponder,
                   int time,

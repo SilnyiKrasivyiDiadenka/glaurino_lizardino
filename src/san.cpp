@@ -43,7 +43,7 @@ enum Ambiguity { AMBIGUITY_NONE, AMBIGUITY_FILE, AMBIGUITY_RANK, AMBIGUITY_BOTH 
 
 /// Functions
 
-Ambiguity move_ambiguity(const Position &pos, const IMove &m);
+Ambiguity move_ambiguity(const IPosition &pos, const IMove &m);
 const std::string time_string(int milliseconds);
 const std::string score_string(Value v);
 } // namespace
@@ -56,7 +56,7 @@ const std::string score_string(Value v);
 /// that the move is a legal move from the position.  The return value is
 /// a string containing the move in short algebraic notation.
 
-const std::string move_to_san(const Position &pos, const IMove &m)
+const std::string move_to_san(const IPosition &pos, const IMove &m)
 {
     std::string str;
 
@@ -138,7 +138,7 @@ const std::string move_to_san(const Position &pos, const IMove &m)
 /// the move is returned.  On failure (i.e. if the string is unparsable, or
 /// if the move is illegal or ambiguous), MOVE_NONE is returned.
 
-std::unique_ptr<IMove> move_from_san(Position &pos, const std::string &movestr)
+std::unique_ptr<IMove> move_from_san(IPosition &pos, const std::string &movestr)
 {
     assert(pos.is_ok());
 
@@ -259,7 +259,7 @@ std::unique_ptr<IMove> move_from_san(Position &pos, const std::string &movestr)
 /// length of 80 characters.  After a line break, 'startColumn' spaces are
 /// inserted at the beginning of the new line.
 
-const std::string line_to_san(const Position &pos,
+const std::string line_to_san(const IPosition &pos,
                               const MoveList &line,
                               const int startColumn,
                               const bool breakLines)
@@ -299,7 +299,7 @@ const std::string line_to_san(const Position &pos,
 /// when the UCI parameter "Use Search Log" is "true").
 
 const std::string pretty_pv(
-    const Position &pos, int time, int depth, uint64_t nodes, Value score, const MoveList &pv)
+    const IPosition &pos, int time, int depth, uint64_t nodes, Value score, const MoveList &pv)
 {
     std::stringstream s;
 
@@ -329,7 +329,7 @@ const std::string pretty_pv(
 
 namespace {
 
-Ambiguity move_ambiguity(const Position &pos, const IMove &m)
+Ambiguity move_ambiguity(const IPosition &pos, const IMove &m)
 {
     Piece pc;
 

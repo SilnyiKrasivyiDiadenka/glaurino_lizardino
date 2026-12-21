@@ -20,8 +20,8 @@
 #define ITRANSPOSITIONTABLE_H
 
 #include "../../depth.h"
-#include "../../position.h"
 #include "../move/movefactory.h"
+#include "../position/iposition.h"
 
 namespace Glaurung {
 
@@ -90,10 +90,10 @@ public:
     /// current search and t2 is from a previous search, or if the depth of t1
     /// is bigger than the depth of t2.
     virtual void store(
-        const Position &pos, const Value v, const Depth d, const IMove &m, const ValueType type)
+        const IPosition &pos, const Value v, const Depth d, const IMove &m, const ValueType type)
         = 0;
 
-    virtual void update_value(const Position &pos,
+    virtual void update_value(const IPosition &pos,
                               const Value v,
                               const Depth d,
                               const ValueType type)
@@ -103,7 +103,7 @@ public:
     /// transposition table, and extracts the value, value type, depth and
     /// best move if the position is found.  The return value is true if
     /// the position is found, and false if it isn't.
-    virtual retrieveStructure retrieve(const Position &pos) const = 0;
+    virtual retrieveStructure retrieve(const IPosition &pos) const = 0;
 
     /// TranspositionTable::new_search() is called at the beginning of every new
     /// search.  It increments the "generation" variable, which is used to
@@ -115,7 +115,7 @@ public:
     /// iteration, and inserts the PV back into the PV.  This makes sure the
     /// old PV moves are searched first, even if the old TT entries have been
     /// overwritten.
-    virtual void insert_pv(const Position &pos, const MoveList &pv) = 0;
+    virtual void insert_pv(const IPosition &pos, const MoveList &pv) = 0;
 
     /// TranspositionTable::full() returns the permill of all transposition table
     /// entries which have received at least one write during the current search.

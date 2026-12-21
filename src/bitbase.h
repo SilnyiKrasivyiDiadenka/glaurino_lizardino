@@ -23,7 +23,7 @@
 //// Includes
 ////
 
-#include "types.h"
+#include <cstdint>
 
 namespace Glaurung {
 
@@ -31,7 +31,7 @@ namespace Glaurung {
 //// Prototypes
 ////
 
-extern void generate_kpk_bitbase(uint8_t bitbase[]);
+extern void generate_kpk_bitbase(std::uint8_t bitbase[]);
 
 } // namespace Glaurung
 

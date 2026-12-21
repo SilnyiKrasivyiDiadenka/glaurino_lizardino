@@ -21,7 +21,7 @@
 #ifndef IPOSITIONHASH_H
 #define IPOSITIONHASH_H
 
-#include "../../position.h"
+#include "../../glaurino_lizardino/position/iposition.h"
 #include <cstdint>
 #include <memory>
 
@@ -36,7 +36,7 @@ public:
 
     virtual std::unique_ptr<IPositionHash> Clone() const = 0;
 
-    virtual Hash ComputeHash(const Position &pos) const = 0;
+    virtual Hash ComputeHash(const IPosition &pos) const = 0;
 };
 
 } // namespace Glaurung

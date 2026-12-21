@@ -31,7 +31,7 @@ class EvaluatorQuickEndgamePst final : public IEvaluator
 public:
     virtual ~EvaluatorQuickEndgamePst() = default;
 
-    Value Evaluate(const Position &pos) override { return ComputeEgValue(pos); }
+    Value Evaluate(const IPosition &pos) override { return ComputeEgValue(pos); }
 
 private:
     static constexpr std::array<std::array<Value, 64>, 7> egPST_{[]() {
@@ -108,7 +108,7 @@ private:
         return egPieceSquareTable_[piece_of_color_and_type(c, pt)][s];
     }
 
-    Value ComputeEgValue(const Position &pos) const
+    Value ComputeEgValue(const IPosition &pos) const
     {
         Value result{VALUE_DRAW};
         for (const auto [c, pt] :

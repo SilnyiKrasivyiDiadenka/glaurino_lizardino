@@ -249,7 +249,7 @@ KPKPScalingFunction::KPKPScalingFunction(Color c)
 /// attacking side a bonus for driving the defending king towards the edge
 /// of the board, and for keeping the distance between the two kings small.
 
-Value KXKEvaluationFunction::apply(const Position &pos)
+Value KXKEvaluationFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide) == Value(0));
     assert(pos.pawn_count(weakerSide) == Value(0));
@@ -272,7 +272,7 @@ Value KXKEvaluationFunction::apply(const Position &pos)
 /// Mate with KBN vs K.  This is similar to KX vs K, but we have to drive the
 /// defending king towards a corner square of the right color.
 
-Value KBNKEvaluationFunction::apply(const Position &pos)
+Value KBNKEvaluationFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide) == Value(0));
     assert(pos.pawn_count(weakerSide) == Value(0));
@@ -299,7 +299,7 @@ Value KBNKEvaluationFunction::apply(const Position &pos)
 
 /// KP vs K.  This endgame is evaluated with the help of a bitbase.
 
-Value KPKEvaluationFunction::apply(const Position &pos)
+Value KPKEvaluationFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide) == Value(0));
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide) == Value(0));
@@ -340,7 +340,7 @@ Value KPKEvaluationFunction::apply(const Position &pos)
 /// far advanced with support of the king, while the attacking king is far
 /// away.
 
-Value KRKPEvaluationFunction::apply(const Position &pos)
+Value KRKPEvaluationFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
            == RookValueMidgame);
@@ -392,7 +392,7 @@ Value KRKPEvaluationFunction::apply(const Position &pos)
 /// KR vs KB.  This is very simple, and always returns drawish scores.  The
 /// score is slightly bigger when the defending king is close to the edge.
 
-Value KRKBEvaluationFunction::apply(const Position &pos)
+Value KRKBEvaluationFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
            == RookValueMidgame);
@@ -409,7 +409,7 @@ Value KRKBEvaluationFunction::apply(const Position &pos)
 /// KR vs KN.  The attacking side has slightly better winning chances than
 /// in KR vs KB, particularly if the king and the knight are far apart.
 
-Value KRKNEvaluationFunction::apply(const Position &pos)
+Value KRKNEvaluationFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
            == RookValueMidgame);
@@ -434,7 +434,7 @@ Value KRKNEvaluationFunction::apply(const Position &pos)
 /// for the defending side in the search, this is usually sufficient to be
 /// able to win KQ vs KR.
 
-Value KQKREvaluationFunction::apply(const Position &pos)
+Value KQKREvaluationFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
            == QueenValueMidgame);
@@ -452,7 +452,7 @@ Value KQKREvaluationFunction::apply(const Position &pos)
     return (strongerSide == pos.side_to_move()) ? result : -result;
 }
 
-Value KBBKNEvaluationFunction::apply(const Position &pos)
+Value KBBKNEvaluationFunction::apply(const IPosition &pos)
 {
     assert(pos.bishop_count(strongerSide) == 2);
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
@@ -479,7 +479,7 @@ Value KBBKNEvaluationFunction::apply(const Position &pos)
     return (strongerSide == pos.side_to_move()) ? result : -result;
 }
 
-Value KmmKmEvaluationFunction::apply(const Position &pos)
+Value KmmKmEvaluationFunction::apply(const IPosition &pos)
 {
     return Value(0);
 }
@@ -490,7 +490,7 @@ Value KmmKmEvaluationFunction::apply(const Position &pos)
 /// returned.  If not, the return value is SCALE_FACTOR_NONE, i.e. no scaling
 /// will be used.
 
-ScaleFactor KBPKScalingFunction::apply(const Position &pos)
+ScaleFactor KBPKScalingFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
            == BishopValueMidgame);
@@ -545,7 +545,7 @@ ScaleFactor KBPKScalingFunction::apply(const Position &pos)
 /// It tests for fortress draws with a rook on the third rank defended by
 /// a pawn.
 
-ScaleFactor KQKRPScalingFunction::apply(const Position &pos)
+ScaleFactor KQKRPScalingFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
            == QueenValueMidgame);
@@ -575,7 +575,7 @@ ScaleFactor KQKRPScalingFunction::apply(const Position &pos)
 /// It would also be nice to rewrite the actual code for this function,
 /// which is mostly copied from Glaurung 1.x, and not very pretty.
 
-ScaleFactor KRPKRScalingFunction::apply(const Position &pos)
+ScaleFactor KRPKRScalingFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
            == RookValueMidgame);
@@ -682,7 +682,7 @@ ScaleFactor KRPKRScalingFunction::apply(const Position &pos)
 /// single pattern:  If the stronger side has no pawns and the defending king
 /// is actively placed, the position is drawish.
 
-ScaleFactor KRPPKRPScalingFunction::apply(const Position &pos)
+ScaleFactor KRPPKRPScalingFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
            == RookValueMidgame);
@@ -725,7 +725,7 @@ ScaleFactor KRPPKRPScalingFunction::apply(const Position &pos)
 /// against king.  There is just a single rule here:  If all pawns are on
 /// the same rook file and are blocked by the defending king, it's a draw.
 
-ScaleFactor KPsKScalingFunction::apply(const Position &pos)
+ScaleFactor KPsKScalingFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide) == Value(0));
     assert(pos.pawn_count(strongerSide) >= 2);
@@ -767,7 +767,7 @@ ScaleFactor KPsKScalingFunction::apply(const Position &pos)
 /// it's a draw.  If the two bishops have opposite color, it's almost always
 /// a draw.
 
-ScaleFactor KBPKBScalingFunction::apply(const Position &pos)
+ScaleFactor KBPKBScalingFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
            == BishopValueMidgame);
@@ -823,7 +823,7 @@ ScaleFactor KBPKBScalingFunction::apply(const Position &pos)
 /// square of the king is not of the same color as the stronger side's bishop,
 /// it's a draw.
 
-ScaleFactor KBPKNScalingFunction::apply(const Position &pos)
+ScaleFactor KBPKNScalingFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
            == BishopValueMidgame);
@@ -851,7 +851,7 @@ ScaleFactor KBPKNScalingFunction::apply(const Position &pos)
 /// If the pawn is a rook pawn on the 7th rank and the defending king prevents
 /// the pawn from advancing, the position is drawn.
 
-ScaleFactor KNPKScalingFunction::apply(const Position &pos)
+ScaleFactor KNPKScalingFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide)
            == KnightValueMidgame);
@@ -881,7 +881,7 @@ ScaleFactor KNPKScalingFunction::apply(const Position &pos)
 /// advanced and not on a rook file; in this case it is often possible to win
 /// (e.g. 8/4k3/3p4/3P4/6K1/8/8/8 w - - 0 1).
 
-ScaleFactor KPKPScalingFunction::apply(const Position &pos)
+ScaleFactor KPKPScalingFunction::apply(const IPosition &pos)
 {
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, strongerSide) == Value(0));
     assert(evaluatorNonPawnMaterial_->EvaluateFromColorPerspective(pos, weakerSide) == Value(0));

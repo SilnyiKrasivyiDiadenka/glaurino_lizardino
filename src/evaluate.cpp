@@ -21,14 +21,12 @@
 ////
 
 #include "evaluate.h"
-#include "glaurino_lizardino/evaluator/evaluatorfactory.h"
 #include "glaurino_lizardino/gamephase/gamephasefactory.h"
 #include "glaurino_lizardino/materialinfotable/materialinfotablefactory.h"
 #include "glaurino_lizardino/pawninfotable/pawninfotablefactory.h"
 #include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "glaurino_lizardino/popcount/popcountfactory.h"
 #include "scale.h"
-#include "thread.h"
 #include "ucioption.h"
 #include <algorithm>
 #include <array>
@@ -315,16 +313,16 @@ constexpr std::array<std::uint8_t, 256> BitCount8Bit{[]() {
 }()};
 
 // Function prototypes:
-void evaluate_knight(const Position &p, Square s, Color us, EvalInfo &ei);
-void evaluate_bishop(const Position &p, Square s, Color us, EvalInfo &ei);
-void evaluate_rook(const Position &p, Square s, Color us, EvalInfo &ei);
-void evaluate_queen(const Position &p, Square s, Color us, EvalInfo &ei);
-void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei);
+void evaluate_knight(const IPosition &p, Square s, Color us, EvalInfo &ei);
+void evaluate_bishop(const IPosition &p, Square s, Color us, EvalInfo &ei);
+void evaluate_rook(const IPosition &p, Square s, Color us, EvalInfo &ei);
+void evaluate_queen(const IPosition &p, Square s, Color us, EvalInfo &ei);
+void evaluate_king(const IPosition &p, Square s, Color us, EvalInfo &ei);
 
-void evaluate_passed_pawns(const Position &pos, EvalInfo &ei);
-void evaluate_trapped_bishop_a7h7(const Position &pos, Square s, Color us, EvalInfo &ei);
-void evaluate_trapped_bishop_a1h1(const Position &pos, Square s, Color us, EvalInfo &ei);
-void evaluate_space(const Position &pos, Color us, EvalInfo &ei);
+void evaluate_passed_pawns(const IPosition &pos, EvalInfo &ei);
+void evaluate_trapped_bishop_a7h7(const IPosition &pos, Square s, Color us, EvalInfo &ei);
+void evaluate_trapped_bishop_a1h1(const IPosition &pos, Square s, Color us, EvalInfo &ei);
+void evaluate_space(const IPosition &pos, Color us, EvalInfo &ei);
 
 Value apply_weight(Value v, int w);
 Value scale_by_game_phase(Value mv,
@@ -347,7 +345,7 @@ void init_safety();
 /// values, an endgame score and a middle game score, and interpolates
 /// between them based on the remaining material.
 
-Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
+Value evaluate(const IPosition &pos, EvalInfo &ei, int threadID)
 {
     std::array<ScaleFactor, 2> factor = {SCALE_FACTOR_NORMAL, SCALE_FACTOR_NORMAL};
     ei = {};
@@ -416,22 +414,22 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
     // Evaluate pieces:
     for (const auto c : GetAllColorsRange()) {
         // Knights
-        for (const auto i : std::views::iota(0, pos.knight_count(c))) {
+        for (const auto i : std::views::iota(0u, pos.knight_count(c))) {
             evaluate_knight(pos, pos.knight_list(c, i), c, ei);
         }
 
         // Bishops
-        for (const auto i : std::views::iota(0, pos.bishop_count(c))) {
+        for (const auto i : std::views::iota(0u, pos.bishop_count(c))) {
             evaluate_bishop(pos, pos.bishop_list(c, i), c, ei);
         }
 
         // Rooks
-        for (const auto i : std::views::iota(0, pos.rook_count(c))) {
+        for (const auto i : std::views::iota(0u, pos.rook_count(c))) {
             evaluate_rook(pos, pos.rook_list(c, i), c, ei);
         }
 
         // Queens
-        for (const auto i : std::views::iota(0, pos.queen_count(c))) {
+        for (const auto i : std::views::iota(0u, pos.queen_count(c))) {
             evaluate_queen(pos, pos.queen_list(c, i), c, ei);
         }
 
@@ -548,7 +546,7 @@ Value evaluate(const Position &pos, EvalInfo &ei, int threadID)
 /// It currently considers only material and piece square table scores.  Perhaps
 /// we should add scores from the pawn and material hash tables?
 
-Value quick_evaluate(const Position &pos)
+Value quick_evaluate(const IPosition &pos)
 {
     Color stm;
     Value mgValue, egValue;
@@ -614,7 +612,7 @@ namespace {
 // evaluate_knight() assigns bonuses and penalties to a knight of a given
 // color on a given square.
 
-void evaluate_knight(const Position &p, Square s, Color us, EvalInfo &ei)
+void evaluate_knight(const IPosition &p, Square s, Color us, EvalInfo &ei)
 {
     Color them = opposite_color(us);
     Bitboard b = p.knight_attacks(s);
@@ -660,7 +658,7 @@ void evaluate_knight(const Position &p, Square s, Color us, EvalInfo &ei)
 // evaluate_bishop() assigns bonuses and penalties to a bishop of a given
 // color on a given square.
 
-void evaluate_bishop(const Position &p, Square s, Color us, EvalInfo &ei)
+void evaluate_bishop(const IPosition &p, Square s, Color us, EvalInfo &ei)
 {
     Color them = opposite_color(us);
     Bitboard b = bishop_attacks_bb(s, p.occupied_squares() & ~p.queens(us));
@@ -707,7 +705,7 @@ void evaluate_bishop(const Position &p, Square s, Color us, EvalInfo &ei)
 // evaluate_rook() assigns bonuses and penalties to a rook of a given
 // color on a given square.
 
-void evaluate_rook(const Position &p, Square s, Color us, EvalInfo &ei)
+void evaluate_rook(const IPosition &p, Square s, Color us, EvalInfo &ei)
 {
     Color them = opposite_color(us);
 
@@ -777,7 +775,7 @@ void evaluate_rook(const Position &p, Square s, Color us, EvalInfo &ei)
 // evaluate_queen() assigns bonuses and penalties to a queen of a given
 // color on a given square.
 
-void evaluate_queen(const Position &p, Square s, Color us, EvalInfo &ei)
+void evaluate_queen(const IPosition &p, Square s, Color us, EvalInfo &ei)
 {
     Color them = opposite_color(us);
 
@@ -808,7 +806,7 @@ void evaluate_queen(const Position &p, Square s, Color us, EvalInfo &ei)
 // evaluate_king() assigns bonuses and penalties to a king of a given
 // color on a given square.
 
-void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei)
+void evaluate_king(const IPosition &p, Square s, Color us, EvalInfo &ei)
 {
     int shelter = 0, sign = Sign[std::to_underlying(us)];
 
@@ -964,7 +962,7 @@ void evaluate_king(const Position &p, Square s, Color us, EvalInfo &ei)
 
 // evaluate_passed_pawns() evaluates the passed pawns for both sides.
 
-void evaluate_passed_pawns(const Position &pos, EvalInfo &ei)
+void evaluate_passed_pawns(const IPosition &pos, EvalInfo &ei)
 {
     bool hasUnstoppable[2] = {false, false};
     int movesToGo[2] = {100, 100};
@@ -1131,7 +1129,7 @@ void evaluate_passed_pawns(const Position &pos, EvalInfo &ei)
 // (a2/h2 for black) is trapped by enemy pawns, and assigns a penalty
 // if it is.
 
-void evaluate_trapped_bishop_a7h7(const Position &pos, Square s, Color us, EvalInfo &ei)
+void evaluate_trapped_bishop_a7h7(const IPosition &pos, Square s, Color us, EvalInfo &ei)
 {
     const Piece pawn = pawn_of_color(opposite_color(us));
 
@@ -1155,7 +1153,7 @@ void evaluate_trapped_bishop_a7h7(const Position &pos, Square s, Color us, EvalI
 // black), and assigns a penalty if it is.  This pattern can obviously
 // only occur in Chess960 games.
 
-void evaluate_trapped_bishop_a1h1(const Position &pos, Square s, Color us, EvalInfo &ei)
+void evaluate_trapped_bishop_a1h1(const IPosition &pos, Square s, Color us, EvalInfo &ei)
 {
     Piece pawn = pawn_of_color(us);
     Square b2, b3, c3;
@@ -1196,7 +1194,7 @@ void evaluate_trapped_bishop_a1h1(const Position &pos, Square s, Color us, EvalI
 // twice.  Finally, the space bonus is scaled by a weight taken from the
 // material hash table.
 
-void evaluate_space(const Position &pos, Color us, EvalInfo &ei)
+void evaluate_space(const IPosition &pos, Color us, EvalInfo &ei)
 {
     Color them = opposite_color(us);
 

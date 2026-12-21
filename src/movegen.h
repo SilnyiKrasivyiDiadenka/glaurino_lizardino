@@ -23,7 +23,7 @@
 //// Includes
 ////
 
-#include "position.h"
+#include "glaurino_lizardino/position/iposition.h"
 
 namespace Glaurung {
 
@@ -31,12 +31,12 @@ namespace Glaurung {
 //// Prototypes
 ////
 
-extern MoveList generate_captures(const Position &pos);
-extern MoveList generate_noncaptures(const Position &pos);
-extern MoveList generate_checks(const Position &pos, const Bitboard dc);
-extern MoveList generate_evasions(const Position &pos);
-extern MoveList generate_legal_moves(const Position &pos);
-extern std::unique_ptr<IMove> generate_move_if_legal(const Position &pos,
+extern MoveList generate_captures(const IPosition &pos);
+extern MoveList generate_noncaptures(const IPosition &pos);
+extern MoveList generate_checks(const IPosition &pos, const Bitboard dc);
+extern MoveList generate_evasions(const IPosition &pos);
+extern MoveList generate_legal_moves(const IPosition &pos);
+extern std::unique_ptr<IMove> generate_move_if_legal(const IPosition &pos,
                                                      const IMove &m,
                                                      const Bitboard pinned);
 

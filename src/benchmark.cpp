@@ -23,6 +23,7 @@
 #include "benchmark.h"
 #include "search.h"
 #include "thread.h"
+#include "uci/iuci.hpp"
 #include "ucioption.h"
 #include <iostream>
 #include <sstream>
@@ -91,11 +92,11 @@ void benchmark(const std::string &ttSize, const std::string &threads)
     set_option_value("Use Search Log", "true");
     set_option_value("Search Log Filename", "bench.txt");
 
+    IUci uciHelper;
     for (const auto &fen : BenchmarkPositions) {
-        Position pos;
-        pos.from_fen(fen);
+        auto pos = uciHelper.position_from_fen(fen);
         MoveList moves{};
-        think(pos, true, false, 0, 0, 0, 0, 0, 60000, moves);
+        think(*pos, true, false, 0, 0, 0, 0, 0, 60000, moves);
     }
 }
 

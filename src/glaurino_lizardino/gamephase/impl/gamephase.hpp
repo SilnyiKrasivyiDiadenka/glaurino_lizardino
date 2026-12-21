@@ -31,7 +31,7 @@ class GamePhase final : public IGamePhase
 public:
     virtual ~GamePhase() = default;
 
-    phase GetGamePhase(const Position &pos) override
+    phase GetGamePhase(const IPosition &pos) override
     {
         // The purpose of the Value(325) terms below is to make sure the difference
         // between MidgameLimit and EndgameLimit is a power of 2, which should make

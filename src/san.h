@@ -23,7 +23,7 @@
 //// Includes
 ////
 
-#include "position.h"
+#include "glaurino_lizardino/position/iposition.h"
 #include "value.h"
 #include <string>
 
@@ -33,14 +33,14 @@ namespace Glaurung {
 //// Prototypes
 ////
 
-extern const std::string move_to_san(const Position &pos, const IMove &m);
-extern std::unique_ptr<IMove> move_from_san(Position &pos, const std::string &str);
-extern const std::string line_to_san(const Position &pos,
+extern const std::string move_to_san(const IPosition &pos, const IMove &m);
+extern std::unique_ptr<IMove> move_from_san(IPosition &pos, const std::string &str);
+extern const std::string line_to_san(const IPosition &pos,
                                      const MoveList &line,
                                      const int startColumn,
                                      const bool breakLines);
 extern const std::string pretty_pv(
-    const Position &pos, int time, int depth, uint64_t nodes, Value score, const MoveList &pv);
+    const IPosition &pos, int time, int depth, uint64_t nodes, Value score, const MoveList &pv);
 
 } // namespace Glaurung
 

@@ -21,7 +21,7 @@
 #ifndef IEVALUATOR_H
 #define IEVALUATOR_H
 
-#include "../../position.h"
+#include "../../glaurino_lizardino/position/iposition.h"
 #include "../../value.h"
 
 namespace Glaurung {
@@ -31,9 +31,9 @@ class IEvaluator
 public:
     virtual ~IEvaluator() = default;
 
-    virtual Value Evaluate(const Position &pos) = 0;
+    virtual Value Evaluate(const IPosition &pos) = 0;
 
-    virtual Value EvaluateFromColorPerspective(const Position &pos, const Color c)
+    virtual Value EvaluateFromColorPerspective(const IPosition &pos, const Color c)
     {
         return Evaluate(pos) * ((c == Color::WHITE) ? 1 : -1);
     }

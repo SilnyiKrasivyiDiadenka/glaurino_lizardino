@@ -19,7 +19,7 @@
 #ifndef IPAWNINFOTABLE_H
 #define IPAWNINFOTABLE_H
 
-#include "../../position.h"
+#include "../../glaurino_lizardino/position/iposition.h"
 #include "../pawninfo/ipawninfo.h"
 
 namespace Glaurung {
@@ -41,7 +41,7 @@ public:
     /// a PawnInfo object, and returns a pointer to it.  The result is also
     /// stored in a hash table, so we don't have to recompute everything when
     /// the same pawn structure occurs again.
-    virtual IPawnInfo &get_pawn_info(const Position &pos) = 0;
+    virtual IPawnInfo &get_pawn_info(const IPosition &pos) = 0;
 };
 
 } // namespace Glaurung

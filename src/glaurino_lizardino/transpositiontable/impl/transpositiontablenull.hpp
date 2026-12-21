@@ -36,24 +36,24 @@ public:
 
     void clear() override {}
 
-    void store(const Position &pos,
+    void store(const IPosition &pos,
                const Value v,
                const Depth d,
                const IMove &m,
                const ValueType type) override
     {}
 
-    void update_value(const Position &pos,
+    void update_value(const IPosition &pos,
                       const Value v,
                       const Depth d,
                       const ValueType type) override
     {}
 
-    retrieveStructure retrieve(const Position &pos) const override { return {}; }
+    retrieveStructure retrieve(const IPosition &pos) const override { return {}; }
 
     void new_search() override {}
 
-    void insert_pv(const Position &pos, const MoveList &pv) override {}
+    void insert_pv(const IPosition &pos, const MoveList &pv) override {}
 
     std::size_t full() const override { return 1000; }
 

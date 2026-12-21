@@ -37,7 +37,7 @@ public:
 
     void clear() override { entries_.clear(); }
 
-    IMaterialInfo &get_material_info(const Position &pos) override
+    IMaterialInfo &get_material_info(const IPosition &pos) override
     {
         const auto key{GetMaterialKey(pos)};
 
@@ -372,7 +372,7 @@ private:
     std::unique_ptr<IEvaluator> evalQuickNonPawnMaterial_{
         EvaluatorFactory::Create(0, EvaluatorFactory::IMPL::G22_QUICK_NON_PAWN_MATERIAL)};
 
-    materialKey GetMaterialKey(const Position &pos) const
+    materialKey GetMaterialKey(const IPosition &pos) const
     {
         return {
             .whitePawnsCount = static_cast<std::uint8_t>(pos.piece_count(Color::WHITE, PAWN)),

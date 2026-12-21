@@ -73,7 +73,7 @@ public:
 
     std::string FileName() const override { return IsOpen() ? fileName_ : ""; }
 
-    std::unique_ptr<IMove> GetMove(const Position &pos) override
+    std::unique_ptr<IMove> GetMove(const IPosition &pos) override
     {
         if (IsOpen()) {
             std::uintmax_t totalWeight{0};

@@ -37,8 +37,6 @@ add_executable(
     src/movepick.cpp
     src/piece.h
     src/piece.cpp
-    src/position.h
-    src/position.cpp
     src/san.h
     src/san.cpp
     src/scale.h
@@ -47,7 +45,6 @@ add_executable(
     src/square.h
     src/square.cpp
     src/thread.h
-    src/types.h
     src/uci.h
     src/uci.cpp
     src/ucioption.h
@@ -111,6 +108,11 @@ add_executable(
     src/glaurino_lizardino/popcount/impl/popcountstd.hpp
     src/glaurino_lizardino/popcount/impl/popcountswar32.hpp
     src/glaurino_lizardino/popcount/impl/popcountswar64.hpp
+    src/glaurino_lizardino/position/iposition.h
+    src/glaurino_lizardino/position/positionfactory.h
+    src/glaurino_lizardino/position/positionfactory.cpp
+    src/glaurino_lizardino/position/impl/position.h
+    src/glaurino_lizardino/position/impl/position.cpp
     src/glaurino_lizardino/positionhash/ipositionhash.h
     src/glaurino_lizardino/positionhash/positionhashfactory.h
     src/glaurino_lizardino/positionhash/positionhashfactory.cpp

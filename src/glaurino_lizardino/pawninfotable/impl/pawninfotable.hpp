@@ -36,7 +36,7 @@ public:
 
     void clear() override { entries_.clear(); }
 
-    IPawnInfo &get_pawn_info(const Position &pos) override
+    IPawnInfo &get_pawn_info(const IPosition &pos) override
     {
         assert(pos.is_ok());
 
@@ -351,7 +351,7 @@ private:
 
     std::unique_ptr<IPopCount> bitCounter_{PopCountFactory::Create()};
 
-    pawnStructureKey GetPawnStructureKey(const Position &pos)
+    pawnStructureKey GetPawnStructureKey(const IPosition &pos)
     {
         return {.whitePawns = pos.pawns(Color::WHITE), .blackPawns = pos.pawns(Color::BLACK)};
     }

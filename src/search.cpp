@@ -98,7 +98,7 @@ public:
 class RootMoveList
 {
 public:
-    RootMoveList(const Position &pos, const MoveList &searchMoves);
+    RootMoveList(const IPosition &pos, const MoveList &searchMoves);
     std::unique_ptr<IMove> get_move(int moveNum) const;
     Value get_move_score(int moveNum) const;
     void set_move_score(int moveNum, Value score);
@@ -244,23 +244,23 @@ std::mutex WaitLock;
 
 /// Functions
 
-void id_loop(const Position &pos, const MoveList &searchMoves);
-Value root_search(const Position &pos, SearchStack &ss, RootMoveList &rml);
-Value search_pv(const Position &pos,
+void id_loop(const IPosition &pos, const MoveList &searchMoves);
+Value root_search(const IPosition &pos, SearchStack &ss, RootMoveList &rml);
+Value search_pv(const IPosition &pos,
                 SearchStack &ss,
                 Value alpha,
                 Value beta,
                 Depth depth,
                 int ply,
                 int threadID);
-Value search(const Position &pos,
+Value search(const IPosition &pos,
              SearchStack &ss,
              Value beta,
              Depth depth,
              int ply,
              bool allowNullmove,
              int threadID);
-Value qsearch(const Position &pos,
+Value qsearch(const IPosition &pos,
               SearchStack &ss,
               Value alpha,
               Value beta,
@@ -270,14 +270,14 @@ Value qsearch(const Position &pos,
 void sp_search(SplitPoint *sp, int threadID);
 void sp_search_pv(SplitPoint *sp, int threadID);
 void init_search_stack(SearchStack &ss);
-void init_node(const Position &pos, SearchStack &ss, int ply, int threadID);
+void init_node(const IPosition &pos, SearchStack &ss, int ply, int threadID);
 void update_pv(SearchStack &ss, int ply);
 void sp_update_pv(SearchStack &pss, SearchStack &ss, int ply);
-bool connected_moves(const Position &pos, const IMove &m1, const IMove &m2);
+bool connected_moves(const IPosition &pos, const IMove &m1, const IMove &m2);
 Depth extension(
-    const Position &pos, const IMove &m, bool pvNode, bool check, bool singleReply, bool mateThreat);
-bool ok_to_do_nullmove(const Position &pos);
-bool ok_to_prune(const Position &pos, const IMove &m, const IMove &threat, Depth d);
+    const IPosition &pos, const IMove &m, bool pvNode, bool check, bool singleReply, bool mateThreat);
+bool ok_to_do_nullmove(const IPosition &pos);
+bool ok_to_prune(const IPosition &pos, const IMove &m, const IMove &threat, Depth d);
 
 bool fail_high_ply_1();
 std::int64_t current_search_time();
@@ -293,7 +293,7 @@ void destroy_split_point_stack();
 bool thread_should_stop(int threadID);
 bool thread_is_available(int slave, int master);
 bool idle_thread_exists(const int master, bool threadsLock = true);
-bool split(const Position &pos,
+bool split(const IPosition &pos,
            SearchStack &ss,
            int ply,
            Value *alpha,
@@ -306,6 +306,8 @@ bool split(const Position &pos,
            int master,
            bool pvNode);
 void wake_sleeping_threads();
+
+IUci uciHelper;
 
 } // namespace
 
@@ -340,7 +342,7 @@ std::unique_ptr<IBook> OpeningBook{[]() {
 /// the program receives the UCI 'go' command.  It initializes various
 /// search-related global variables, and calls root_search()
 
-void think(const Position &pos,
+void think(const IPosition &pos,
            bool infinite,
            bool ponder,
            int time,
@@ -443,7 +445,7 @@ void think(const Position &pos,
 
     // Write information to search log file:
     if (UseLogFile) {
-        LogFile << "Searching: " << pos.to_fen() << '\n';
+        LogFile << "Searching: " << uciHelper.position_to_fen(pos) << '\n';
         LogFile << "infinite: " << infinite << " ponder: " << ponder << " time: " << time
                 << " increment: " << increment << " moves to go: " << movesToGo << '\n';
     }
@@ -567,7 +569,7 @@ namespace {
 // been consumed, the user stops the search, or the maximum search depth is
 // reached.
 
-void id_loop(const Position &pos, const MoveList &searchMoves)
+void id_loop(const IPosition &pos, const MoveList &searchMoves)
 {
     RootMoveList rml(pos, searchMoves);
     SearchStack ss{};
@@ -702,7 +704,7 @@ void id_loop(const Position &pos, const MoveList &searchMoves)
 // scheme (perhaps we should try to use this at internal PV nodes, too?)
 // and prints some information to the standard output.
 
-Value root_search(const Position &pos, SearchStack &ss, RootMoveList &rml)
+Value root_search(const IPosition &pos, SearchStack &ss, RootMoveList &rml)
 {
     Value alpha = -VALUE_INFINITE, beta = VALUE_INFINITE, value;
     Bitboard dcCandidates = pos.discovered_check_candidates(pos.side_to_move());
@@ -841,7 +843,7 @@ Value root_search(const Position &pos, SearchStack &ss, RootMoveList &rml)
 
 // search_pv() is the main search function for PV nodes.
 
-Value search_pv(const Position &pos,
+Value search_pv(const IPosition &pos,
                 SearchStack &ss,
                 Value alpha,
                 Value beta,
@@ -1071,7 +1073,7 @@ Value search_pv(const Position &pos,
 
 // search() is the search function for zero-width nodes.
 
-Value search(const Position &pos,
+Value search(const IPosition &pos,
              SearchStack &ss,
              Value beta,
              Depth depth,
@@ -1351,7 +1353,7 @@ Value search(const Position &pos,
 // search function when the remaining depth is zero (or, to be more precise,
 // less than OnePly).
 
-Value qsearch(const Position &pos,
+Value qsearch(const IPosition &pos,
               SearchStack &ss,
               Value alpha,
               Value beta,
@@ -1490,7 +1492,7 @@ void sp_search(SplitPoint *sp, int threadID)
     assert((threadID >= 0) && (threadID < ActiveThreads));
     assert(ActiveThreads > 1);
 
-    Position pos = Position(sp->pos);
+    const IPosition &pos = *(sp->pos);
     SearchStack &ss = sp->sstack[threadID];
     Value value;
     std::unique_ptr<IMove> move{nullptr};
@@ -1608,7 +1610,7 @@ void sp_search_pv(SplitPoint *sp, int threadID)
     assert(threadID >= 0 && threadID < ActiveThreads);
     assert(ActiveThreads > 1);
 
-    Position pos = Position(sp->pos);
+    const IPosition &pos = *(sp->pos);
     SearchStack &ss = sp->sstack[threadID];
     Value value;
     std::unique_ptr<IMove> move{nullptr};
@@ -1745,7 +1747,7 @@ RootMove::RootMove()
 
 // Constructor
 
-RootMoveList::RootMoveList(const Position &pos, const MoveList &searchMoves)
+RootMoveList::RootMoveList(const IPosition &pos, const MoveList &searchMoves)
 {
     bool includeAllMoves{searchMoves.empty() || (searchMoves[0]->IsNone())};
 
@@ -1921,7 +1923,7 @@ void init_search_stack(SearchStack &ss)
 // NodesBetweenPolls nodes, init_node() also calls poll(), which polls
 // for user input and checks whether it is time to stop the search.
 
-void init_node(const Position &pos, SearchStack &ss, int ply, int threadID)
+void init_node(const IPosition &pos, SearchStack &ss, int ply, int threadID)
 {
     assert(ply >= 0 && ply < PLY_MAX);
     assert(threadID >= 0 && threadID < ActiveThreads);
@@ -2000,7 +2002,7 @@ void sp_update_pv(SearchStack &pss, SearchStack &ss, int ply)
 // assumed to be the move that was made to reach the current position, while
 // the second move is assumed to be a move from the current position.
 
-bool connected_moves(const Position &pos, const IMove &m1, const IMove &m2)
+bool connected_moves(const IPosition &pos, const IMove &m1, const IMove &m2)
 {
     assert(m1.IsOk());
     assert(m2.IsOk());
@@ -2060,7 +2062,7 @@ bool connected_moves(const Position &pos, const IMove &m1, const IMove &m2)
 // particular) are searched with bigger depth than ordinary moves.
 
 Depth extension(
-    const Position &pos, const IMove &m, bool pvNode, bool check, bool singleReply, bool mateThreat)
+    const IPosition &pos, const IMove &m, bool pvNode, bool check, bool singleReply, bool mateThreat)
 {
     Depth result = Depth(0);
 
@@ -2096,7 +2098,7 @@ Depth extension(
 // probably a good idea to avoid null moves in at least some more
 // complicated endgames, e.g. KQ vs KR.  FIXME
 
-bool ok_to_do_nullmove(const Position &pos)
+bool ok_to_do_nullmove(const IPosition &pos)
 {
     return (evalQuickNonPawnMaterial->EvaluateFromColorPerspective(pos, pos.side_to_move())
             != Value(0));
@@ -2106,7 +2108,7 @@ bool ok_to_do_nullmove(const Position &pos)
 // non-tactical moves late in the move list close to the leaves are
 // candidates for pruning.
 
-bool ok_to_prune(const Position &pos, const IMove &m, const IMove &threat, Depth d)
+bool ok_to_prune(const IPosition &pos, const IMove &m, const IMove &threat, Depth d)
 {
     Square mfrom, mto, tfrom, tto;
 
@@ -2477,7 +2479,7 @@ bool idle_thread_exists(const int master, const bool threadsLock)
 // threads have returned from sp_search_pv (or, equivalently, when
 // splitPoint->cpus becomes 0), split() returns true.
 
-bool split(const Position &p,
+bool split(const IPosition &p,
            SearchStack &sstck,
            int ply,
            Value *alpha,
@@ -2528,7 +2530,7 @@ bool split(const Position &p,
     splitPoint.mp = mp;
     splitPoint.moves = *moves;
     splitPoint.cpus = 1;
-    splitPoint.pos = p;
+    splitPoint.pos = p.clone();
     splitPoint.parentSstack = &sstck;
     for (i = 0; i < ActiveThreads; i++) {
         splitPoint.slaves[i] = 0;

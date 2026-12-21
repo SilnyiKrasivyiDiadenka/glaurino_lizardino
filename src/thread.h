@@ -23,8 +23,8 @@
 //// Includes
 ////
 
+#include "glaurino_lizardino/position/iposition.h"
 #include "movepick.h"
-#include "position.h"
 #include "search.h"
 #include <atomic>
 #include <mutex>
@@ -45,7 +45,7 @@ const int THREAD_MAX = 8;
 struct SplitPoint
 {
     SplitPoint *parent{nullptr};
-    Position pos{};
+    std::unique_ptr<IPosition> pos{nullptr};
     std::array<SearchStack, THREAD_MAX> sstack{};
     SearchStack *parentSstack{nullptr};
     int ply{};

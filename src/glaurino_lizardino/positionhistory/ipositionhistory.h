@@ -21,7 +21,7 @@
 #ifndef IPOSITIONHISTORY_H
 #define IPOSITIONHISTORY_H
 
-#include "../../position.h"
+#include "../../glaurino_lizardino/position/iposition.h"
 #include <memory>
 
 namespace Glaurung {
@@ -33,11 +33,24 @@ public:
 
     virtual std::unique_ptr<IPositionHistory> Clone() = 0;
 
-    virtual void AddPosition(const Position &pos) = 0;
+    virtual void AddPosition(const IPosition &pos) = 0;
     virtual bool IsDrawByRepetition3() const = 0;
 
     virtual std::size_t Size() const = 0;
     virtual void Clear() = 0;
+};
+
+struct positionHistoryHolder
+{
+    std::unique_ptr<IPositionHistory> positionHistory{nullptr};
+
+    positionHistoryHolder(const std::unique_ptr<IPositionHistory> &history)
+        : positionHistory(history->Clone())
+    {}
+
+    positionHistoryHolder(const positionHistoryHolder &other)
+        : positionHistory(other.positionHistory->Clone())
+    {}
 };
 
 } // namespace Glaurung

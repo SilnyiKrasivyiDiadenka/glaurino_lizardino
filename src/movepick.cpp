@@ -41,7 +41,7 @@ namespace Glaurung {
 /// search captures, promotions and some checks) and about how important good
 /// move ordering is at the current node.
 
-MovePicker::MovePicker(const Position &p,
+MovePicker::MovePicker(const IPosition &p,
                        const bool pvnode,
                        const IMove &ttm,
                        const IMove &mk,

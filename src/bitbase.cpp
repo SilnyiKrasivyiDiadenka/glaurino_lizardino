@@ -69,7 +69,7 @@ int compress_result(Result r);
 //// Functions
 ////
 
-void generate_kpk_bitbase(uint8_t bitbase[])
+void generate_kpk_bitbase(std::uint8_t bitbase[])
 {
     // Allocate array and initialize:
     Bitbase = new Result[IndexMax];
