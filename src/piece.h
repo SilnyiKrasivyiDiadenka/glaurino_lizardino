@@ -78,7 +78,7 @@ extern const std::array<squareDeltaType, 2> PawnPush;
 //// Inline functions
 ////
 
-inline auto GetAllWhitePiecesRange()
+inline constexpr auto GetAllWhitePiecesRange()
 {
     return std::views::iota(std::to_underlying(WP), std::to_underlying(WK) + 1u)
            | std::views::transform([](const auto &it) -> Piece { return static_cast<Piece>(it); });
@@ -90,7 +90,7 @@ inline auto GetAllBlackPiecesRange()
            | std::views::transform([](const auto &it) -> Piece { return static_cast<Piece>(it); });
 }
 
-inline auto GetAllPieceTypesRange()
+inline constexpr auto GetAllPieceTypesRange()
 {
     return std::views::iota(std::to_underlying(PAWN), std::to_underlying(KING) + 1u)
            | std::views::transform(
@@ -126,7 +126,7 @@ inline Color color_of_piece(Piece p)
     return static_cast<Color>((p & 0b1000) >> 3);
 }
 
-inline Piece piece_of_color_and_type(Color c, PieceType pt)
+inline constexpr Piece piece_of_color_and_type(Color c, PieceType pt)
 {
     return static_cast<Piece>((static_cast<PieceBaseType>(std::to_underlying(c) & 1) << 3) | pt);
 }

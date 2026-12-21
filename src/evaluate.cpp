@@ -27,6 +27,7 @@
 #include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "glaurino_lizardino/popcount/popcountfactory.h"
 #include "scale.h"
+#include "thread.h"
 #include "ucioption.h"
 #include <algorithm>
 #include <array>

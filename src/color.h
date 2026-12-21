@@ -58,7 +58,7 @@ inline Color opposite_color(const Color c)
     return result;
 }
 
-inline const std::array<Color, 2> &GetAllColorsRange()
+inline constexpr const std::array<Color, 2> &GetAllColorsRange()
 {
     static constexpr std::array<Color, 2> result{Color::WHITE, Color::BLACK};
     return result;

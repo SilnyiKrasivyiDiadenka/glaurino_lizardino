@@ -21,11 +21,11 @@
 ////
 
 #include "bitboard.h"
-#include "direction.h"
 #include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "glaurino_lizardino/popcount/popcountfactory.h"
 #include "piece.h"
 #include <iostream>
+#include <ranges>
 
 namespace Glaurung {
 
@@ -36,54 +36,7 @@ namespace Glaurung {
 namespace {
 auto bitCounter = PopCountFactory::Create();
 auto popBit = PopBitFactory::Create();
-}
-
-const Bitboard SquaresByColorBB[2] = {BlackSquaresBB, WhiteSquaresBB};
-
-const Bitboard FileBB[8] = {FileABB, FileBBB, FileCBB, FileDBB, FileEBB, FileFBB, FileGBB, FileHBB};
-
-const Bitboard NeighboringFilesBB[8] = {FileBBB,
-                                        FileABB | FileCBB,
-                                        FileBBB | FileDBB,
-                                        FileCBB | FileEBB,
-                                        FileDBB | FileFBB,
-                                        FileEBB | FileGBB,
-                                        FileFBB | FileHBB,
-                                        FileGBB};
-
-const Bitboard ThisAndNeighboringFilesBB[8] = {FileABB | FileBBB,
-                                               FileABB | FileBBB | FileCBB,
-                                               FileBBB | FileCBB | FileDBB,
-                                               FileCBB | FileDBB | FileEBB,
-                                               FileDBB | FileEBB | FileFBB,
-                                               FileEBB | FileFBB | FileGBB,
-                                               FileFBB | FileGBB | FileHBB,
-                                               FileGBB | FileHBB};
-
-const Bitboard RankBB[8] = {Rank1BB, Rank2BB, Rank3BB, Rank4BB, Rank5BB, Rank6BB, Rank7BB, Rank8BB};
-
-const Bitboard RelativeRankBB[2][8]
-    = {{Rank1BB, Rank2BB, Rank3BB, Rank4BB, Rank5BB, Rank6BB, Rank7BB, Rank8BB},
-       {Rank8BB, Rank7BB, Rank6BB, Rank5BB, Rank4BB, Rank3BB, Rank2BB, Rank1BB}};
-
-const Bitboard InFrontBB[2][8] = {{Rank2BB | Rank3BB | Rank4BB | Rank5BB | Rank6BB | Rank7BB
-                                       | Rank8BB,
-                                   Rank3BB | Rank4BB | Rank5BB | Rank6BB | Rank7BB | Rank8BB,
-                                   Rank4BB | Rank5BB | Rank6BB | Rank7BB | Rank8BB,
-                                   Rank5BB | Rank6BB | Rank7BB | Rank8BB,
-                                   Rank6BB | Rank7BB | Rank8BB,
-                                   Rank7BB | Rank8BB,
-                                   Rank8BB,
-                                   EmptyBoardBB},
-                                  {EmptyBoardBB,
-                                   Rank1BB,
-                                   Rank2BB | Rank1BB,
-                                   Rank3BB | Rank2BB | Rank1BB,
-                                   Rank4BB | Rank3BB | Rank2BB | Rank1BB,
-                                   Rank5BB | Rank4BB | Rank3BB | Rank2BB | Rank1BB,
-                                   Rank6BB | Rank5BB | Rank4BB | Rank3BB | Rank2BB | Rank1BB,
-                                   Rank7BB | Rank6BB | Rank5BB | Rank4BB | Rank3BB | Rank2BB
-                                       | Rank1BB}};
+} // namespace
 
 #if defined(USE_COMPACT_ROOK_ATTACKS)
 
@@ -205,39 +158,20 @@ Bitboard BMask[64];
 int BAttackIndex[64];
 Bitboard BAttacks[0x1480];
 
-Bitboard SetMaskBB[64];
-Bitboard ClearMaskBB[64];
-
-Bitboard StepAttackBB[16][64];
-Bitboard RayBB[64][8];
-Bitboard BetweenBB[64][64];
-
-Bitboard PassedPawnMask[2][64];
-Bitboard OutpostMask[2][64];
-
-Bitboard BishopPseudoAttacks[64];
-Bitboard RookPseudoAttacks[64];
-Bitboard QueenPseudoAttacks[64];
-
 ////
 //// Local definitions
 ////
 
 namespace {
-void init_masks();
-void init_ray_bitboards();
-void init_attacks();
-void init_between_bitboards();
 Bitboard sliding_attacks(
     int sq, Bitboard block, int dirs, int deltas[][2], int fmin, int fmax, int rmin, int rmax);
-Bitboard index_to_bitboard(int index, Bitboard mask);
+Bitboard index_to_bitboard(const uint64_t index, const Bitboard mask);
 void init_sliding_attacks(Bitboard attacks[],
                           int attackIndex[],
                           Bitboard mask[],
                           const int shift[2],
                           const Bitboard mult[],
                           int deltas[][2]);
-void init_pseudo_attacks();
 #if defined(USE_COMPACT_ROOK_ATTACKS)
 void init_file_and_rank_attacks();
 #endif
@@ -269,17 +203,12 @@ void init_bitboards()
 {
     int rookDeltas[4][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
     int bishopDeltas[4][2] = {{1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
-    init_masks();
-    init_ray_bitboards();
-    init_attacks();
-    init_between_bitboards();
 #if defined(USE_COMPACT_ROOK_ATTACKS)
     init_file_and_rank_attacks();
 #else
     init_sliding_attacks(RAttacks, RAttackIndex, RMask, RShift, RMult, rookDeltas);
 #endif
     init_sliding_attacks(BAttacks, BAttackIndex, BMask, BShift, BMult, bishopDeltas);
-    init_pseudo_attacks();
 }
 
 namespace {
@@ -288,64 +217,6 @@ namespace {
 // program initialization.  Some of the functions may be difficult to
 // understand, but they all seem to work correctly, and it should never
 // be necessary to touch any of them.
-
-void init_masks()
-{
-    for (const auto s : GetAllSquaresRange()) {
-        SetMaskBB[s] = (1ULL << s);
-        ClearMaskBB[s] = ~SetMaskBB[s];
-    }
-    for (const auto c : GetAllColorsRange()) {
-        for (const auto s : GetAllSquaresRange()) {
-            PassedPawnMask[std::to_underlying(c)][s] = in_front_bb(c, s)
-                                                       & this_and_neighboring_files_bb(s);
-            OutpostMask[std::to_underlying(c)][s] = in_front_bb(c, s) & neighboring_files_bb(s);
-        }
-    }
-}
-
-void init_ray_bitboards()
-{
-    int d[8] = {1, -1, 16, -16, 17, -17, 15, -15};
-    for (int i = 0; i < 128; i = i + 9 & ~8) {
-        for (int j = 0; j < 8; j++) {
-            RayBB[(i & 7) | ((i >> 4) << 3)][j] = EmptyBoardBB;
-            for (int k = i + d[j]; (k & 0x88) == 0; k += d[j])
-                set_bit(&(RayBB[(i & 7) | ((i >> 4) << 3)][j]), Square((k & 7) | ((k >> 4) << 3)));
-        }
-    }
-}
-
-void init_attacks()
-{
-    int i, j, k, l;
-    int step[16][8] = {{0},
-                       {7, 9, 0},
-                       {17, 15, 10, 6, -6, -10, -15, -17},
-                       {9, 7, -7, -9, 0},
-                       {8, 1, -1, -8, 0},
-                       {9, 7, -7, -9, 8, 1, -1, -8},
-                       {9, 7, -7, -9, 8, 1, -1, -8},
-                       {0},
-                       {0},
-                       {-7, -9, 0},
-                       {17, 15, 10, 6, -6, -10, -15, -17},
-                       {9, 7, -7, -9, 0},
-                       {8, 1, -1, -8, 0},
-                       {9, 7, -7, -9, 8, 1, -1, -8},
-                       {9, 7, -7, -9, 8, 1, -1, -8}};
-
-    for (i = 0; i < 64; i++) {
-        for (j = 0; j <= int(BK); j++) {
-            StepAttackBB[j][i] = EmptyBoardBB;
-            for (k = 0; k < 8 && step[j][k] != 0; k++) {
-                l = i + step[j][k];
-                if (l >= 0 && l < 64 && abs((i & 7) - (l & 7)) < 3)
-                    StepAttackBB[j][i] |= (1ULL << l);
-            }
-        }
-    }
-}
 
 Bitboard sliding_attacks(int sq,
                          Bitboard block,
@@ -371,28 +242,15 @@ Bitboard sliding_attacks(int sq,
     return result;
 }
 
-void init_between_bitboards()
+Bitboard index_to_bitboard(const std::uint64_t index, const Bitboard mask)
 {
-    for (const auto [s1, s2] : GetAllSquaresCrossRange()) {
-        BetweenBB[s1][s2] = EmptyBoardBB;
-        const queenAttackRay d = signed_direction_between_squares(s1, s2);
-        if (d != QUEEN_ATTACK_RAY_NONE) {
-            for (Square s3 = s1 + queenAttackRayNeighborSquareDeltas[d]; s3 != s2;
-                 s3 += queenAttackRayNeighborSquareDeltas[d]) {
-                set_bit(&(BetweenBB[s1][s2]), s3);
-            }
-        }
-    }
-}
-
-Bitboard index_to_bitboard(int index, Bitboard mask)
-{
-    int i, j, bits = bitCounter->count_1s(mask);
+    auto tmpMask{mask};
     Bitboard result = 0ULL;
-    for (i = 0; i < bits; i++) {
-        j = popBit->pop_1st_bit(mask);
-        if (index & (1 << i))
-            result |= (1ULL << j);
+    for (const auto i : std::views::iota(0u, bitCounter->count_1s(mask))) {
+        const auto s{popBit->pop_1st_bit(tmpMask)};
+        if (index & (1ULL << i)) {
+            result |= set_mask_bb(s);
+        }
     }
     return result;
 }
@@ -423,15 +281,6 @@ void init_sliding_attacks(Bitboard attacks[],
 #endif
         }
         index += j;
-    }
-}
-
-void init_pseudo_attacks()
-{
-    for (const auto s : GetAllSquaresRange()) {
-        BishopPseudoAttacks[s] = bishop_attacks_bb(s, EmptyBoardBB);
-        RookPseudoAttacks[s] = rook_attacks_bb(s, EmptyBoardBB);
-        QueenPseudoAttacks[s] = queen_attacks_bb(s, EmptyBoardBB);
     }
 }
 

@@ -44,17 +44,16 @@ enum queenAttackRay : std::uint8_t {
     QUEEN_ATTACK_RAY_NONE
 };
 
-inline static constexpr std::array<squareDeltaType, 8>
-    queenAttackRayNeighborSquareDeltas{SquareDelta::E,
-                                       SquareDelta::W,
-                                       SquareDelta::N,
-                                       SquareDelta::S,
-                                       SquareDelta::NE,
-                                       SquareDelta::SW,
-                                       SquareDelta::NW,
-                                       SquareDelta::SE};
+inline constexpr std::array<squareDeltaType, 8> queenAttackRayNeighborSquareDeltas{SquareDelta::E,
+                                                                                   SquareDelta::W,
+                                                                                   SquareDelta::N,
+                                                                                   SquareDelta::S,
+                                                                                   SquareDelta::NE,
+                                                                                   SquareDelta::SW,
+                                                                                   SquareDelta::NW,
+                                                                                   SquareDelta::SE};
 
-inline static constexpr std::array<std::pair<squareDeltaType, squareDeltaType>, 8>
+inline constexpr std::array<std::pair<squareDeltaType, squareDeltaType>, 8>
     queenAttackRayNeighborSquareCoordinates{std::pair<squareDeltaType, squareDeltaType>{1, 0},
                                             std::pair<squareDeltaType, squareDeltaType>{-1, 0},
                                             std::pair<squareDeltaType, squareDeltaType>{0, 1},
@@ -114,7 +113,7 @@ inline constexpr queenAttackRayUndirected QueenAttackRayUndirect(const queenAtta
 //// Variables
 ////
 
-inline static constexpr std::array<std::array<queenAttackRay, 64>, 64> queenAttackRaysLookupTable{
+inline constexpr std::array<std::array<queenAttackRay, 64>, 64> queenAttackRaysLookupTable{
     []() {
         std::array<std::array<queenAttackRay, 64>, 64> result;
         std::ranges::for_each(result, [](auto &it) { it.fill(QUEEN_ATTACK_RAY_NONE); });
@@ -142,7 +141,7 @@ inline static constexpr std::array<std::array<queenAttackRay, 64>, 64> queenAtta
         return result;
     }()};
 
-inline static constexpr std::array<std::array<queenAttackRayUndirected, 64>, 64>
+inline constexpr std::array<std::array<queenAttackRayUndirected, 64>, 64>
     queenAttackRaysUndirectedLookupTable{[]() {
         std::array<std::array<queenAttackRayUndirected, 64>, 64> result;
         for (const auto [i, j] :
@@ -156,14 +155,14 @@ inline static constexpr std::array<std::array<queenAttackRayUndirected, 64>, 64>
 //// Inline functions
 ////
 
-inline queenAttackRayUndirected direction_between_squares(const Square s1, const Square s2)
+inline constexpr queenAttackRayUndirected direction_between_squares(const Square s1, const Square s2)
 {
-    return queenAttackRayUndirected(queenAttackRaysUndirectedLookupTable[s1][s2]);
+    return queenAttackRaysUndirectedLookupTable[s1][s2];
 }
 
-inline queenAttackRay signed_direction_between_squares(const Square s1, const Square s2)
+inline constexpr queenAttackRay signed_direction_between_squares(const Square s1, const Square s2)
 {
-    return queenAttackRay(queenAttackRaysLookupTable[s1][s2]);
+    return queenAttackRaysLookupTable[s1][s2];
 }
 
 } // namespace Glaurung

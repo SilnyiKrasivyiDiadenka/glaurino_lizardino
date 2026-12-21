@@ -161,8 +161,8 @@ struct SquareDelta
 //// Constants
 ////
 
-inline static constexpr squareBaseType FlipMask = 0b0011'1000;
-inline static constexpr squareBaseType FlopMask = 0b0000'0111;
+inline constexpr squareBaseType FlipMask = 0b0011'1000;
+inline constexpr squareBaseType FlopMask = 0b0000'0111;
 
 ////
 //// Inline functions
@@ -194,13 +194,13 @@ inline Rank operator-(const Rank x, const int i)
     return static_cast<Rank>(result);
 }
 
-inline Square operator+(const Square x, const int i)
+inline constexpr Square operator+(const Square x, const int i)
 {
     const auto result{static_cast<int>(x) + i};
     assert((result >= SQ_A1) && (result <= SQ_H8));
     return static_cast<Square>(result);
 }
-inline void operator+=(Square &x, const int i)
+inline constexpr void operator+=(Square &x, const int i)
 {
     x = x + i;
 }
@@ -290,7 +290,7 @@ inline squareDeltaType square_distance(const Square s1, const Square s2)
     return std::max(file_distance(s1, s2), rank_distance(s1, s2));
 }
 
-inline bool IsSquareWithDeltaValid(const Square x, const squareDeltaType delta)
+inline constexpr bool IsSquareWithDeltaValid(const Square x, const squareDeltaType delta)
 {
     const auto sumResult{static_cast<int>(x) + static_cast<int>(delta)};
     return ((sumResult >= SQ_A1) && (sumResult <= SQ_H8));
@@ -314,7 +314,7 @@ inline constexpr auto GetAllSquaresRange()
            | std::views::transform([](const auto &it) -> Square { return static_cast<Square>(it); });
 }
 
-inline auto GetAllSquaresCrossRange()
+inline constexpr auto GetAllSquaresCrossRange()
 {
     return std::views::cartesian_product(GetAllSquaresRange(), GetAllSquaresRange());
 }

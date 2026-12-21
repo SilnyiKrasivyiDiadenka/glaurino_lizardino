@@ -547,7 +547,7 @@ std::unique_ptr<IPosition> Position::clone_flipped() const
     // Checkers
     result.find_checkers();
 
-    assert(result->is_ok());
+    assert(result.is_ok());
 
     return result.clone();
 }
