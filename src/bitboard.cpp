@@ -267,7 +267,11 @@ void init_sliding_attacks(Bitboard attacks[],
     for (i = 0; i < 64; i++) {
         attackIndex[i] = index;
         mask[i] = sliding_attacks(i, 0ULL, 4, deltas, 1, 6, 1, 6);
+#if defined(USE_32BIT_ATTACKS)
+        j = (1 << ((64 - shift[i]) & 31));
+#else
         j = (1 << (64 - shift[i]));
+#endif
         for (k = 0; k < j; k++) {
 #if defined(USE_32BIT_ATTACKS)
             b = index_to_bitboard(k, mask[i]);
