@@ -20,7 +20,6 @@ add_executable(
     src/bitbase.h
     src/bitbase.cpp
     src/bitboard.h
-    src/bitboard.cpp
     src/color.h
     src/depth.h
     src/direction.h
@@ -127,6 +126,13 @@ add_executable(
     src/glaurino_lizardino/searchmovestatistics/searchmovestatisticsfactory.cpp
     src/glaurino_lizardino/searchmovestatistics/impl/searchmovestatistics.hpp
     src/glaurino_lizardino/searchmovestatistics/impl/searchmovestatisticsthreadsafe.hpp
+    src/glaurino_lizardino/slidingattacksgen/islidingattacksgen.h
+    src/glaurino_lizardino/slidingattacksgen/slidingattacksgenfactory.h
+    src/glaurino_lizardino/slidingattacksgen/slidingattacksgenfactory.cpp
+    src/glaurino_lizardino/slidingattacksgen/impl/slidingattacksgen.hpp
+    src/glaurino_lizardino/slidingattacksgen/impl/slidingattacksgencompactrook.hpp
+    src/glaurino_lizardino/slidingattacksgen/impl/slidingattacksgen32bit.hpp
+    src/glaurino_lizardino/slidingattacksgen/impl/slidingattacksgensimple.hpp
     src/glaurino_lizardino/transpositiontable/itranspositiontable.h
     src/glaurino_lizardino/transpositiontable/transpositiontablefactory.h
     src/glaurino_lizardino/transpositiontable/transpositiontablefactory.cpp
@@ -150,6 +156,20 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
             glaurino_lizardino PRIVATE $<$<CONFIG:Release>:-static-libgcc>
             $<$<CONFIG:Release>:-static-libstdc++>)
     endif()
+endif()
+
+if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(glaurino_lizardino PRIVATE
+        -fconstexpr-ops-limit=134217728
+    )
+elseif (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    target_compile_options(glaurino_lizardino PRIVATE
+        -fconstexpr-steps=134217728
+    )
+elseif (MSVC)
+    target_compile_options(glaurino_lizardino PRIVATE
+        /constexpr:steps134217728
+    )
 endif()
 
 include(GNUInstallDirs)

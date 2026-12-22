@@ -23,6 +23,7 @@
 #include "search.h"
 #include "evaluate.h"
 #include "glaurino_lizardino/book/bookfactory.h"
+#include "glaurino_lizardino/slidingattacksgen/slidingattacksgenfactory.h"
 #include "glaurino_lizardino/transpositiontable/transpositiontablefactory.h"
 #include "misc.h"
 #include "movegen.h"
@@ -308,6 +309,7 @@ bool split(const IPosition &pos,
 void wake_sleeping_threads();
 
 IUci uciHelper;
+std::unique_ptr<ISlidingAttacksGen> slidingAttacks{SlidingAttacksGenFactory::Create()};
 
 } // namespace
 
@@ -2042,14 +2044,14 @@ bool connected_moves(const IPosition &pos, const IMove &m1, const IMove &m2)
         Square ksq = pos.king_square(us);
         clear_bit(&occ, f2);
         if (pos.type_of_piece_on(t1) == BISHOP) {
-            if (bit_is_set(bishop_attacks_bb(ksq, occ), t1))
+            if (bit_is_set(slidingAttacks->bishop_attacks_bb(ksq, occ), t1))
                 return true;
         } else if (pos.type_of_piece_on(t1) == ROOK) {
-            if (bit_is_set(rook_attacks_bb(ksq, occ), t1))
+            if (bit_is_set(slidingAttacks->rook_attacks_bb(ksq, occ), t1))
                 return true;
         } else {
             assert(pos.type_of_piece_on(t1) == QUEEN);
-            if (bit_is_set(queen_attacks_bb(ksq, occ), t1))
+            if (bit_is_set(slidingAttacks->queen_attacks_bb(ksq, occ), t1))
                 return true;
         }
     }

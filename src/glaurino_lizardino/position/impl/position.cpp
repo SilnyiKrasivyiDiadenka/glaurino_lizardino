@@ -24,6 +24,7 @@
 #include "../../popbit/popbitfactory.h"
 #include "../../popcount/popcountfactory.h"
 #include "../../positionhash/positionhashfactory.h"
+#include "../../slidingattacksgen/slidingattacksgenfactory.h"
 #include <cassert>
 
 namespace Glaurung {
@@ -33,6 +34,7 @@ auto bitCounter = PopCountFactory::Create();
 auto genRand = GenRandFactory::Create();
 auto popBit = PopBitFactory::Create();
 auto positionHasherForHistory = PositionHashFactory::Create(PositionHashFactory::IMPL::G22_ZOBRIST);
+std::unique_ptr<ISlidingAttacksGen> slidingAttacks{SlidingAttacksGenFactory::Create()};
 } // namespace
 
 Position::Position(const rawData &newPos)
@@ -355,12 +357,12 @@ Bitboard Position::knight_attacks(const Square s) const
 
 Bitboard Position::rook_attacks(const Square s) const
 {
-    return rook_attacks_bb(s, occupied_squares());
+    return slidingAttacks->rook_attacks_bb(s, occupied_squares());
 }
 
 Bitboard Position::bishop_attacks(const Square s) const
 {
-    return bishop_attacks_bb(s, occupied_squares());
+    return slidingAttacks->bishop_attacks_bb(s, occupied_squares());
 }
 
 Bitboard Position::queen_attacks(const Square s) const
@@ -567,7 +569,7 @@ Bitboard Position::pinned_pieces(const Color c) const
         const Bitboard sliders = rooks_and_queens(them) & ~checkers();
         if (sliders & RookPseudoAttacks[ksq]) {
             const Bitboard b2 = rook_attacks(ksq) & pieces_of_color(c);
-            const Bitboard pinners = rook_attacks_bb(ksq, b1 ^ b2) & sliders;
+            const Bitboard pinners = slidingAttacks->rook_attacks_bb(ksq, b1 ^ b2) & sliders;
             for (const auto s : GetAllFlaggedSquares(pinners)) {
                 pinned |= (squares_between(s, ksq) & b2);
             }
@@ -577,7 +579,7 @@ Bitboard Position::pinned_pieces(const Color c) const
         const Bitboard sliders = bishops_and_queens(them) & ~checkers();
         if (sliders & BishopPseudoAttacks[ksq]) {
             const Bitboard b2 = bishop_attacks(ksq) & pieces_of_color(c);
-            const Bitboard pinners = bishop_attacks_bb(ksq, b1 ^ b2) & sliders;
+            const Bitboard pinners = slidingAttacks->bishop_attacks_bb(ksq, b1 ^ b2) & sliders;
             for (const auto s : GetAllFlaggedSquares(pinners)) {
                 pinned |= (squares_between(s, ksq) & b2);
             }
@@ -602,7 +604,7 @@ Bitboard Position::discovered_check_candidates(const Color c) const
         const Bitboard sliders = rooks_and_queens(c);
         if (sliders & RookPseudoAttacks[ksq]) {
             const Bitboard b2 = rook_attacks(ksq) & pieces_of_color(c);
-            const Bitboard checkers = rook_attacks_bb(ksq, b1 ^ b2) & sliders;
+            const Bitboard checkers = slidingAttacks->rook_attacks_bb(ksq, b1 ^ b2) & sliders;
             for (const auto s : GetAllFlaggedSquares(checkers)) {
                 dc |= (squares_between(s, ksq) & b2);
             }
@@ -612,7 +614,7 @@ Bitboard Position::discovered_check_candidates(const Color c) const
         const Bitboard sliders = bishops_and_queens(c);
         if (sliders & BishopPseudoAttacks[ksq]) {
             const Bitboard b2 = bishop_attacks(ksq) & pieces_of_color(c);
-            const Bitboard checkers = bishop_attacks_bb(ksq, b1 ^ b2) & sliders;
+            const Bitboard checkers = slidingAttacks->bishop_attacks_bb(ksq, b1 ^ b2) & sliders;
             for (const auto s : GetAllFlaggedSquares(checkers)) {
                 dc |= (squares_between(s, ksq) & b2);
             }
@@ -751,8 +753,8 @@ bool Position::move_is_legal(const IMove &m, const Bitboard pinned) const
         clear_bit(&b, from);
         clear_bit(&b, capsq);
         set_bit(&b, to);
-        return (!(rook_attacks_bb(ksq, b) & rooks_and_queens(them))
-                && !(bishop_attacks_bb(ksq, b) & bishops_and_queens(them)));
+        return (!(slidingAttacks->rook_attacks_bb(ksq, b) & rooks_and_queens(them))
+                && !(slidingAttacks->bishop_attacks_bb(ksq, b) & bishops_and_queens(them)));
     }
 
     // If the moving piece is a king, check whether the destination
@@ -819,11 +821,11 @@ bool Position::move_is_check(const IMove &m, const Bitboard dcCandidates) const
             case KNIGHT:
                 return knight_attacks_square(to, ksq);
             case BISHOP:
-                return bit_is_set(bishop_attacks_bb(to, b), ksq);
+                return bit_is_set(slidingAttacks->bishop_attacks_bb(to, b), ksq);
             case ROOK:
-                return bit_is_set(rook_attacks_bb(to, b), ksq);
+                return bit_is_set(slidingAttacks->rook_attacks_bb(to, b), ksq);
             case QUEEN:
-                return bit_is_set(queen_attacks_bb(to, b), ksq);
+                return bit_is_set(slidingAttacks->queen_attacks_bb(to, b), ksq);
             default:
                 assert(false);
             }
@@ -839,8 +841,8 @@ bool Position::move_is_check(const IMove &m, const Bitboard dcCandidates) const
             clear_bit(&b, from);
             clear_bit(&b, capsq);
             set_bit(&b, to);
-            return ((rook_attacks_bb(ksq, b) & rooks_and_queens(us))
-                    || (bishop_attacks_bb(ksq, b) & bishops_and_queens(us)));
+            return ((slidingAttacks->rook_attacks_bb(ksq, b) & rooks_and_queens(us))
+                    || (slidingAttacks->bishop_attacks_bb(ksq, b) & bishops_and_queens(us)));
         }
         return false;
 
@@ -899,7 +901,7 @@ bool Position::move_is_check(const IMove &m, const Bitboard dcCandidates) const
             set_bit(&b, rto);
             set_bit(&b, kto);
 
-            return bit_is_set(rook_attacks_bb(rto, b), ksq);
+            return bit_is_set(slidingAttacks->rook_attacks_bb(rto, b), ksq);
         }
 
         return false;
@@ -1422,8 +1424,8 @@ Value Position::see(const Square from, const Square to) const
     // removed, but possibly an X-ray attacker added behind it:
     Bitboard occ{occupied_squares()};
     clear_bit(&occ, from);
-    Bitboard attackers{(rook_attacks_bb(to, occ) & rooks_and_queens())
-                       | (bishop_attacks_bb(to, occ) & bishops_and_queens())
+    Bitboard attackers{(slidingAttacks->rook_attacks_bb(to, occ) & rooks_and_queens())
+                       | (slidingAttacks->bishop_attacks_bb(to, occ) & bishops_and_queens())
                        | (knight_attacks(to) & knights()) | (king_attacks(to) & kings())
                        | (white_pawn_attacks(to) & pawns(Color::BLACK))
                        | (black_pawn_attacks(to) & pawns(Color::WHITE))};
@@ -1459,8 +1461,8 @@ Value Position::see(const Square from, const Square to) const
         // and scan for new X-ray attacks behind the attacker:
         Bitboard b{attackers & pieces_of_color_and_type(c, pt)};
         occ ^= (b & -b);
-        attackers |= (rook_attacks_bb(to, occ) & rooks_and_queens())
-                     | (bishop_attacks_bb(to, occ) & bishops_and_queens());
+        attackers |= (slidingAttacks->rook_attacks_bb(to, occ) & rooks_and_queens())
+                     | (slidingAttacks->bishop_attacks_bb(to, occ) & bishops_and_queens());
         attackers &= occ;
 
         // Add the new entry to the swap list:

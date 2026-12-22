@@ -45,7 +45,6 @@ int main(int argc, char *argv[])
 
     using namespace Glaurung;
 
-    init_bitboards();
     init_uci_options();
     init_evaluators();
     init_eval(1);

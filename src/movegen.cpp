@@ -23,6 +23,7 @@
 #include "movegen.h"
 #include "glaurino_lizardino/move/movefactory.h"
 #include "glaurino_lizardino/popbit/popbitfactory.h"
+#include "glaurino_lizardino/slidingattacksgen/slidingattacksgenfactory.h"
 #include <cassert>
 #include <ranges>
 
@@ -49,6 +50,7 @@ MoveList generate_castle_moves(const IPosition &pos, const Color us);
 
 namespace {
 auto popBit = PopBitFactory::Create();
+std::unique_ptr<ISlidingAttacksGen> slidingAttacks{SlidingAttacksGenFactory::Create()};
 }
 
 ////
@@ -439,9 +441,10 @@ MoveList generate_evasions(const IPosition &pos)
                 return ((pos.pawn_attacks(us, to) & pos.pawns(them)) == EmptyBoardBB)
                        && ((pos.knight_attacks(to) & pos.knights(them)) == EmptyBoardBB)
                        && ((pos.king_attacks(to) & pos.kings(them)) == EmptyBoardBB)
-                       && ((bishop_attacks_bb(to, b2) & pos.bishops_and_queens(them))
+                       && ((slidingAttacks->bishop_attacks_bb(to, b2) & pos.bishops_and_queens(them))
                            == EmptyBoardBB)
-                       && ((rook_attacks_bb(to, b2) & pos.rooks_and_queens(them)) == EmptyBoardBB);
+                       && ((slidingAttacks->rook_attacks_bb(to, b2) & pos.rooks_and_queens(them))
+                           == EmptyBoardBB);
             })
             | std::views::transform([&ksq](const Square &to) -> std::unique_ptr<IMove> {
                   return MoveFactory::Create(ksq, to);
@@ -689,9 +692,11 @@ MoveList generate_evasions(const IPosition &pos)
                       Bitboard b2 = pos.occupied_squares();
                       clear_bit(&b2, from);
                       clear_bit(&b2, checksq);
-                      return ((bishop_attacks_bb(ksq, b2) & pos.bishops_and_queens(them))
+                      return ((slidingAttacks->bishop_attacks_bb(ksq, b2)
+                               & pos.bishops_and_queens(them))
                               == EmptyBoardBB)
-                             && ((rook_attacks_bb(ksq, b2) & pos.rooks_and_queens(them))
+                             && ((slidingAttacks->rook_attacks_bb(ksq, b2)
+                                  & pos.rooks_and_queens(them))
                                  == EmptyBoardBB);
                   })
                 | std::views::transform([&to](const Square &from) -> std::unique_ptr<IMove> {

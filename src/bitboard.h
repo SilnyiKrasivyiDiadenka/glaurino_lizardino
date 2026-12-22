@@ -26,16 +26,11 @@
 
 #include "direction.h"
 #include "square.h"
+#include <array>
+#include <iostream>
 #include <vector>
 
 namespace Glaurung {
-
-////
-//// Defines
-////
-
-//#define USE_COMPACT_ROOK_ATTACKS
-//#define USE_32BIT_ATTACKS
 
 ////
 //// Types
@@ -132,22 +127,6 @@ inline constexpr std::array<Bitboard, 64> ClearMaskBB{[]() {
     std::ranges::for_each(result, [](auto &it) { it = ~it; });
     return result;
 }()};
-
-#if defined(USE_COMPACT_ROOK_ATTACKS)
-extern Bitboard RankAttacks[8][64], FileAttacks[8][64];
-#else
-extern const uint64_t RMult[64];
-extern const int RShift[64];
-extern Bitboard RMask[64];
-extern int RAttackIndex[64];
-extern Bitboard RAttacks[0x19000];
-#endif // defined(USE_COMPACT_ROOK_ATTACKS)
-
-extern const uint64_t BMult[64];
-extern const int BShift[64];
-extern Bitboard BMask[64];
-extern int BAttackIndex[64];
-extern Bitboard BAttacks[0x1480];
 
 ////
 //// Inline functions
@@ -421,75 +400,6 @@ inline Bitboard ray_bb(const Square s, const queenAttackRay d)
     return RayBB[s][d];
 }
 
-/// Functions for computing sliding attack bitboards.  rook_attacks_bb(),
-/// bishop_attacks_bb() and queen_attacks_bb() all take a square and a
-/// bitboard of occupied squares as input, and return a bitboard representing
-/// all squares attacked by a rook, bishop or queen on the given square.
-
-#if defined(USE_COMPACT_ROOK_ATTACKS)
-
-inline Bitboard file_attacks_bb(Square s, Bitboard blockers)
-{
-    Bitboard b = (blockers >> square_file(s)) & 0x01010101010100ULL;
-    return FileAttacks[square_rank(s)][(b * 0xd6e8802041d0c441ULL) >> 58] & file_bb(s);
-}
-
-inline Bitboard rank_attacks_bb(Square s, Bitboard blockers)
-{
-    Bitboard b = (blockers >> ((s & 56) + 1)) & 63;
-    return RankAttacks[square_file(s)][b] & rank_bb(s);
-}
-
-inline Bitboard rook_attacks_bb(Square s, Bitboard blockers)
-{
-    return file_attacks_bb(s, blockers) | rank_attacks_bb(s, blockers);
-}
-
-#elif defined(USE_32BIT_ATTACKS)
-
-inline Bitboard rook_attacks_bb(Square s, Bitboard blockers)
-{
-    Bitboard b = blockers & RMask[s];
-    return RAttacks[RAttackIndex[s]
-                    + (unsigned(int(b) * int(RMult[s]) ^ int(b >> 32) * int(RMult[s] >> 32))
-                       >> RShift[s])];
-}
-
-#else
-
-inline Bitboard rook_attacks_bb(const Square s, const Bitboard blockers)
-{
-    Bitboard b = blockers & RMask[s];
-    return RAttacks[RAttackIndex[s] + ((b * RMult[s]) >> RShift[s])];
-}
-
-#endif
-
-#if defined(USE_32BIT_ATTACKS)
-
-inline Bitboard bishop_attacks_bb(Square s, Bitboard blockers)
-{
-    Bitboard b = blockers & BMask[s];
-    return BAttacks[BAttackIndex[s]
-                    + (unsigned(int(b) * int(BMult[s]) ^ int(b >> 32) * int(BMult[s] >> 32))
-                       >> BShift[s])];
-}
-
-#else // defined(USE_32BIT_ATTACKS)
-
-inline Bitboard bishop_attacks_bb(const Square s, const Bitboard blockers)
-{
-    Bitboard b = blockers & BMask[s];
-    return BAttacks[BAttackIndex[s] + ((b * BMult[s]) >> BShift[s])];
-}
-
-#endif // defined(USE_32BIT_ATTACKS)
-
-inline Bitboard queen_attacks_bb(const Square s, const Bitboard blockers)
-{
-    return rook_attacks_bb(s, blockers) | bishop_attacks_bb(s, blockers);
-}
-
 /// squares_between returns a bitboard representing all squares between
 /// two squares.  For instance, squares_between(SQ_C4, SQ_F7) returns a
 /// bitboard with the bits for square d5 and e6 set.  If s1 and s2 are not
@@ -556,12 +466,20 @@ inline std::vector<Square> GetAllFlaggedSquares(const Bitboard &b)
     return result;
 }
 
-////
-//// Prototypes
-////
+/// print_bitboard() prints a bitboard in an easily readable format to the
+/// standard output.  This is sometimes useful for debugging.
 
-extern void print_bitboard(Bitboard b);
-extern void init_bitboards();
+inline void print_bitboard(Bitboard b)
+{
+    for (const auto r : GetAllRanksRange() | std::views::reverse) {
+        std::cout << "+---+---+---+---+---+---+---+---+" << std::endl;
+        for (const auto f : GetAllFilesRange()) {
+            std::cout << "| " << (bit_is_set(b, make_square(f, r)) ? 'X' : ' ') << ' ';
+        }
+        std::cout << "|" << std::endl;
+    }
+    std::cout << "+---+---+---+---+---+---+---+---+" << std::endl;
+}
 
 } // namespace Glaurung
 

@@ -26,6 +26,7 @@
 #include "glaurino_lizardino/pawninfotable/pawninfotablefactory.h"
 #include "glaurino_lizardino/popbit/popbitfactory.h"
 #include "glaurino_lizardino/popcount/popcountfactory.h"
+#include "glaurino_lizardino/slidingattacksgen/slidingattacksgenfactory.h"
 #include "scale.h"
 #include "thread.h"
 #include "ucioption.h"
@@ -45,6 +46,7 @@ namespace {
 
 auto bitCounter = PopCountFactory::Create();
 auto popBit = PopBitFactory::Create();
+std::unique_ptr<ISlidingAttacksGen> slidingAttacks{SlidingAttacksGenFactory::Create()};
 
 std::unique_ptr<IGamePhase> gamePhaseCalc{GamePhaseFactory::Create()};
 
@@ -662,7 +664,7 @@ void evaluate_knight(const IPosition &p, Square s, Color us, EvalInfo &ei)
 void evaluate_bishop(const IPosition &p, Square s, Color us, EvalInfo &ei)
 {
     Color them = opposite_color(us);
-    Bitboard b = bishop_attacks_bb(s, p.occupied_squares() & ~p.queens(us));
+    Bitboard b = slidingAttacks->bishop_attacks_bb(s, p.occupied_squares() & ~p.queens(us));
 
     ei.attackedBy[std::to_underlying(us)][BISHOP] |= b;
 
@@ -728,7 +730,7 @@ void evaluate_rook(const IPosition &p, Square s, Color us, EvalInfo &ei)
         ei.egValue += Sign[std::to_underlying(us)] * EndgameRookOn7thBonus;
     }
 
-    Bitboard b = rook_attacks_bb(s, p.occupied_squares() & ~p.rooks_and_queens(us));
+    Bitboard b = slidingAttacks->rook_attacks_bb(s, p.occupied_squares() & ~p.rooks_and_queens(us));
     ei.attackedBy[std::to_underlying(us)][ROOK] |= b;
 
     // King attack
@@ -870,16 +872,19 @@ void evaluate_king(const IPosition &p, Square s, Color us, EvalInfo &ei)
                                              & ~attackedByOthers;
                     while (b) {
                         Square from, to = popBit->pop_1st_bit(b);
-                        if (!(escapeSquares & ~queen_attacks_bb(to, occ & clear_mask_bb(s)))) {
+                        if (!(escapeSquares
+                              & (~(slidingAttacks->queen_attacks_bb(to, occ & clear_mask_bb(s)))))) {
                             // We have a mate, unless the queen is pinned or there
                             // is an X-ray attack through the queen.
                             for (int i = 0; i < p.queen_count(them); i++) {
                                 from = p.queen_list(them, i);
                                 if (bit_is_set(p.queen_attacks(from), to)
                                     && !bit_is_set(p.pinned_pieces(them), from)
-                                    && !(rook_attacks_bb(to, occ & clear_mask_bb(from))
+                                    && !(slidingAttacks->rook_attacks_bb(to,
+                                                                         occ & clear_mask_bb(from))
                                          & p.rooks_and_queens(us))
-                                    && !(rook_attacks_bb(to, occ & clear_mask_bb(from))
+                                    && !(slidingAttacks->rook_attacks_bb(to,
+                                                                         occ & clear_mask_bb(from))
                                          & p.rooks_and_queens(us)))
                                     ei.mateThreat[std::to_underlying(them)]
                                         = MoveFactory::Create(from, to);
