@@ -64,7 +64,7 @@ protected:
 
     struct materialKeyHash
     {
-        std::uint64_t operator()(const materialKey &key) const
+        std::size_t operator()(const materialKey &key) const
         {
             struct
             {
@@ -89,7 +89,18 @@ protected:
                               .blackBishopsCount = key.blackBishopsCount,
                               .blackRooksCount = key.blackRooksCount,
                               .blackQueensCount = key.blackQueensCount};
-            return std::bit_cast<std::uint64_t>(materialKeyBits);
+            const std::uint64_t key64{std::bit_cast<std::uint64_t>(materialKeyBits)};
+            if constexpr (sizeof(std::size_t) >= sizeof(std::uint64_t)) {
+                return key64;
+            } else {
+                std::size_t result{0};
+                auto keyTmp{key64};
+                while (keyTmp != 0) {
+                    result ^= static_cast<std::size_t>(keyTmp);
+                    keyTmp >>= std::numeric_limits<std::size_t>::digits;
+                }
+                return result;
+            }
         }
     };
 };

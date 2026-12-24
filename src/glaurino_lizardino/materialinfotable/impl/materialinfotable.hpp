@@ -23,7 +23,6 @@
 #include "../../materialinfo/materialinfofactory.h"
 #include "../imaterialinfotable.h"
 #include <array>
-#include <map>
 #include <unordered_map>
 
 namespace Glaurung {
@@ -357,17 +356,7 @@ private:
     static constexpr materialKey KKNPMaterialKey{.blackPawnsCount = 1, .blackKnightsCount = 1};
     static constexpr materialKey KPKPMaterialKey{.whitePawnsCount = 1, .blackPawnsCount = 1};
 
-    // materialKeyHash has no collisions but uses 60 bits in current implementation
-    //
-    // std::unordered_map key is std::size_t (64 bits on x64, 32bits on x32)
-    // and therefore will work fine with materialKeyHash only on x64 systems
-    //
-    // fallback to std::map (safe but slower) when below x64
-    std::conditional_t<
-        std::numeric_limits<std::size_t>::digits >= 64,
-        std::unordered_map<materialKey, std::unique_ptr<IMaterialInfo>, materialKeyHash>,
-        std::map<materialKey, std::unique_ptr<IMaterialInfo>>>
-        entries_{};
+    std::unordered_map<materialKey, std::unique_ptr<IMaterialInfo>, materialKeyHash> entries_{};
 
     std::unique_ptr<IEvaluator> evalQuickNonPawnMaterial_{
         EvaluatorFactory::Create(0, EvaluatorFactory::IMPL::G22_QUICK_NON_PAWN_MATERIAL)};

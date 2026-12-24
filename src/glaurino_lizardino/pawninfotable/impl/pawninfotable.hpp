@@ -23,7 +23,7 @@
 #include "../../popcount/popcountfactory.h"
 #include "../ipawninfotable.h"
 #include <array>
-#include <map>
+#include <unordered_map>
 
 namespace Glaurung {
 
@@ -269,6 +269,33 @@ protected:
         bool operator==(const pawnStructureKey &other) const = default;
     };
 
+    struct pawnStructureKeyHash
+    {
+        std::size_t operator()(const pawnStructureKey &key) const
+        {
+            if constexpr (sizeof(std::size_t) >= 2 * sizeof(Bitboard)) {
+                return (static_cast<std::size_t>(key.whitePawns)
+                        << std::numeric_limits<Bitboard>::digits)
+                       | static_cast<std::size_t>(key.blackPawns);
+            } else if constexpr (sizeof(std::size_t) >= sizeof(Bitboard)) {
+                return static_cast<std::size_t>(key.whitePawns)
+                       ^ static_cast<std::size_t>(key.blackPawns);
+            } else {
+                std::size_t result{0};
+                auto keyTmp{key};
+                while (keyTmp.whitePawns != 0) {
+                    result ^= static_cast<std::size_t>(keyTmp.whitePawns);
+                    keyTmp.whitePawns >>= std::numeric_limits<std::size_t>::digits;
+                }
+                while (keyTmp.blackPawns != 0) {
+                    result ^= static_cast<std::size_t>(keyTmp.blackPawns);
+                    keyTmp.blackPawns >>= std::numeric_limits<std::size_t>::digits;
+                }
+                return result;
+            }
+        }
+    };
+
     PawnInfoTable() = default;
 
     virtual IPawnInfo *FindEntry(const pawnStructureKey &key) const
@@ -347,7 +374,7 @@ private:
 
     static constexpr std::array<Value, 8> QStormOpenFileBonus = {0, 0, 0, 0, 0, 30, 45, 30};
 
-    std::map<pawnStructureKey, std::unique_ptr<IPawnInfo>> entries_{};
+    std::unordered_map<pawnStructureKey, std::unique_ptr<IPawnInfo>, pawnStructureKeyHash> entries_{};
 
     std::unique_ptr<IPopCount> bitCounter_{PopCountFactory::Create()};
 
