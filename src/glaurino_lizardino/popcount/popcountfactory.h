@@ -29,7 +29,7 @@ namespace Glaurung {
 class PopCountFactory
 {
 public:
-    enum class IMPL { STD, G22_SWAR64, G22_SWAR32, G22_LOOP };
+    enum class IMPL { STD, G22_SWAR64, G22_SWAR32, G22_LOOP, DEBUG };
 
     static std::unique_ptr<IPopCount> Create(const IMPL impl = IMPL::STD);
 };

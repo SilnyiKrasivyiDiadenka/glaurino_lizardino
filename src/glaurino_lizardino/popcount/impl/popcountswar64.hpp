@@ -30,7 +30,7 @@ public:
 
     constexpr std::size_t count_1s(const Bitboard &b) const override
     {
-        auto result{b};
+        std::uint64_t result{b};
         result -= ((result >> 1) & 0x5555555555555555ULL);
         result = ((result >> 2) & 0x3333333333333333ULL) + (result & 0x3333333333333333ULL);
         result = ((result >> 4) + result) & 0x0F0F0F0F0F0F0F0FULL;
@@ -40,7 +40,7 @@ public:
 
     constexpr std::size_t count_1s_max_15(const Bitboard &b) const override
     {
-        auto result{b};
+        std::uint64_t result{b};
         result -= (result >> 1) & 0x5555555555555555ULL;
         result = ((result >> 2) & 0x3333333333333333ULL) + (result & 0x3333333333333333ULL);
         result *= 0x1111111111111111ULL;

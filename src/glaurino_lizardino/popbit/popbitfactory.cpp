@@ -25,7 +25,59 @@
 
 namespace Glaurung {
 
-std::unique_ptr<Glaurung::IPopBit> PopBitFactory::Create(const PopBitFactory::IMPL impl)
+class PopBitDebug final : public IPopBit
+{
+    friend class PopBitFactory;
+
+public:
+    PopBitDebug() = default;
+    virtual ~PopBitDebug() = default;
+
+    Square first_1(const Bitboard &b) const override
+    {
+        auto results = instances_
+                       | std::views::transform([&b](const auto &it) { return it->first_1(b); })
+                       | std::ranges::to<std::vector<Square>>();
+        if (results[0] != results[1]) {
+            assert(false);
+            std::abort();
+        }
+        if (results[1] != results[2]) {
+            assert(false);
+            std::abort();
+        }
+        return results[0];
+    }
+
+    Square pop_1st_bit(Bitboard &b) const override
+    {
+        auto results = instances_ | std::views::transform([&b](const auto &it) {
+                           Bitboard bTmp{b};
+                           return it->pop_1st_bit(bTmp);
+                       })
+                       | std::ranges::to<std::vector<Square>>();
+        if (results[0] != results[1]) {
+            assert(false);
+            std::abort();
+        }
+        if (results[1] != results[2]) {
+            assert(false);
+            std::abort();
+        }
+        return instances_[0]->pop_1st_bit(b);
+    }
+
+private:
+    std::vector<std::unique_ptr<IPopBit>> instances_{[]() {
+        std::vector<std::unique_ptr<IPopBit>> result;
+        result.push_back(PopBitFactory::Create(PopBitFactory::IMPL::STD));
+        result.push_back(PopBitFactory::Create(PopBitFactory::IMPL::G22_FOLDED_BITSCAN));
+        result.push_back(PopBitFactory::Create(PopBitFactory::IMPL::G22_PLAIN_BITSCAN));
+        return result;
+    }()};
+};
+
+std::unique_ptr<IPopBit> PopBitFactory::Create(const PopBitFactory::IMPL impl)
 {
     switch (impl) {
     case IMPL::STD:
@@ -34,6 +86,8 @@ std::unique_ptr<Glaurung::IPopBit> PopBitFactory::Create(const PopBitFactory::IM
         return std::unique_ptr<IPopBit>(new PopBitFoldedBitscan());
     case IMPL::G22_PLAIN_BITSCAN:
         return std::unique_ptr<IPopBit>(new PopBitPlainBitscan());
+    case IMPL::DEBUG:
+        return std::unique_ptr<IPopBit>(new PopBitDebug());
     }
     return nullptr;
 }

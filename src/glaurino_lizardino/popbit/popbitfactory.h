@@ -29,7 +29,7 @@ namespace Glaurung {
 class PopBitFactory
 {
 public:
-    enum class IMPL { STD, G22_FOLDED_BITSCAN, G22_PLAIN_BITSCAN };
+    enum class IMPL { STD, G22_FOLDED_BITSCAN, G22_PLAIN_BITSCAN, DEBUG };
 
     static std::unique_ptr<IPopBit> Create(const IMPL impl = IMPL::STD);
 };

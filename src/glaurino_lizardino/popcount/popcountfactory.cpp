@@ -26,8 +26,67 @@
 
 namespace Glaurung {
 
-std::unique_ptr<Glaurung::IPopCount> Glaurung::PopCountFactory::Create(
-    const PopCountFactory::IMPL impl)
+class PopCountDebug final : public IPopCount
+{
+    friend class PopCountFactory;
+
+public:
+    PopCountDebug() = default;
+    virtual ~PopCountDebug() = default;
+
+    std::size_t count_1s(const Bitboard &b) const override
+    {
+        auto results = instances_
+                       | std::views::transform([&b](const auto &it) { return it->count_1s(b); })
+                       | std::ranges::to<std::vector<std::size_t>>();
+        if (results[0] != results[1]) {
+            assert(false);
+            std::abort();
+        }
+        if (results[1] != results[2]) {
+            assert(false);
+            std::abort();
+        }
+        if (results[2] != results[3]) {
+            assert(false);
+            std::abort();
+        }
+        return results[0];
+    }
+
+    std::size_t count_1s_max_15(const Bitboard &b) const override
+    {
+        auto results = instances_ | std::views::transform([&b](const auto &it) {
+                           return it->count_1s_max_15(b);
+                       })
+                       | std::ranges::to<std::vector<std::size_t>>();
+        if (results[0] != results[1]) {
+            assert(false);
+            std::abort();
+        }
+        if (results[1] != results[2]) {
+            assert(false);
+            std::abort();
+        }
+        if (results[2] != results[3]) {
+            assert(false);
+            std::abort();
+        }
+        return results[0];
+    }
+
+private:
+    std::vector<std::unique_ptr<IPopCount>> instances_{[]() {
+        std::vector<std::unique_ptr<IPopCount>> result;
+        result.push_back(PopCountFactory::Create(PopCountFactory::IMPL::STD));
+        result.push_back(PopCountFactory::Create(PopCountFactory::IMPL::G22_SWAR64));
+        result.push_back(PopCountFactory::Create(PopCountFactory::IMPL::G22_SWAR32));
+        result.push_back(PopCountFactory::Create(PopCountFactory::IMPL::G22_LOOP));
+        return result;
+    }()};
+};
+
+std::unique_ptr<IPopCount> PopCountFactory::Create(const PopCountFactory::IMPL impl)
 {
     switch (impl) {
     case IMPL::STD:
@@ -38,6 +97,8 @@ std::unique_ptr<Glaurung::IPopCount> Glaurung::PopCountFactory::Create(
         return std::unique_ptr<IPopCount>(new PopCountSwar32());
     case IMPL::G22_LOOP:
         return std::unique_ptr<IPopCount>(new PopCountLoop());
+    case IMPL::DEBUG:
+        return std::unique_ptr<IPopCount>(new PopCountDebug());
     }
     return nullptr;
 }

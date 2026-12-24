@@ -30,11 +30,13 @@ public:
 
     constexpr std::size_t count_1s(const Bitboard &b) const override
     {
+        std::size_t result{0};
         auto bTmp{b};
-        int r;
-        for (r = 0; bTmp; r++, bTmp &= bTmp - 1)
-            ;
-        return r;
+        while (bTmp) {
+            ++result;
+            bTmp &= bTmp - 1;
+        }
+        return result;
     }
 
     constexpr std::size_t count_1s_max_15(const Bitboard &b) const override { return count_1s(b); }
