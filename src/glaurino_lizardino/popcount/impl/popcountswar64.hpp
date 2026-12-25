@@ -28,7 +28,7 @@ class PopCountSwar64 : public IPopCount
 public:
     virtual ~PopCountSwar64() = default;
 
-    constexpr std::size_t count_1s(const Bitboard &b) const override
+    constexpr std::uint8_t count_1s(const Bitboard &b) const override
     {
         std::uint64_t result{b};
         result -= ((result >> 1) & 0x5555555555555555ULL);
@@ -38,7 +38,7 @@ public:
         return result >> 56;
     }
 
-    constexpr std::size_t count_1s_max_15(const Bitboard &b) const override
+    constexpr std::uint8_t count_1s_max_15(const Bitboard &b) const override
     {
         std::uint64_t result{b};
         result -= (result >> 1) & 0x5555555555555555ULL;

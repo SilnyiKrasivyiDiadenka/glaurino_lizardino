@@ -34,11 +34,11 @@ public:
     PopCountDebug() = default;
     virtual ~PopCountDebug() = default;
 
-    std::size_t count_1s(const Bitboard &b) const override
+    std::uint8_t count_1s(const Bitboard &b) const override
     {
         auto results = instances_
                        | std::views::transform([&b](const auto &it) { return it->count_1s(b); })
-                       | std::ranges::to<std::vector<std::size_t>>();
+                       | std::ranges::to<std::vector<std::uint8_t>>();
         if (results[0] != results[1]) {
             assert(false);
             std::abort();
@@ -54,12 +54,12 @@ public:
         return results[0];
     }
 
-    std::size_t count_1s_max_15(const Bitboard &b) const override
+    std::uint8_t count_1s_max_15(const Bitboard &b) const override
     {
         auto results = instances_ | std::views::transform([&b](const auto &it) {
                            return it->count_1s_max_15(b);
                        })
-                       | std::ranges::to<std::vector<std::size_t>>();
+                       | std::ranges::to<std::vector<std::uint8_t>>();
         if (results[0] != results[1]) {
             assert(false);
             std::abort();

@@ -28,9 +28,9 @@ class PopCountLoop : public IPopCount
 public:
     virtual ~PopCountLoop() = default;
 
-    constexpr std::size_t count_1s(const Bitboard &b) const override
+    constexpr std::uint8_t count_1s(const Bitboard &b) const override
     {
-        std::size_t result{0};
+        std::uint8_t result{0};
         auto bTmp{b};
         while (bTmp) {
             ++result;
@@ -39,7 +39,7 @@ public:
         return result;
     }
 
-    constexpr std::size_t count_1s_max_15(const Bitboard &b) const override { return count_1s(b); }
+    constexpr std::uint8_t count_1s_max_15(const Bitboard &b) const override { return count_1s(b); }
 
 private:
     PopCountLoop() = default;

@@ -28,7 +28,7 @@ class PopCountSwar32 : public IPopCount
 public:
     virtual ~PopCountSwar32() = default;
 
-    constexpr std::size_t count_1s(const Bitboard &b) const override
+    constexpr std::uint8_t count_1s(const Bitboard &b) const override
     {
         std::uint32_t w = static_cast<std::uint32_t>(b >> 32);
         std::uint32_t v = static_cast<std::uint32_t>(b);
@@ -42,7 +42,7 @@ public:
         return v;
     }
 
-    constexpr std::size_t count_1s_max_15(const Bitboard &b) const override
+    constexpr std::uint8_t count_1s_max_15(const Bitboard &b) const override
     {
         std::uint32_t w = static_cast<std::uint32_t>(b >> 32);
         std::uint32_t v = static_cast<std::uint32_t>(b);
