@@ -53,213 +53,224 @@ std::unique_ptr<IGamePhase> gamePhaseCalc{GamePhaseFactory::Create()};
 constexpr std::array<int, 2> Sign{1, -1};
 
 // Evaluation grain size, must be a power of 2.
-const int GrainSize = 4;
+constexpr std::int32_t GrainSize{4};
 
 // Evaluation weights
-int WeightMobilityMidgame = 0x100;
-int WeightMobilityEndgame = 0x100;
-int WeightPawnStructureMidgame = 0x100;
-int WeightPawnStructureEndgame = 0x100;
-int WeightPassedPawnsMidgame = 0x100;
-int WeightPassedPawnsEndgame = 0x100;
-int WeightKingSafety[2] = {0x100, 0x100};
-int WeightSpace;
+std::int32_t WeightMobilityMidgame{0x100};
+std::int32_t WeightMobilityEndgame{0x100};
+std::int32_t WeightPawnStructureMidgame{0x100};
+std::int32_t WeightPawnStructureEndgame{0x100};
+std::int32_t WeightPassedPawnsMidgame{0x100};
+std::int32_t WeightPassedPawnsEndgame{0x100};
+std::array<std::int32_t, 2> WeightKingSafety{0x100, 0x100};
+std::int32_t WeightSpace{0};
 
 // Internal evaluation weights.  These are applied on top of the evaluation
 // weights read from UCI parameters.  The purpose is to be able to change
 // the evaluation weights while keeping the default values of the UCI
 // parameters at 100, which looks prettier.
-const int WeightMobilityMidgameInternal = 0x100;
-const int WeightMobilityEndgameInternal = 0x100;
-const int WeightPawnStructureMidgameInternal = 0x100;
-const int WeightPawnStructureEndgameInternal = 0x100;
-const int WeightPassedPawnsMidgameInternal = 0x100;
-const int WeightPassedPawnsEndgameInternal = 0x100;
-const int WeightKingSafetyInternal = 0x110;
-const int WeightSpaceInternal = 0x30;
+constexpr std::int32_t WeightMobilityMidgameInternal{0x100};
+constexpr std::int32_t WeightMobilityEndgameInternal{0x100};
+constexpr std::int32_t WeightPawnStructureMidgameInternal{0x100};
+constexpr std::int32_t WeightPawnStructureEndgameInternal{0x100};
+constexpr std::int32_t WeightPassedPawnsMidgameInternal{0x100};
+constexpr std::int32_t WeightPassedPawnsEndgameInternal{0x100};
+constexpr std::int32_t WeightKingSafetyInternal{0x110};
+constexpr std::int32_t WeightSpaceInternal{0x30};
 
 // Knight mobility bonus in middle game and endgame, indexed by the number
 // of attacked squares not occupied by friendly piecess.
-const Value MidgameKnightMobilityBonus[] = {Value(-30),
-                                            Value(-20),
-                                            Value(-10),
-                                            Value(0),
-                                            Value(10),
-                                            Value(20),
-                                            Value(25),
-                                            Value(30),
-                                            Value(30)};
+constexpr std::array<Value, 9> MidgameKnightMobilityBonus{Value(-30),
+                                                          Value(-20),
+                                                          Value(-10),
+                                                          Value(0),
+                                                          Value(10),
+                                                          Value(20),
+                                                          Value(25),
+                                                          Value(30),
+                                                          Value(30)};
 
-const Value EndgameKnightMobilityBonus[] = {Value(-30),
-                                            Value(-20),
-                                            Value(-10),
-                                            Value(0),
-                                            Value(10),
-                                            Value(20),
-                                            Value(25),
-                                            Value(30),
-                                            Value(30)};
+constexpr std::array<Value, 9> EndgameKnightMobilityBonus{Value(-30),
+                                                          Value(-20),
+                                                          Value(-10),
+                                                          Value(0),
+                                                          Value(10),
+                                                          Value(20),
+                                                          Value(25),
+                                                          Value(30),
+                                                          Value(30)};
 
 // Bishop mobility bonus in middle game and endgame, indexed by the number
 // of attacked squares not occupied by friendly pieces.  X-ray attacks through
 // queens are also included.
-const Value MidgameBishopMobilityBonus[] = {Value(-30),
-                                            Value(-15),
-                                            Value(0),
-                                            Value(15),
-                                            Value(30),
-                                            Value(45),
-                                            Value(58),
-                                            Value(66),
-                                            Value(72),
-                                            Value(76),
-                                            Value(78),
-                                            Value(80),
-                                            Value(81),
-                                            Value(82),
-                                            Value(83),
-                                            Value(83)};
+constexpr std::array<Value, 16> MidgameBishopMobilityBonus{Value(-30),
+                                                           Value(-15),
+                                                           Value(0),
+                                                           Value(15),
+                                                           Value(30),
+                                                           Value(45),
+                                                           Value(58),
+                                                           Value(66),
+                                                           Value(72),
+                                                           Value(76),
+                                                           Value(78),
+                                                           Value(80),
+                                                           Value(81),
+                                                           Value(82),
+                                                           Value(83),
+                                                           Value(83)};
 
-const Value EndgameBishopMobilityBonus[] = {Value(-30),
-                                            Value(-15),
-                                            Value(0),
-                                            Value(15),
-                                            Value(30),
-                                            Value(45),
-                                            Value(58),
-                                            Value(66),
-                                            Value(72),
-                                            Value(76),
-                                            Value(78),
-                                            Value(80),
-                                            Value(81),
-                                            Value(82),
-                                            Value(83),
-                                            Value(83)};
+constexpr std::array<Value, 16> EndgameBishopMobilityBonus{Value(-30),
+                                                           Value(-15),
+                                                           Value(0),
+                                                           Value(15),
+                                                           Value(30),
+                                                           Value(45),
+                                                           Value(58),
+                                                           Value(66),
+                                                           Value(72),
+                                                           Value(76),
+                                                           Value(78),
+                                                           Value(80),
+                                                           Value(81),
+                                                           Value(82),
+                                                           Value(83),
+                                                           Value(83)};
 
 // Rook mobility bonus in middle game and endgame, indexed by the number
 // of attacked squares not occupied by friendly pieces.  X-ray attacks through
 // queens and rooks are also included.
-const Value MidgameRookMobilityBonus[] = {Value(-18),
-                                          Value(-12),
-                                          Value(-6),
-                                          Value(0),
-                                          Value(6),
-                                          Value(12),
-                                          Value(16),
-                                          Value(21),
-                                          Value(24),
-                                          Value(27),
-                                          Value(28),
-                                          Value(29),
-                                          Value(30),
-                                          Value(31),
-                                          Value(32),
-                                          Value(33)};
+constexpr std::array<Value, 16> MidgameRookMobilityBonus{Value(-18),
+                                                         Value(-12),
+                                                         Value(-6),
+                                                         Value(0),
+                                                         Value(6),
+                                                         Value(12),
+                                                         Value(16),
+                                                         Value(21),
+                                                         Value(24),
+                                                         Value(27),
+                                                         Value(28),
+                                                         Value(29),
+                                                         Value(30),
+                                                         Value(31),
+                                                         Value(32),
+                                                         Value(33)};
 
-const Value EndgameRookMobilityBonus[] = {Value(-30),
-                                          Value(-18),
-                                          Value(-6),
-                                          Value(6),
-                                          Value(18),
-                                          Value(30),
-                                          Value(42),
-                                          Value(54),
-                                          Value(66),
-                                          Value(74),
-                                          Value(78),
-                                          Value(80),
-                                          Value(81),
-                                          Value(82),
-                                          Value(83),
-                                          Value(83)};
+constexpr std::array<Value, 16> EndgameRookMobilityBonus{Value(-30),
+                                                         Value(-18),
+                                                         Value(-6),
+                                                         Value(6),
+                                                         Value(18),
+                                                         Value(30),
+                                                         Value(42),
+                                                         Value(54),
+                                                         Value(66),
+                                                         Value(74),
+                                                         Value(78),
+                                                         Value(80),
+                                                         Value(81),
+                                                         Value(82),
+                                                         Value(83),
+                                                         Value(83)};
 
 // Queen mobility bonus in middle game and endgame, indexed by the number
 // of attacked squares not occupied by friendly pieces.
-const Value MidgameQueenMobilityBonus[] = {Value(-10), Value(-8), Value(-6), Value(-4), Value(-2),
-                                           Value(0),   Value(2),  Value(4),  Value(6),  Value(8),
-                                           Value(10),  Value(12), Value(13), Value(14), Value(15),
-                                           Value(16),  Value(16), Value(16), Value(16), Value(16),
-                                           Value(16),  Value(16), Value(16), Value(16), Value(16),
-                                           Value(16),  Value(16), Value(16), Value(16), Value(16),
-                                           Value(16),  Value(16)};
+constexpr std::array<Value, 32> MidgameQueenMobilityBonus{Value(-10), Value(-8), Value(-6),
+                                                          Value(-4),  Value(-2), Value(0),
+                                                          Value(2),   Value(4),  Value(6),
+                                                          Value(8),   Value(10), Value(12),
+                                                          Value(13),  Value(14), Value(15),
+                                                          Value(16),  Value(16), Value(16),
+                                                          Value(16),  Value(16), Value(16),
+                                                          Value(16),  Value(16), Value(16),
+                                                          Value(16),  Value(16), Value(16),
+                                                          Value(16),  Value(16), Value(16),
+                                                          Value(16),  Value(16)};
 
-const Value EndgameQueenMobilityBonus[] = {Value(-20), Value(-15), Value(-10), Value(-5), Value(0),
-                                           Value(5),   Value(10),  Value(15),  Value(19), Value(23),
-                                           Value(27),  Value(29),  Value(30),  Value(30), Value(30),
-                                           Value(30),  Value(30),  Value(30),  Value(30), Value(30),
-                                           Value(30),  Value(30),  Value(30),  Value(30), Value(30),
-                                           Value(30),  Value(30),  Value(30),  Value(30), Value(30),
-                                           Value(30),  Value(30)};
+constexpr std::array<Value, 32> EndgameQueenMobilityBonus{Value(-20), Value(-15), Value(-10),
+                                                          Value(-5),  Value(0),   Value(5),
+                                                          Value(10),  Value(15),  Value(19),
+                                                          Value(23),  Value(27),  Value(29),
+                                                          Value(30),  Value(30),  Value(30),
+                                                          Value(30),  Value(30),  Value(30),
+                                                          Value(30),  Value(30),  Value(30),
+                                                          Value(30),  Value(30),  Value(30),
+                                                          Value(30),  Value(30),  Value(30),
+                                                          Value(30),  Value(30),  Value(30),
+                                                          Value(30),  Value(30)};
 
 // Outpost bonuses for knights and bishops, indexed by square (from white's
 // point of view).
-const Value KnightOutpostBonus[64]
-    = {Value(0), Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),
-       Value(0), Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),
-       Value(0), Value(0),  Value(5),  Value(10), Value(10), Value(5),  Value(0),  Value(0),
-       Value(0), Value(5),  Value(20), Value(30), Value(30), Value(20), Value(5),  Value(0),
-       Value(0), Value(10), Value(30), Value(40), Value(40), Value(30), Value(10), Value(0),
-       Value(0), Value(5),  Value(20), Value(20), Value(20), Value(20), Value(5),  Value(0),
-       Value(0), Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),
-       Value(0), Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0)};
+constexpr std::array<Value, 64>
+    KnightOutpostBonus{Value(0),  Value(0),  Value(0),  Value(0),  Value(0), Value(0),  Value(0),
+                       Value(0),  Value(0),  Value(0),  Value(0),  Value(0), Value(0),  Value(0),
+                       Value(0),  Value(0),  Value(0),  Value(0),  Value(5), Value(10), Value(10),
+                       Value(5),  Value(0),  Value(0),  Value(0),  Value(5), Value(20), Value(30),
+                       Value(30), Value(20), Value(5),  Value(0),  Value(0), Value(10), Value(30),
+                       Value(40), Value(40), Value(30), Value(10), Value(0), Value(0),  Value(5),
+                       Value(20), Value(20), Value(20), Value(20), Value(5), Value(0),  Value(0),
+                       Value(0),  Value(0),  Value(0),  Value(0),  Value(0), Value(0),  Value(0),
+                       Value(0),  Value(0),  Value(0),  Value(0),  Value(0), Value(0),  Value(0),
+                       Value(0)};
 
-const Value BishopOutpostBonus[64]
-    = {Value(0), Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),
-       Value(0), Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),
-       Value(0), Value(0),  Value(5),  Value(5),  Value(5),  Value(5),  Value(0),  Value(0),
-       Value(0), Value(5),  Value(10), Value(10), Value(10), Value(10), Value(5),  Value(0),
-       Value(0), Value(10), Value(20), Value(20), Value(20), Value(20), Value(10), Value(0),
-       Value(0), Value(5),  Value(8),  Value(8),  Value(8),  Value(8),  Value(5),  Value(0),
-       Value(0), Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),
-       Value(0), Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0),  Value(0)};
+constexpr std::array<Value, 64>
+    BishopOutpostBonus{Value(0),  Value(0),  Value(0),  Value(0),  Value(0), Value(0),  Value(0),
+                       Value(0),  Value(0),  Value(0),  Value(0),  Value(0), Value(0),  Value(0),
+                       Value(0),  Value(0),  Value(0),  Value(0),  Value(5), Value(5),  Value(5),
+                       Value(5),  Value(0),  Value(0),  Value(0),  Value(5), Value(10), Value(10),
+                       Value(10), Value(10), Value(5),  Value(0),  Value(0), Value(10), Value(20),
+                       Value(20), Value(20), Value(20), Value(10), Value(0), Value(0),  Value(5),
+                       Value(8),  Value(8),  Value(8),  Value(8),  Value(5), Value(0),  Value(0),
+                       Value(0),  Value(0),  Value(0),  Value(0),  Value(0), Value(0),  Value(0),
+                       Value(0),  Value(0),  Value(0),  Value(0),  Value(0), Value(0),  Value(0),
+                       Value(0)};
 
 // Bonus for unstoppable passed pawns:
-const Value UnstoppablePawnValue = Value(0x500);
+constexpr Value UnstoppablePawnValue{0x500};
 
 // Rooks and queens on the 7th rank:
-const Value MidgameRookOn7thBonus = Value(50);
-const Value EndgameRookOn7thBonus = Value(100);
-const Value MidgameQueenOn7thBonus = Value(25);
-const Value EndgameQueenOn7thBonus = Value(50);
+constexpr Value MidgameRookOn7thBonus{50};
+constexpr Value EndgameRookOn7thBonus{100};
+constexpr Value MidgameQueenOn7thBonus{25};
+constexpr Value EndgameQueenOn7thBonus{50};
 
 // Rooks on open files:
-const Value RookOpenFileBonus = Value(40);
-const Value RookHalfOpenFileBonus = Value(20);
+constexpr Value RookOpenFileBonus{40};
+constexpr Value RookHalfOpenFileBonus{20};
 
 // Penalty for rooks trapped inside a friendly king which has lost the
 // right to castle:
-const Value TrappedRookPenalty = Value(180);
+constexpr Value TrappedRookPenalty{180};
 
 // Penalty for a bishop on a7/h7 (a2/h2 for black) which is trapped by
 // enemy pawns:
-const Value TrappedBishopA7H7Penalty = Value(300);
+constexpr Value TrappedBishopA7H7Penalty{300};
 
 // Bitboard masks for detecting trapped bishops on a7/h7 (a2/h2 for black):
-const Bitboard MaskA7H7[2] = {((1ULL << SQ_A7) | (1ULL << SQ_H7)),
-                              ((1ULL << SQ_A2) | (1ULL << SQ_H2))};
+constexpr std::array<Bitboard, 2> MaskA7H7{((1ULL << SQ_A7) | (1ULL << SQ_H7)),
+                                           ((1ULL << SQ_A2) | (1ULL << SQ_H2))};
 
 // Penalty for a bishop on a1/h1 (a8/h8 for black) which is trapped by
 // a friendly pawn on b2/g2 (b7/g7 for black).  This can obviously only
 // happen in Chess960 games.
-const Value TrappedBishopA1H1Penalty = Value(100);
+constexpr Value TrappedBishopA1H1Penalty{100};
 
 // Bitboard masks for detecting trapped bishops on a1/h1 (a8/h8 for black):
-const Bitboard MaskA1H1[2] = {((1ULL << SQ_A1) | (1ULL << SQ_H1)),
-                              ((1ULL << SQ_A8) | (1ULL << SQ_H8))};
+constexpr std::array<Bitboard, 2> MaskA1H1{((1ULL << SQ_A1) | (1ULL << SQ_H1)),
+                                           ((1ULL << SQ_A8) | (1ULL << SQ_H8))};
 
 // The SpaceMask[color] contains area of the board which is consdered by
 // the space evaluation.  In the middle game, each side is given a bonus
 // based on how many squares inside this area are safe and available for
 // friendly minor pieces.
-const Bitboard SpaceMask[2] = {(1ULL << SQ_C2) | (1ULL << SQ_D2) | (1ULL << SQ_E2) | (1ULL << SQ_F2)
-                                   | (1ULL << SQ_C3) | (1ULL << SQ_D3) | (1ULL << SQ_E3)
-                                   | (1ULL << SQ_F3) | (1ULL << SQ_C4) | (1ULL << SQ_D4)
-                                   | (1ULL << SQ_E4) | (1ULL << SQ_F4),
-                               (1ULL << SQ_C7) | (1ULL << SQ_D7) | (1ULL << SQ_E7) | (1ULL << SQ_F7)
-                                   | (1ULL << SQ_C6) | (1ULL << SQ_D6) | (1ULL << SQ_E6)
-                                   | (1ULL << SQ_F6) | (1ULL << SQ_C5) | (1ULL << SQ_D5)
-                                   | (1ULL << SQ_E5) | (1ULL << SQ_F5)};
+constexpr std::array<Bitboard, 2>
+    SpaceMask{(1ULL << SQ_C2) | (1ULL << SQ_D2) | (1ULL << SQ_E2) | (1ULL << SQ_F2)
+                  | (1ULL << SQ_C3) | (1ULL << SQ_D3) | (1ULL << SQ_E3) | (1ULL << SQ_F3)
+                  | (1ULL << SQ_C4) | (1ULL << SQ_D4) | (1ULL << SQ_E4) | (1ULL << SQ_F4),
+              (1ULL << SQ_C7) | (1ULL << SQ_D7) | (1ULL << SQ_E7) | (1ULL << SQ_F7)
+                  | (1ULL << SQ_C6) | (1ULL << SQ_D6) | (1ULL << SQ_E6) | (1ULL << SQ_F6)
+                  | (1ULL << SQ_C5) | (1ULL << SQ_D5) | (1ULL << SQ_E5) | (1ULL << SQ_F5)};
 
 /// King safety constants and variables.  The king safety scores are taken
 /// from the array SafetyTable[].  Various little "meta-bonuses" measuring
@@ -267,28 +278,28 @@ const Bitboard SpaceMask[2] = {(1ULL << SQ_C2) | (1ULL << SQ_D2) | (1ULL << SQ_E
 /// as an index to SafetyTable[].
 
 // Attack weights for each piece type.
-const int QueenAttackWeight = 5;
-const int RookAttackWeight = 3;
-const int BishopAttackWeight = 2;
-const int KnightAttackWeight = 2;
+constexpr std::int32_t QueenAttackWeight{5};
+constexpr std::int32_t RookAttackWeight{3};
+constexpr std::int32_t BishopAttackWeight{2};
+constexpr std::int32_t KnightAttackWeight{2};
 
 // Bonuses for safe checks for each piece type.
-int QueenContactCheckBonus = 3;
-int QueenCheckBonus = 2;
-int RookCheckBonus = 1;
-int BishopCheckBonus = 1;
-int KnightCheckBonus = 1;
-int DiscoveredCheckBonus = 3;
+std::int32_t QueenContactCheckBonus{3};
+std::int32_t QueenCheckBonus{2};
+std::int32_t RookCheckBonus{1};
+std::int32_t BishopCheckBonus{1};
+std::int32_t KnightCheckBonus{1};
+std::int32_t DiscoveredCheckBonus{3};
 
 // Scan for queen contact mates?
-const bool QueenContactMates = true;
+constexpr bool QueenContactMates{true};
 
 // Bonus for having a mate threat.
-int MateThreatBonus = 3;
+std::int32_t MateThreatBonus{3};
 
 // InitKingDanger[] contains bonuses based on the position of the defending
 // king.
-const int InitKingDanger[64] = {
+constexpr std::array<std::int32_t, 64> InitKingDanger{
     2,  0,  2,  5,  5,  2,  0,  2,  2,  2,  4,  8,  8,  4,  2,  2,  7,  10, 12,
     12, 12, 12, 10, 7,  15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15,
     15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15,
@@ -296,15 +307,12 @@ const int InitKingDanger[64] = {
 
 // SafetyTable[] contains the actual king safety scores.  It is initialized
 // in init_safety().
-Value SafetyTable[100];
+std::array<Value, 100> SafetyTable{0};
 
 // Pawn and material hash tables, indexed by the current thread id:
 std::unique_ptr<IPawnInfoTable> PawnTable{PawnInfoTableFactory::Create()};
 
 std::vector<std::unique_ptr<IMaterialInfoTable>> MaterialTable{};
-
-// Size of pawn hash table:
-const int PawnTableSize = 16384;
 
 // Array which gives the number of nonzero bits in an 8-bit integer:
 constexpr std::array<std::uint8_t, 256> BitCount8Bit{[]() {
@@ -327,15 +335,15 @@ void evaluate_trapped_bishop_a7h7(const IPosition &pos, Square s, Color us, Eval
 void evaluate_trapped_bishop_a1h1(const IPosition &pos, Square s, Color us, EvalInfo &ei);
 void evaluate_space(const IPosition &pos, Color us, EvalInfo &ei);
 
-Value apply_weight(Value v, int w);
+Value apply_weight(const Value v, const std::int32_t w);
 Value scale_by_game_phase(Value mv,
                           Value ev,
                           IGamePhase::phase ph,
                           const std::array<ScaleFactor, 2> &sf);
 
-std::uint8_t count_1s_8bit(const int b);
+std::uint8_t count_1s_8bit(const Bitboard b);
 
-int compute_weight(int uciWeight, int internalWeight);
+int compute_weight(const std::int32_t uciWeight, const std::int32_t internalWeight);
 void init_safety();
 
 } // namespace
@@ -838,56 +846,61 @@ void evaluate_king(const IPosition &p, Square s, Color us, EvalInfo &ei)
                               & ~ei.attacked_by(us, KNIGHT) & ~ei.attacked_by(us, BISHOP)
                               & ~ei.attacked_by(us, ROOK) & ~ei.attacked_by(us, QUEEN)
                               & ei.attacked_by(us, KING);
-        Bitboard occ = p.occupied_squares(), b, b2;
+        Bitboard occ = p.occupied_squares();
 
         // Initialize the 'attackUnits' variable, which is used later on as an
         // index to the SafetyTable[] array.  The initial value is based on the
         // number and types of the attacking pieces, the number of attacked and
         // undefended squares around the king, the square of the king, and the
         // quality of the pawn shelter.
-        int attackUnits = std::min((ei.attackCount[std::to_underlying(them)]
-                                    * ei.attackWeight[std::to_underlying(them)])
-                                       / 2,
-                                   25)
-                          + (ei.attacked[std::to_underlying(them)]
-                             + bitCounter->count_1s_max_15(undefended))
-                                * 3
-                          + InitKingDanger[relative_square(us, s)] - (shelter >> 5);
+        std::int32_t attackUnits = std::min((std::int32_t{ei.attackCount[std::to_underlying(them)]}
+                                             * ei.attackWeight[std::to_underlying(them)])
+                                                / 2,
+                                            25)
+                                   + (ei.attacked[std::to_underlying(them)]
+                                      + bitCounter->count_1s_max_15(undefended))
+                                         * 3
+                                   + InitKingDanger[relative_square(us, s)] - (shelter >> 5);
 
         // Analyse safe queen contact checks:
-        b = undefended & ei.attacked_by(them, QUEEN) & ~p.pieces_of_color(them);
-        if (b) {
-            Bitboard attackedByOthers = ei.attacked_by(them, PAWN) | ei.attacked_by(them, KNIGHT)
-                                        | ei.attacked_by(them, BISHOP) | ei.attacked_by(them, ROOK);
-            b &= attackedByOthers;
+        {
+            Bitboard b{undefended & ei.attacked_by(them, QUEEN) & ~p.pieces_of_color(them)};
             if (b) {
-                // The bitboard b now contains the squares available for safe queen
-                // contact checks.
-                int count = bitCounter->count_1s_max_15(b);
-                attackUnits += QueenContactCheckBonus * count * (sente ? 2 : 1);
+                Bitboard attackedByOthers = ei.attacked_by(them, PAWN)
+                                            | ei.attacked_by(them, KNIGHT)
+                                            | ei.attacked_by(them, BISHOP)
+                                            | ei.attacked_by(them, ROOK);
+                b &= attackedByOthers;
+                if (b) {
+                    // The bitboard b now contains the squares available for safe queen
+                    // contact checks.
+                    const auto count{bitCounter->count_1s_max_15(b)};
+                    attackUnits += QueenContactCheckBonus * count * (sente ? 2 : 1);
 
-                // Is there a mate threat?
-                if (QueenContactMates && !p.is_check()) {
-                    Bitboard escapeSquares = p.king_attacks(s) & ~p.pieces_of_color(us)
-                                             & ~attackedByOthers;
-                    while (b) {
-                        Square from, to = popBit->pop_1st_bit(b);
-                        if (!(escapeSquares
-                              & (~(slidingAttacks->queen_attacks_bb(to, occ & clear_mask_bb(s)))))) {
-                            // We have a mate, unless the queen is pinned or there
-                            // is an X-ray attack through the queen.
-                            for (int i = 0; i < p.queen_count(them); i++) {
-                                from = p.queen_list(them, i);
-                                if (bit_is_set(p.queen_attacks(from), to)
-                                    && !bit_is_set(p.pinned_pieces(them), from)
-                                    && !(slidingAttacks->rook_attacks_bb(to,
-                                                                         occ & clear_mask_bb(from))
-                                         & p.rooks_and_queens(us))
-                                    && !(slidingAttacks->rook_attacks_bb(to,
-                                                                         occ & clear_mask_bb(from))
-                                         & p.rooks_and_queens(us)))
-                                    ei.mateThreat[std::to_underlying(them)]
-                                        = MoveFactory::Create(from, to);
+                    // Is there a mate threat?
+                    if (QueenContactMates && !p.is_check()) {
+                        const Bitboard escapeSquares{p.king_attacks(s) & ~p.pieces_of_color(us)
+                                                     & ~attackedByOthers};
+                        while (b) {
+                            Square from, to = popBit->pop_1st_bit(b);
+                            if (!(escapeSquares
+                                  & (~(slidingAttacks->queen_attacks_bb(to,
+                                                                        occ & clear_mask_bb(s)))))) {
+                                // We have a mate, unless the queen is pinned or there
+                                // is an X-ray attack through the queen.
+                                for (int i = 0; i < p.queen_count(them); i++) {
+                                    from = p.queen_list(them, i);
+                                    if (bit_is_set(p.queen_attacks(from), to)
+                                        && !bit_is_set(p.pinned_pieces(them), from)
+                                        && !(slidingAttacks
+                                                 ->rook_attacks_bb(to, occ & clear_mask_bb(from))
+                                             & p.rooks_and_queens(us))
+                                        && !(slidingAttacks
+                                                 ->rook_attacks_bb(to, occ & clear_mask_bb(from))
+                                             & p.rooks_and_queens(us)))
+                                        ei.mateThreat[std::to_underlying(them)]
+                                            = MoveFactory::Create(from, to);
+                                }
                             }
                         }
                     }
@@ -897,45 +910,60 @@ void evaluate_king(const IPosition &p, Square s, Color us, EvalInfo &ei)
 
         // Analyse safe distance checks:
         if (QueenCheckBonus > 0 || RookCheckBonus > 0) {
-            b = p.rook_attacks(s) & ~p.pieces_of_color(them) & ~ei.attacked_by(us);
+            const Bitboard b{p.rook_attacks(s) & ~p.pieces_of_color(them) & ~ei.attacked_by(us)};
 
             // Queen checks
-            b2 = b & ei.attacked_by(them, QUEEN);
-            if (b2)
-                attackUnits += QueenCheckBonus * bitCounter->count_1s_max_15(b2);
+            {
+                const Bitboard b2{b & ei.attacked_by(them, QUEEN)};
+                if (b2) {
+                    attackUnits += QueenCheckBonus * bitCounter->count_1s_max_15(b2);
+                }
+            }
 
             // Rook checks
-            b2 = b & ei.attacked_by(them, ROOK);
-            if (b2)
-                attackUnits += RookCheckBonus * bitCounter->count_1s_max_15(b2);
+            {
+                const Bitboard b2{b & ei.attacked_by(them, ROOK)};
+                if (b2) {
+                    attackUnits += RookCheckBonus * bitCounter->count_1s_max_15(b2);
+                }
+            }
         }
         if (QueenCheckBonus > 0 || BishopCheckBonus > 0) {
-            b = p.bishop_attacks(s) & ~p.pieces_of_color(them) & ~ei.attacked_by(us);
+            const Bitboard b{p.bishop_attacks(s) & ~p.pieces_of_color(them) & ~ei.attacked_by(us)};
+
             // Queen checks
-            b2 = b & ei.attacked_by(them, QUEEN);
-            if (b2)
-                attackUnits += QueenCheckBonus * bitCounter->count_1s_max_15(b2);
+            {
+                const Bitboard b2{b & ei.attacked_by(them, QUEEN)};
+                if (b2) {
+                    attackUnits += QueenCheckBonus * bitCounter->count_1s_max_15(b2);
+                }
+            }
 
             // Bishop checks
-            b2 = b & ei.attacked_by(them, BISHOP);
-            if (b2)
-                attackUnits += BishopCheckBonus * bitCounter->count_1s_max_15(b2);
+            {
+                const Bitboard b2{b & ei.attacked_by(them, BISHOP)};
+                if (b2) {
+                    attackUnits += BishopCheckBonus * bitCounter->count_1s_max_15(b2);
+                }
+            }
         }
         if (KnightCheckBonus > 0) {
-            b = p.knight_attacks(s) & ~p.pieces_of_color(them) & ~ei.attacked_by(us);
+            const Bitboard b{p.knight_attacks(s) & ~p.pieces_of_color(them) & ~ei.attacked_by(us)};
             // Knight checks
-            b2 = b & ei.attacked_by(them, KNIGHT);
-            if (b2)
+            const Bitboard b2{b & ei.attacked_by(them, KNIGHT)};
+            if (b2) {
                 attackUnits += KnightCheckBonus * bitCounter->count_1s_max_15(b2);
+            }
         }
 
         // Analyse discovered checks (only for non-pawns right now, consider
         // adding pawns later).
         if (DiscoveredCheckBonus) {
-            b = p.discovered_check_candidates(them) & ~p.pawns();
-            if (b)
+            const Bitboard b{p.discovered_check_candidates(them) & ~p.pawns()};
+            if (b) {
                 attackUnits += DiscoveredCheckBonus * bitCounter->count_1s_max_15(b)
                                * (sente ? 2 : 1);
+            }
         }
 
         // Has a mate threat been found?  We don't do anything here if the
@@ -970,13 +998,13 @@ void evaluate_king(const IPosition &p, Square s, Color us, EvalInfo &ei)
 
 void evaluate_passed_pawns(const IPosition &pos, EvalInfo &ei)
 {
-    bool hasUnstoppable[2] = {false, false};
-    int movesToGo[2] = {100, 100};
+    std::array<bool, 2> hasUnstoppable{false, false};
+    std::array<std::int32_t, 2> movesToGo{100, 100};
 
     for (const auto us : GetAllColorsRange()) {
-        Color them = opposite_color(us);
-        Square ourKingSq = pos.king_square(us);
-        Square theirKingSq = pos.king_square(them);
+        const Color them{opposite_color(us)};
+        const Square ourKingSq{pos.king_square(us)};
+        const Square theirKingSq{pos.king_square(them)};
 
         const Bitboard b{ei.pi->passed_pawns() & pos.pawns(us)};
 
@@ -1232,7 +1260,7 @@ void evaluate_space(const IPosition &pos, Color us, EvalInfo &ei)
 
 // apply_weight applies() an evaluation weight to a value.
 
-inline Value apply_weight(Value v, int w)
+inline Value apply_weight(const Value v, const std::int32_t w)
 {
     return (v * w) / 0x100;
 }
@@ -1264,7 +1292,7 @@ Value scale_by_game_phase(Value mv,
 // significant bits of an integer.  This function is used by the king
 // shield evaluation.
 
-std::uint8_t count_1s_8bit(const int b)
+std::uint8_t count_1s_8bit(const Bitboard b)
 {
     return BitCount8Bit[b & 0b1111'1111];
 }
@@ -1272,9 +1300,9 @@ std::uint8_t count_1s_8bit(const int b)
 // compute_weight() computes the value of an evaluation weight, by combining
 // an UCI-configurable weight with an internal weight.
 
-int compute_weight(int uciWeight, int internalWeight)
+int compute_weight(const std::int32_t uciWeight, const std::int32_t internalWeight)
 {
-    uciWeight = (uciWeight * 0x100) / 100;
+    const std::int32_t uciWeightTmp{(uciWeight * 0x100) / 100};
     return (uciWeight * internalWeight) / 0x100;
 }
 

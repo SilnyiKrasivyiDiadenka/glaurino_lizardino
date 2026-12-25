@@ -46,21 +46,21 @@ enum PieceType : PieceBaseType {
 };
 
 enum Piece : PieceBaseType {
-    NO_PIECE = 0,
-    WP = 1,
-    WN = 2,
-    WB = 3,
-    WR = 4,
-    WQ = 5,
-    WK = 6,
-    BP = WP | 0b1000,
-    BN = WN | 0b1000,
-    BB = WB | 0b1000,
-    BR = WR | 0b1000,
-    BQ = WQ | 0b1000,
-    BK = WK | 0b1000,
+    NO_PIECE = PieceType::NO_PIECE_TYPE,
+    WP = PieceType::PAWN,
+    WN = PieceType::KNIGHT,
+    WB = PieceType::BISHOP,
+    WR = PieceType::ROOK,
+    WQ = PieceType::QUEEN,
+    WK = PieceType::KING,
+    BP = Piece::WP | 0b1000,
+    BN = Piece::WN | 0b1000,
+    BB = Piece::WB | 0b1000,
+    BR = Piece::WR | 0b1000,
+    BQ = Piece::WQ | 0b1000,
+    BK = Piece::WK | 0b1000,
     EMPTY = 0b0001'0000,
-    OUTSIDE = EMPTY + 1
+    OUTSIDE = Piece::EMPTY + 1
 };
 
 ////

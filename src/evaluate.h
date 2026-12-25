@@ -57,7 +57,7 @@ struct EvalInfo
     // attackedBy[color][piece type] is a bitboard representing all squares
     // attacked by a given color and piece type.  attackedBy[color][0] contains
     // all squares attacked by the given color.
-    Bitboard attackedBy[2][8];
+    std::array<std::array<Bitboard, 8>, 2> attackedBy{};
     Bitboard attacked_by(Color c) const { return attackedBy[std::to_underlying(c)][0]; }
     Bitboard attacked_by(Color c, PieceType pt) const
     {
@@ -69,36 +69,37 @@ struct EvalInfo
     // squares two ranks in front of the king.  For instance, if black's king
     // is on g8, attackZone[WHITE] is a bitboard containing the squares f8, h8,
     // f7, g7, h7, f6, g6 and h6.
-    Bitboard attackZone[2];
+    std::array<Bitboard, 2> attackZone{};
 
     // attackCount[color] is the number of pieces of the given color which
     // attack a square adjacent to the enemy king.
-    int attackCount[2];
+    std::array<uint8_t, 2> attackCount{};
 
     // attackWeight[color] is the sum of the "weight" of the pieces of the given
     // color which attack a square adjacent to the enemy king.  The weights of
     // the individual piece types are given by the variables QueenAttackWeight,
     // RookAttackWeight, BishopAttackWeight and KnightAttackWeight in
     // evaluate.cpp.
-    int attackWeight[2];
+    std::array<int32_t, 2> attackWeight{};
 
     // attacked[color] is the number of enemy piece attacks to squares directly
     // adjacent to the king of the given color.  Pieces which attack more
     // than one square are counted multiple times.  For instance, if black's
     // king is on g8 and there's a white knight on g5, this knight adds
     // 2 to attacked[BLACK].
-    int attacked[2];
+    std::array<uint8_t, 2> attacked{};
 
     // mateThreat[color] is a move for the given side which gives a direct mate.
     std::array<std::unique_ptr<IMove>, 2> mateThreat{MoveFactory::CreateNone(),
                                                      MoveFactory::CreateNone()};
 
     // Middle game and endgame mobility scores.
-    Value mgMobility, egMobility;
+    Value mgMobility{};
+    Value egMobility{};
 
     // Extra futility margin.  This is added to the standard futility margin
     // in the quiescence search.
-    Value futilityMargin;
+    Value futilityMargin{};
 };
 
 inline std::unique_ptr<IEvaluator> evalQuickMg;

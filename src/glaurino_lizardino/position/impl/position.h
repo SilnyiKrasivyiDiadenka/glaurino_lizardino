@@ -21,7 +21,6 @@
 
 #include "../../../bitboard.h"
 #include "../../../color.h"
-#include "../../../direction.h"
 #include "../../../piece.h"
 #include "../../../square.h"
 #include "../../../value.h"
