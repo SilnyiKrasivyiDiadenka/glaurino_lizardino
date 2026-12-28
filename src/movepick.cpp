@@ -21,7 +21,6 @@
 ////
 
 #include "movepick.h"
-#include "movegen.h"
 #include "search.h"
 #include "value.h"
 #include <algorithm>
@@ -96,7 +95,7 @@ std::unique_ptr<IMove> MovePicker::get_next_move()
         case MovegenPhase::PH_TT_MOVE:
             if (!ttMove_->IsNone()) {
                 assert(ttMove_->IsOk());
-                auto m{generate_move_if_legal(pos_, *ttMove_, pinned_)};
+                auto m{moveGen_->generate_move_if_legal(pos_, *ttMove_, pinned_)};
                 if (!m->IsNone()) {
                     assert(m == ttMove_);
                     return m;
@@ -107,7 +106,7 @@ std::unique_ptr<IMove> MovePicker::get_next_move()
         case MovegenPhase::PH_MATE_KILLER:
             if (!mateKiller_->IsNone()) {
                 assert(mateKiller_->IsOk());
-                auto m{generate_move_if_legal(pos_, *mateKiller_, pinned_)};
+                auto m{moveGen_->generate_move_if_legal(pos_, *mateKiller_, pinned_)};
                 if (!m->IsNone()) {
                     assert(m == mateKiller_);
                     return m;
@@ -117,7 +116,7 @@ std::unique_ptr<IMove> MovePicker::get_next_move()
 
         case MovegenPhase::PH_GOOD_CAPTURES:
             // pinned = pos->pinned_pieces(pos->side_to_move());
-            moves_ = MoveListToScoredMoveList(generate_captures(pos_));
+            moves_ = MoveListToScoredMoveList(moveGen_->generate_captures(pos_));
             this->score_captures();
             movesPicked_ = 0;
             break;
@@ -127,7 +126,7 @@ std::unique_ptr<IMove> MovePicker::get_next_move()
             break;
 
         case MovegenPhase::PH_NONCAPTURES:
-            moves_ = MoveListToScoredMoveList(generate_noncaptures(pos_));
+            moves_ = MoveListToScoredMoveList(moveGen_->generate_noncaptures(pos_));
             this->score_noncaptures();
             movesPicked_ = 0;
             break;
@@ -135,20 +134,20 @@ std::unique_ptr<IMove> MovePicker::get_next_move()
         case MovegenPhase::PH_EVASIONS:
             assert(pos_.is_check());
             // pinned = pos->pinned_pieces(pos->side_to_move());
-            moves_ = MoveListToScoredMoveList(generate_evasions(pos_));
+            moves_ = MoveListToScoredMoveList(moveGen_->generate_evasions(pos_));
             this->score_evasions();
             movesPicked_ = 0;
             break;
 
         case MovegenPhase::PH_QCAPTURES:
             // pinned = pos->pinned_pieces(pos->side_to_move());
-            moves_ = MoveListToScoredMoveList(generate_captures(pos_));
+            moves_ = MoveListToScoredMoveList(moveGen_->generate_captures(pos_));
             this->score_qcaptures();
             movesPicked_ = 0;
             break;
 
         case MovegenPhase::PH_QCHECKS:
-            moves_ = MoveListToScoredMoveList(generate_checks(pos_, dc_));
+            moves_ = MoveListToScoredMoveList(moveGen_->generate_checks(pos_, dc_));
             movesPicked_ = 0;
             break;
 

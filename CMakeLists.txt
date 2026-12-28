@@ -30,8 +30,6 @@ add_executable(
     src/main.cpp
     src/misc.h
     src/misc.cpp
-    src/movegen.h
-    src/movegen.cpp
     src/movepick.h
     src/movepick.cpp
     src/piece.h
@@ -85,6 +83,11 @@ add_executable(
     src/glaurino_lizardino/move/movefactory.cpp
     src/glaurino_lizardino/move/impl/move.hpp
     src/glaurino_lizardino/move/impl/movestructured.hpp
+    src/glaurino_lizardino/movegen/imovegen.h
+    src/glaurino_lizardino/movegen/movegenfactory.h
+    src/glaurino_lizardino/movegen/movegenfactory.cpp
+    src/glaurino_lizardino/movegen/impl/movegen.h
+    src/glaurino_lizardino/movegen/impl/movegen.cpp
     src/glaurino_lizardino/pawninfo/ipawninfo.h
     src/glaurino_lizardino/pawninfo/pawninfofactory.h
     src/glaurino_lizardino/pawninfo/pawninfofactory.cpp

@@ -25,6 +25,7 @@
 
 #include "depth.h"
 #include "glaurino_lizardino/move/movefactory.h"
+#include "glaurino_lizardino/movegen/movegenfactory.h"
 #include "glaurino_lizardino/position/iposition.h"
 #include <array>
 #include <mutex>
@@ -85,6 +86,8 @@ private:
     int movesPicked_;
     int badCapturesPicked_;
     bool finished_;
+
+    std::unique_ptr<IMoveGen> moveGen_{MoveGenFactory::Create()};
 
     enum class MovegenPhase {
         PH_TT_MOVE,       // Transposition table move

@@ -23,10 +23,10 @@
 #include "search.h"
 #include "evaluate.h"
 #include "glaurino_lizardino/book/bookfactory.h"
+#include "glaurino_lizardino/movegen/movegenfactory.h"
 #include "glaurino_lizardino/slidingattacksgen/slidingattacksgenfactory.h"
 #include "glaurino_lizardino/transpositiontable/transpositiontablefactory.h"
 #include "misc.h"
-#include "movegen.h"
 #include "movepick.h"
 #include "san.h"
 #include "thread.h"
@@ -113,9 +113,12 @@ public:
     void sort_multipv(int n);
 
 private:
+    std::vector<RootMove> moves{};
+
+    std::unique_ptr<IMoveGen> moveGen_{MoveGenFactory::Create()};
+
     static int compare_root_moves(const RootMove &rm1, const RootMove &rm2);
     static bool compare_root_moves_better_front(const RootMove &rm1, const RootMove &rm2);
-    std::vector<RootMove> moves{};
 };
 
 /// Constants and variables
@@ -1755,7 +1758,7 @@ RootMoveList::RootMoveList(const IPosition &pos, const MoveList &searchMoves)
 
     // Generate all legal moves
     // Add each move to the moves[] array
-    for (auto &&it : generate_legal_moves(pos) | std::views::enumerate) {
+    for (auto &&it : moveGen_->generate_legal_moves(pos) | std::views::enumerate) {
         auto &[moveIndex, move] = it;
 
         bool includeMove{[&includeAllMoves, &searchMoves, &move]() {

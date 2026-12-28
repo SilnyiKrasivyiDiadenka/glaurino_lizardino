@@ -17,10 +17,10 @@
 */
 
 #include "position.h"
-#include "../../../movegen.h"
 #include "../../../movepick.h"
 #include "../../genrand/genrandfactory.h"
 #include "../../move/movefactory.h"
+#include "../../movegen/movegenfactory.h"
 #include "../../popbit/popbitfactory.h"
 #include "../../popcount/popcountfactory.h"
 #include "../../positionhash/positionhashfactory.h"
@@ -35,6 +35,7 @@ auto genRand = GenRandFactory::Create();
 auto popBit = PopBitFactory::Create();
 auto positionHasherForHistory = PositionHashFactory::Create(PositionHashFactory::IMPL::G22_ZOBRIST);
 std::unique_ptr<ISlidingAttacksGen> slidingAttacks{SlidingAttacksGenFactory::Create()};
+std::unique_ptr<IMoveGen> moveGen{MoveGenFactory::Create()};
 } // namespace
 
 Position::Position(const rawData &newPos)
@@ -1644,7 +1645,7 @@ bool Position::has_mate_threat(const Color c) const
 
     // Generate legal moves
     // Loop through the moves, and see if one of them is mate.
-    for (const auto &move : generate_legal_moves(*this)) {
+    for (const auto &move : moveGen->generate_legal_moves(*this)) {
         auto testPos2 = testPos->clone();
         testPos2->do_move(*move);
         if (testPos2->is_mate()) {

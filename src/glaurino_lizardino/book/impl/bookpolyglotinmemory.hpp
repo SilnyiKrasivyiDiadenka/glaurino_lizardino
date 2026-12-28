@@ -27,8 +27,8 @@
 #ifndef BOOKPOLYGLOTINMEMORY_HPP
 #define BOOKPOLYGLOTINMEMORY_HPP
 
-#include "../../../movegen.h"
 #include "../../move/movefactory.h"
+#include "../../movegen/movegenfactory.h"
 #include "../../positionhash/positionhashfactory.h"
 #include "../ibook.h"
 #include "polyglotbase.hpp"
@@ -93,7 +93,7 @@ public:
                 if (bestEntry.move != 0) {
                     auto bestMove{BookEntryToMove(bestEntry)};
                     if (!bestMove->IsNone()) {
-                        for (const auto &move : generate_legal_moves(pos)) {
+                        for (const auto &move : moveGen_->generate_legal_moves(pos)) {
                             if (move == bestMove) {
                                 return bestMove;
                             }
@@ -110,6 +110,7 @@ private:
     std::unordered_map<IPositionHash::Hash, std::vector<BookEntry>> book_{};
     std::unique_ptr<IPositionHash> polyglotZobristPosHasher_{
         PositionHashFactory::Create(PositionHashFactory::IMPL::POLYGLOT_ZOBRIST)};
+    std::unique_ptr<IMoveGen> moveGen_{MoveGenFactory::Create()};
 
     BookPolyGlotInMemory() = default;
 };
